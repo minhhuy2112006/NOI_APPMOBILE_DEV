@@ -1,6 +1,9 @@
 import { PointsService } from '../rewards/points.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { CampaignContentService } from './campaign-content.service';
+import {
+  CampaignContentService,
+  PARTICIPANTS,
+} from './campaign-content.service';
 import type { CampaignPresentationDto } from './dto/campaign-content.dto';
 import {
     BadRequestException,
@@ -85,20 +88,8 @@ import {
           ? new Date(dto.endAt)
           : null;
   
-      if (
-        startAt
-        && endAt
-        && endAt.getTime()
-          <= startAt.getTime()
-      ) {
-        throw new BadRequestException({
-          code:
-            'INVALID_CAMPAIGN_TIME_RANGE',
-  
-          message:
-            'Thời gian kết thúc phải sau thời gian bắt đầu.',
-        });
-      }
+      const applicationDeadline = dateOf(dto.applicationDeadline, null);
+      ensureSchedule(startAt, endAt, applicationDeadline);
   
       const [campaign] =
         await this.database.db
@@ -119,6 +110,7 @@ import {
               dto.description ?? null,
   
             ...presentationValues(dto),
+            applicationDeadline,
   
             locationName:
               dto.locationName ?? null,
@@ -188,30 +180,15 @@ import {
           });
         }
       
-        const startAt =
-          dto.startAt !== undefined
-            ? new Date(dto.startAt)
-            : campaign.startAt;
+        const startAt = dateOf(dto.startAt, campaign.startAt);
       
-        const endAt =
-          dto.endAt !== undefined
-            ? new Date(dto.endAt)
-            : campaign.endAt;
+        const endAt = dateOf(dto.endAt, campaign.endAt);
+        const applicationDeadline = dateOf(
+          dto.applicationDeadline,
+          campaign.applicationDeadline,
+        );
       
-        if (
-          startAt
-          && endAt
-          && endAt.getTime()
-            <= startAt.getTime()
-        ) {
-          throw new BadRequestException({
-            code:
-              'INVALID_CAMPAIGN_TIME_RANGE',
-      
-            message:
-              'Thời gian kết thúc phải sau thời gian bắt đầu.',
-          });
-        }
+        ensureSchedule(startAt, endAt, applicationDeadline);
       
         const [updated] =
           await this.database.db
@@ -221,38 +198,31 @@ import {
                 dto.title
                 ?? campaign.title,
       
-              summary:
-                dto.summary
-                ?? campaign.summary,
+              summary: cleared(dto.summary),
       
-              description:
-                dto.description
-                ?? campaign.description,
+              description: cleared(dto.description),
       
               ...presentationValues(dto),
+              applicationDeadline,
       
-              locationName:
-                dto.locationName
-                ?? campaign.locationName,
+              locationName: cleared(dto.locationName),
       
               startAt,
               endAt,
       
-              capacity:
-                dto.capacity
-                ?? campaign.capacity,
+              capacity: dto.capacity,
       
               updatedAt:
                 new Date(),
             })
             .where(
-              eq(
-                campaigns.id,
-                campaignId,
+              and(
+                eq(campaigns.id, campaignId),
+                eq(campaigns.status, 'DRAFT'),
               ),
             )
             .returning();
-      
+
         if (!updated) {
           throw new ConflictException({
             code:
@@ -442,8 +412,9 @@ import {
           code:
             'CAMPAIGN_INCOMPLETE',
     
-          message:
-            'Chiến dịch chưa đủ thông tin để gửi duyệt.',
+          message: `Chiến dịch còn thiếu: ${missingFields
+            .map((field) => FIELD_LABELS[field] ?? field)
+            .join(', ')}.`,
     
           missingFields,
         });
@@ -632,7 +603,7 @@ import {
             'ORGANIZATION_NOT_ACTIVE_FOR_PUBLISH',
     
           message:
-            'Không thể publish chiến dịch của tổ chức không hoạt động.',
+            'Không thể đăng chiến dịch của tổ chức không hoạt động.',
         });
       }
     
@@ -645,7 +616,7 @@ import {
             'CAMPAIGN_NOT_PUBLISHABLE',
     
           message:
-            'Chỉ chiến dịch đang chờ duyệt mới được publish.',
+            'Chỉ chiến dịch đang chờ duyệt mới được đăng.',
         });
       }
     
@@ -757,7 +728,7 @@ import {
             'CAMPAIGN_RECRUITMENT_NOT_EDITABLE',
     
           message:
-            'Chỉ chiến dịch đã publish mới được thay đổi trạng thái tuyển.',
+            'Chỉ đổi được trạng thái tuyển khi chiến dịch đã đăng và chưa bắt đầu.',
         });
       }
     
@@ -769,39 +740,6 @@ import {
     
       if (current === next) {
         return campaign;
-      }
-    
-      const allowedTransitions:
-        Record<
-          typeof current,
-          readonly typeof next[]
-        > = {
-          CLOSED: [
-            'OPEN',
-          ],
-    
-          OPEN: [
-            'WAITLIST_ONLY',
-            'CLOSED',
-          ],
-    
-          WAITLIST_ONLY: [
-            'CLOSED',
-          ],
-        };
-    
-      if (
-        !allowedTransitions[
-          current
-        ].includes(next)
-      ) {
-        throw new ConflictException({
-          code:
-            'INVALID_RECRUITMENT_TRANSITION',
-    
-          message:
-            `Không thể chuyển trạng thái tuyển từ ${current} sang ${next}.`,
-        });
       }
     
       const [updated] =
@@ -894,7 +832,7 @@ import {
             'CAMPAIGN_NOT_STARTABLE',
     
           message:
-            'Chỉ chiến dịch đã publish mới được bắt đầu.',
+            'Chỉ chiến dịch đã đăng mới được bắt đầu.',
         });
       }
     
@@ -942,7 +880,7 @@ import {
       await this.content.notifyVolunteers(campaignId, {
       title: 'Chiến dịch bắt đầu',
       body: `"${updated.title}" đã bắt đầu. Đừng quên điểm danh khi đến nơi.`,
-    });
+    }, PARTICIPANTS, 'attendance');
 
     return updated;
     }
@@ -1001,73 +939,72 @@ import {
       const now =
         new Date();
     
-      const [updated] =
-        await this.database.db
+      const updated = await this.database.db.transaction(async (tx) => {
+        const [completed] = await tx
           .update(campaigns)
           .set({
-            status:
-              'COMPLETED',
-    
-            recruitmentStatus:
-              'CLOSED',
-    
-            completedAt:
-              now,
-    
-            updatedAt:
-              now,
+            status: 'COMPLETED',
+            recruitmentStatus: 'CLOSED',
+            completedAt: now,
+            updatedAt: now,
+          })
+          .where(
+            and(eq(campaigns.id, campaignId), eq(campaigns.status, 'ONGOING')),
+          )
+          .returning();
+
+        if (!completed) {
+          throw new ConflictException({
+            code: 'CAMPAIGN_STATE_CONFLICT',
+            message:
+              'Trạng thái chiến dịch đã thay đổi. Vui lòng tải lại dữ liệu.',
+          });
+        }
+
+        // Người đã check-in và check-out đủ được ghi nhận hoàn thành tự động.
+        await tx
+          .update(campaignApplications)
+          .set({
+            status: 'PARTICIPATION_COMPLETED',
+            participationCompletedAt: now,
+            updatedAt: now,
           })
           .where(
             and(
-              eq(
-                campaigns.id,
-                campaignId,
-              ),
-    
-              eq(
-                campaigns.status,
-                'ONGOING',
+              eq(campaignApplications.campaignId, campaignId),
+              inArray(campaignApplications.status, [
+                'CONFIRMED',
+                'WITHDRAW_REQUESTED',
+              ]),
+              inArray(
+                campaignApplications.id,
+                tx
+                  .select({ id: campaignAttendances.campaignApplicationId })
+                  .from(campaignAttendances)
+                  .where(eq(campaignAttendances.status, 'CHECKED_OUT')),
               ),
             ),
-          )
-          .returning();
-    
-      if (!updated) {
-        throw new ConflictException({
-          code:
-            'CAMPAIGN_STATE_CONFLICT',
-    
-          message:
-            'Trạng thái chiến dịch đã thay đổi. Vui lòng tải lại dữ liệu.',
-        });
-      }
-    
-      // Người đã check-in và check-out đủ được ghi nhận hoàn thành tự động.
-    await this.database.db
-      .update(campaignApplications)
-      .set({
-        status: 'PARTICIPATION_COMPLETED',
-        participationCompletedAt: now,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(campaignApplications.campaignId, campaignId),
-          eq(campaignApplications.status, 'CONFIRMED'),
-          inArray(
-            campaignApplications.id,
-            this.database.db
-              .select({ id: campaignAttendances.campaignApplicationId })
-              .from(campaignAttendances)
-              .where(eq(campaignAttendances.status, 'CHECKED_OUT')),
-          ),
-        ),
-      );
+          );
+
+        // Yêu cầu rút còn treo được chấp nhận, không để kẹt mãi ở trạng thái chờ.
+        await tx
+          .update(campaignApplications)
+          .set({ status: 'WITHDRAWN', withdrawnAt: now, updatedAt: now })
+          .where(
+            and(
+              eq(campaignApplications.campaignId, campaignId),
+              eq(campaignApplications.status, 'WITHDRAW_REQUESTED'),
+            ),
+          );
+
+        return completed;
+      });
+
     await this.points.awardPending();
     await this.content.notifyVolunteers(campaignId, {
       title: 'Chiến dịch đã hoàn thành',
       body: `Cảm ơn bạn đã đồng hành cùng "${updated.title}".`,
-    });
+    }, PARTICIPANTS);
 
     return updated;
     }
@@ -1113,18 +1050,14 @@ import {
         );
     
       if (
-        campaign.status !==
-          'PUBLISHED'
-        &&
-        campaign.status !==
-          'ONGOING'
+        campaign.status === 'COMPLETED' ||
+        campaign.status === 'CANCELLED'
       ) {
         throw new ConflictException({
-          code:
-            'CAMPAIGN_NOT_CANCELLABLE',
+          code: 'CAMPAIGN_NOT_CANCELLABLE',
     
           message:
-            'Chỉ chiến dịch đã publish hoặc đang diễn ra mới được hủy.',
+            'Chiến dịch đã kết thúc hoặc đã hủy trước đó.',
         });
       }
     
@@ -1178,7 +1111,8 @@ import {
       await this.content.notifyVolunteers(campaignId, {
       title: 'Chiến dịch đã bị hủy',
       body: `"${updated.title}" đã bị ban tổ chức hủy.`,
-    });
+      // Trang chiến dịch không còn mở được sau khi hủy.
+    }, undefined, 'registrations');
 
     return updated;
     }
@@ -1238,24 +1172,60 @@ import {
   }
 }
 
-/** Chỉ ghi các trường được gửi lên, trường bỏ trống giữ nguyên. */
+/** Bỏ qua khi không gửi, xóa khi gửi null hoặc chuỗi rỗng. */
+const cleared = (value: string | null | undefined) =>
+  value === '' ? null : value;
+
+const dateOf = (
+  value: string | null | undefined,
+  current: Date | null,
+): Date | null =>
+  value === undefined ? current : value ? new Date(value) : null;
+
+function ensureSchedule(
+  startAt: Date | null,
+  endAt: Date | null,
+  applicationDeadline: Date | null,
+): void {
+  if (startAt && endAt && endAt <= startAt) {
+    throw new BadRequestException({
+      code: 'INVALID_CAMPAIGN_TIME_RANGE',
+      message: 'Thời gian kết thúc phải sau thời gian bắt đầu.',
+    });
+  }
+
+  if (applicationDeadline && endAt && applicationDeadline > endAt) {
+    throw new BadRequestException({
+      code: 'INVALID_APPLICATION_DEADLINE',
+      message: 'Hạn đăng ký phải trước khi chiến dịch kết thúc.',
+    });
+  }
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  description: 'mô tả chi tiết',
+  locationName: 'địa điểm',
+  startAt: 'thời gian bắt đầu',
+  endAt: 'thời gian kết thúc',
+  capacity: 'số tình nguyện viên cần',
+  positions: 'ít nhất một vị trí tình nguyện',
+};
+
+/** Trường không gửi lên giữ nguyên; null xóa các trường được phép trống. */
 function presentationValues(dto: CampaignPresentationDto) {
   return {
     coverImageUrl: dto.coverImageUrl,
-    category: dto.category,
-    city: dto.city,
-    format: dto.format,
-    audience: dto.audience,
-    preparation: dto.preparation,
-    skills: dto.skills,
-    benefits: dto.benefits,
-    beneficiary: dto.beneficiary,
-    story: dto.story,
-    galleryUrls: dto.galleryUrls,
-    contactName: dto.contactName,
+    category: cleared(dto.category),
+    city: cleared(dto.city),
+    format: dto.format ?? undefined,
+    audience: cleared(dto.audience),
+    preparation: cleared(dto.preparation),
+    skills: dto.skills ?? undefined,
+    benefits: dto.benefits ?? undefined,
+    beneficiary: cleared(dto.beneficiary),
+    story: cleared(dto.story),
+    galleryUrls: dto.galleryUrls ?? undefined,
+    contactName: cleared(dto.contactName),
     contactPhone: dto.contactPhone,
-    applicationDeadline: dto.applicationDeadline
-      ? new Date(dto.applicationDeadline)
-      : undefined,
   };
 }

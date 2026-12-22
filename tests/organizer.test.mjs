@@ -17,10 +17,16 @@ test('editing a saved campaign keeps its values', () => {
   const again = campaignBody(fromCampaign({ ...campaignBody(form), reviewNote: 'x' }));
   assert.deepEqual(again, campaignBody(form));
 });
+test('clearing a field while editing removes the old value', () => {
+  const body = campaignBody({ ...form, summary: ' ', contactPhone: '', capacity: '', endAt: '' }, true);
+  assert.deepEqual([body.summary, body.contactPhone, body.capacity, body.endAt], [null, null, null, null]);
+  assert.equal(body.title, 'Trồng cây');
+  assert.equal(body.startAt, '2026-12-31T01:00:00.000Z');
+});
 test('attendance settings need a place, a radius and ordered times', () => {
   const valid = { latitude: '10,7769', longitude: '106.7009', radiusMeters: '150', requiresPhoto: true, checkInOpensAt: '31/12/2026 07:30', checkInClosesAt: '31/12/2026 09:00', checkOutClosesAt: '31/12/2026 18:00' };
   assert.equal(attendanceBody(valid).body.latitude, 10.7769);
-  for (const update of [{ latitude: '' }, { longitude: '181' }, { radiusMeters: '19' }, { radiusMeters: '2001' }, { checkInOpensAt: '' }, { checkInClosesAt: '31/12/2026 07:00' }]) assert.ok(attendanceBody({ ...valid, ...update }).error, JSON.stringify(update));
+  for (const update of [{ latitude: '' }, { longitude: '181' }, { radiusMeters: '19' }, { radiusMeters: '2001' }, { checkInOpensAt: '' }, { checkInClosesAt: '31/12/2026 07:00' }, { checkOutClosesAt: '31/12/2026 09:00' }]) assert.ok(attendanceBody({ ...valid, ...update }).error, JSON.stringify(update));
 });
 test('city suggestions lead to the exact name used by the filter', () => {
   assert.deepEqual(citySuggestions('ho chi'), ['TP. Hồ Chí Minh']);

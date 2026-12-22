@@ -26,7 +26,7 @@ export function DonationTab({ campaign }: { campaign: ManagedCampaign }) {
     {accounts.error ? <Copy>Chỉ người đại diện hoặc quản lý của tổ chức mới thiết lập được quyên góp.</Copy>
       : !accounts.data || !(settings.data || missing || settings.error) ? <LoadingState />
         : !accounts.data.length ? <EmptyState icon="card-outline" title="Chưa có tài khoản nhận tiền" copy="Vào trang tổ chức, mục Tài khoản nhận tiền để liên kết trước." />
-          : settings.data || missing ? <SettingsForm key={settings.dataUpdatedAt} campaign={campaign} accounts={accounts.data} current={settings.data ?? null} refresh={key} /> : <Failure error={settings.error} />}
+          : settings.data || missing ? <SettingsForm campaign={campaign} accounts={accounts.data} current={settings.data ?? null} refresh={key} /> : <Failure error={settings.error} />}
     <Heading>Các khoản đóng góp</Heading>
     {received > 0 && <Copy>Tổng đã nhận: {formatMoney(received)}</Copy>}
     <QueryView query={rows}>{(items) => items.length ? <>{items.map((item) => <Row key={item.donationId} title={`${item.donorName} · ${formatMoney(item.receivedAmountVnd || item.amountVnd)}`} status={statuses[item.donationStatus]} lines={[item.reference, item.message ? `“${item.message}”` : null, formatDateTime(item.paidAt ?? item.createdAt)]} />)}</> : <EmptyState icon="heart-outline" title="Chưa có khoản đóng góp" />}</QueryView>
@@ -35,19 +35,19 @@ export function DonationTab({ campaign }: { campaign: ManagedCampaign }) {
 
 function SettingsForm({ campaign, accounts, current, refresh }: { campaign: ManagedCampaign; accounts: BankConnection[]; current: DonationSettings | null; refresh: readonly unknown[] }) {
   const [form, setForm] = useState({
-    bankConnectionId: current?.bankConnectionId ?? accounts[0].id, enabled: current?.enabled ?? true, allowAnonymous: current?.allowAnonymous ?? true,
+    bankConnectionId: current?.bankConnectionId ?? (accounts.find((item) => item.qrReady) ?? accounts[0]).id, enabled: current?.enabled ?? true, allowAnonymous: current?.allowAnonymous ?? true,
     goal: current?.goalAmountVnd ? formatNumber(current.goalAmountVnd) : '', min: formatNumber(current?.minAmountVnd ?? 10_000), max: formatNumber(current?.maxAmountVnd ?? 100_000_000), closesAt: toLocalInput(current?.closesAt),
   });
   const [goal, min, max] = [form.goal, form.min, form.max].map(parseAmount);
   const closesAt = parseLocalDateTime(form.closesAt);
-  const problem = form.goal.trim() && !(goal >= 1) ? 'Mục tiêu chưa hợp lệ.' : !(min >= 1000) || !(max >= min) ? 'Mức tối thiểu từ 1.000đ và không lớn hơn mức tối đa.' : form.closesAt.trim() && !closesAt ? 'Ngày đóng cần theo dạng 31/12/2026 23:59.' : null;
+  const problem = form.goal.trim() && !(goal >= 1 && goal <= 1_000_000_000_000) ? 'Mục tiêu chưa hợp lệ.' : !(min >= 1000) || !(max >= min) || max > 2_000_000_000 ? 'Mức tối thiểu từ 1.000đ, mức tối đa không quá 2 tỷ đồng và không nhỏ hơn mức tối thiểu.' : form.closesAt.trim() && !closesAt ? 'Ngày đóng cần theo dạng 31/12/2026 23:59.' : null;
   const save = useAction(() => requestRaw<unknown>(`/campaigns/${campaign.id}/donations/settings`, { method: 'PUT', body: {
     bankConnectionId: form.bankConnectionId, enabled: form.enabled, allowAnonymous: form.allowAnonymous, minAmountVnd: min, maxAmountVnd: max, donationExpiresMinutes: current?.donationExpiresMinutes ?? 30,
     ...(form.goal.trim() ? { goalAmountVnd: goal } : {}), ...(current?.opensAt ? { opensAt: current.opensAt } : {}), ...(closesAt ? { closesAt } : {}),
   } }), [refresh, keys.campaign(campaign.id), keys.campaigns]);
   return <Expand title={current ? 'Cài đặt quyên góp' : 'Mở quyên góp'} icon="card-outline" initial={!current}>
     <Check label="Đang nhận quyên góp" value={form.enabled} onChange={(enabled) => setForm({ ...form, enabled })} />
-    <Chips label="Tài khoản nhận tiền" options={accounts.map((item) => [item.id, `${item.brandName} · ${item.accountNumber}`] as const)} value={form.bankConnectionId} onChange={(bankConnectionId) => setForm({ ...form, bankConnectionId })} />
+    <Chips label="Tài khoản nhận tiền" options={accounts.map((item) => [item.id, `${item.brandName} · ${item.accountNumber}${item.qrReady ? '' : ' (chưa sẵn sàng)'}`] as const)} value={form.bankConnectionId} onChange={(bankConnectionId) => setForm({ ...form, bankConnectionId })} />
     <Field label="Mục tiêu (đồng, không bắt buộc)" hint="50.000.000" keyboardType="number-pad" value={form.goal} onChangeText={(value) => setForm({ ...form, goal: value })} />
     <Field label="Tối thiểu mỗi lần (đồng)" keyboardType="number-pad" value={form.min} onChangeText={(value) => setForm({ ...form, min: value })} />
     <Field label="Tối đa mỗi lần (đồng)" keyboardType="number-pad" value={form.max} onChangeText={(value) => setForm({ ...form, max: value })} />

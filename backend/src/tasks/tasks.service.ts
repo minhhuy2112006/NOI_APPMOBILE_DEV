@@ -231,7 +231,7 @@ import {
               'TASK_CODE_ALREADY_EXISTS',
       
             message:
-              'taskCode đã tồn tại trong chiến dịch.',
+              'Mã công việc đã tồn tại trong chiến dịch.',
           });
         }
       
@@ -363,7 +363,7 @@ import {
               'TASK_CODE_ALREADY_EXISTS',
       
             message:
-              'taskCode đã tồn tại trong chiến dịch.',
+              'Mã công việc đã tồn tại trong chiến dịch.',
           });
         }
       

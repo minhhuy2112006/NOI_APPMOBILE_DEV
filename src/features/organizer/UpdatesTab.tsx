@@ -62,7 +62,7 @@ function Posts({ campaign }: { campaign: ManagedCampaign }) {
   }, []);
   const add = useAction(() => request<unknown>(base, { method: 'POST', body: { type: form.type, title: form.title.trim(), ...(form.body.trim() ? { body: form.body.trim() } : {}), ...(report ? { amountVnd: amount, receiptUrls: form.images } : { imageUrls: form.images }) } }), refresh);
   const remove = useAction((id: string) => request<unknown>(`${base}/${id}`, { method: 'DELETE' }), refresh);
-  const ready = form.title.trim().length >= 2 && (!report || amount >= 1);
+  const ready = form.title.trim().length >= 2 && (!report || (amount >= 1 && form.images.length > 0));
   return <>
     <Heading>Tin và báo cáo chi tiêu</Heading>
     <Expand title="Đăng tin mới" icon="create-outline">
@@ -72,10 +72,11 @@ function Posts({ campaign }: { campaign: ManagedCampaign }) {
       <Field label="Nội dung" multiline maxLength={10000} value={form.body} onChangeText={(body) => setForm({ ...form, body })} />
       {form.images.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{form.images.map((url) => <CampaignImage key={url} value={url} label={report ? 'Ảnh chứng từ' : 'Ảnh hoạt động'} style={{ width: 84, height: 84, borderRadius: 12 }} />)}</View>}
       <Action muted title={pick.isPending ? 'Đang tải ảnh…' : report ? 'Thêm ảnh chứng từ' : 'Thêm ảnh'} icon="image-outline" disabled={pick.isPending || form.images.length >= 12} onPress={() => pick.mutate(undefined)} />
+      {report && <Copy>Báo cáo chi tiêu cần ít nhất một ảnh chứng từ và không gỡ được sau khi đăng.</Copy>}
       <Failure error={pick.error ?? add.error} />
       <Action title={add.isPending ? 'Đang đăng…' : 'Đăng tin'} icon="send-outline" disabled={!ready || add.isPending || pick.isPending} onPress={() => add.mutate(undefined, { onSuccess: () => setForm(emptyPost) })} />
     </Expand>
     <Failure error={query.error ?? remove.error} />
-    {query.data?.map((item) => <Row key={item.id} title={item.title} lines={[formatDateTime(item.createdAt), item.type === 'EXPENSE_REPORT' && item.amountVnd ? `Đã chi ${formatMoney(item.amountVnd)}` : null, item.body]}><Action muted title="Gỡ tin" icon="trash-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: 'Gỡ tin này?', message: item.title, action: 'Gỡ tin', onConfirm: () => remove.mutate(item.id) })} /></Row>)}
+    {query.data?.map((item) => <Row key={item.id} title={item.title} lines={[formatDateTime(item.createdAt), item.type === 'EXPENSE_REPORT' && item.amountVnd ? `Đã chi ${formatMoney(item.amountVnd)}` : null, item.body]}>{item.type !== 'EXPENSE_REPORT' && <Action muted title="Gỡ tin" icon="trash-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: 'Gỡ tin này?', message: item.title, action: 'Gỡ tin', onConfirm: () => remove.mutate(item.id) })} />}</Row>)}
   </>;
 }

@@ -9,7 +9,7 @@ import { errorMessage } from "../../lib/api/client";
 import type { MyApplication } from "../../lib/api/types";
 import { formatDateTime, formatTime, formatWeekday } from "../../lib/format";
 import { keys, useAction, useMyApplications, useMyAssignments } from "../../lib/queries";
-import { displayStatus, sortAssignments } from "../assignments/model";
+import { nextAction, sortAssignments } from "../assignments/model";
 import { TaskCard } from "../assignments/TaskPresentation";
 import { applicationLabels, canWithdraw, needsConfirmation } from "../campaigns/model";
 import { Action, Copy, Icon, Layout, Panel, pink, s } from "./AccountScreenShared";
@@ -23,7 +23,7 @@ export default function RegistrationsScreen() {
   const [filter, setFilter] = useState("Tất cả");
   const applications = useMyApplications();
   const assignments = useMyAssignments();
-  const pendingTasks = (assignments.data ?? []).filter((item) => !["COMPLETED", "PENDING_REVIEW"].includes(displayStatus(item))).length;
+  const pendingTasks = (assignments.data ?? []).filter((item) => nextAction(item)).length;
   return (
     <Layout title="Đăng ký của tôi" refresh={() => Promise.all([applications.refetch(), assignments.refetch()])}>
       <View style={s.tabs}>
@@ -72,6 +72,8 @@ function Registration({ item }: { item: MyApplication }) {
   const error = confirm.error ?? withdraw.error;
   const askWithdraw = () => confirmAction({ title: "Rút đơn đăng ký?", message: item.status === "CONFIRMED" ? "Bạn đã được xác nhận tham gia. Yêu cầu rút sẽ được gửi đến ban tổ chức để duyệt." : "Bạn sẽ không còn trong danh sách xét chọn của chiến dịch này.", action: "Rút đơn", onConfirm: () => withdraw.mutate(undefined) });
   const done = DONE.includes(item.status);
+  const cancelled = item.campaignStatus === "CANCELLED";
+  const open = item.campaignStatus === "PUBLISHED" || item.campaignStatus === "ONGOING";
   return (
     <View style={s.registration}>
       <View style={s.registrationTop}>
@@ -86,16 +88,16 @@ function Registration({ item }: { item: MyApplication }) {
       </View>
       <View style={[s.registrationStatus, { flex: 0 }]}>
         <Icon name={done ? "checkmark-circle" : CLOSED.includes(item.status) ? "close-circle-outline" : "time-outline"} size={19} color={done ? "#62B636" : pink} />
-        <Text style={s.statusText}>{applicationLabels[item.status]}{item.campaignStatus === "CANCELLED" ? " · Chiến dịch đã hủy" : ""}</Text>
+        <Text style={s.statusText}>{applicationLabels[item.status]}{cancelled ? " · Chiến dịch đã hủy" : ""}</Text>
       </View>
-      {needsConfirmation(item.status) && item.confirmationExpiresAt && <Copy>Xác nhận trước {formatDateTime(item.confirmationExpiresAt)} để giữ chỗ.</Copy>}
+      {item.campaignStatus === "PUBLISHED" && needsConfirmation(item.status) && item.confirmationExpiresAt && <Copy>Xác nhận trước {formatDateTime(item.confirmationExpiresAt)} để giữ chỗ.</Copy>}
       {item.reviewNote ? <Copy>Phản hồi từ ban tổ chức: {item.reviewNote}</Copy> : null}
       {error ? <Text accessibilityRole="alert" style={s.formError}>{errorMessage(error)}</Text> : null}
       <View style={s.registrationActions}>
-        {needsConfirmation(item.status) && <Action title={confirm.isPending ? "Đang gửi…" : "Xác nhận tham gia"} icon="checkmark" filled disabled={busy} onPress={() => confirm.mutate(undefined)} />}
-        {item.status === "CONFIRMED" && <Action title="Điểm danh" icon="camera-outline" filled onPress={() => router.push({ pathname: "/attendance", params: { campaignId: item.campaignId } })} />}
-        <Action muted title="Xem chi tiết" onPress={() => router.push({ pathname: "/campaigns/[id]", params: { id: item.campaignId } })} />
-        {canWithdraw(item.status) && item.campaignStatus !== "COMPLETED" && <Action muted title={withdraw.isPending ? "Đang gửi…" : "Rút đơn"} icon="exit-outline" disabled={busy} onPress={askWithdraw} />}
+        {item.campaignStatus === "PUBLISHED" && needsConfirmation(item.status) && <Action title={confirm.isPending ? "Đang gửi…" : "Xác nhận tham gia"} icon="checkmark" filled disabled={busy} onPress={() => confirm.mutate(undefined)} />}
+        {open && item.status === "CONFIRMED" && <Action title="Điểm danh" icon="camera-outline" filled onPress={() => router.push({ pathname: "/attendance", params: { campaignId: item.campaignId } })} />}
+        {!cancelled && <Action muted title="Xem chi tiết" onPress={() => router.push({ pathname: "/campaigns/[id]", params: { id: item.campaignId } })} />}
+        {open && canWithdraw(item.status) && <Action muted title={withdraw.isPending ? "Đang gửi…" : "Rút đơn"} icon="exit-outline" disabled={busy} onPress={askWithdraw} />}
       </View>
     </View>
   );

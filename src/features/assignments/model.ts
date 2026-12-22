@@ -16,7 +16,12 @@ export function displayStatus(item: Pick<MyAssignment, 'assignmentStatus' | 'due
   return open && item.dueAt && Date.parse(item.dueAt) < now ? 'OVERDUE' : item.assignmentStatus;
 }
 
-export function nextAction(item: Pick<MyAssignment, 'assignmentStatus'>): 'start' | 'submit' | null {
+/** Chỉ làm và nộp được khi chiến dịch còn hoạt động và người dùng vẫn đang tham gia. */
+export const isWorkable = (item: Pick<MyAssignment, 'campaignStatus' | 'applicationStatus'>) =>
+  (item.campaignStatus === 'PUBLISHED' || item.campaignStatus === 'ONGOING') && item.applicationStatus === 'CONFIRMED';
+
+export function nextAction(item: Pick<MyAssignment, 'assignmentStatus' | 'campaignStatus' | 'applicationStatus'>): 'start' | 'submit' | null {
+  if (!isWorkable(item)) return null;
   if (item.assignmentStatus === 'ASSIGNED' || item.assignmentStatus === 'NEEDS_REWORK') return 'start';
   return item.assignmentStatus === 'IN_PROGRESS' ? 'submit' : null;
 }

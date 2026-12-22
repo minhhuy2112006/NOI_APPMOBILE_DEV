@@ -132,9 +132,9 @@ import {
                organizationBankConnections
                  .organizationId,
        
-             active:
-               organizationBankConnections.active,
-           })
+             active: organizationBankConnections.active,
+            qrReady: organizationBankConnections.qrReady,
+          })
            .from(
              organizationBankConnections,
            )
@@ -173,21 +173,27 @@ import {
          });
        }
        
-       if (!bankConnection.active) {
-         throw new ConflictException({
-           code:
-             'BANK_CONNECTION_INACTIVE',
+       // Tài khoản đã ngừng vẫn phải tắt được quyên góp.
+      if (dto.enabled && !bankConnection.active) {
+        throw new ConflictException({
+          code: 'BANK_CONNECTION_INACTIVE',
        
            message:
              'Tài khoản ngân hàng đã bị ngừng kết nối.',
          });
        }
 
+      if (dto.enabled && !bankConnection.qrReady) {
+        throw new ConflictException({
+          code: 'BANK_CONNECTION_QR_NOT_READY',
+          message:
+            'Tài khoản này chưa sẵn sàng tạo mã QR. Hãy cập nhật liên kết hoặc chọn tài khoản khác.',
+        });
+      }
+
       if (
-        campaign.status ===
-          'COMPLETED'
-        || campaign.status ===
-          'CANCELLED'
+        campaign.status === 'COMPLETED' ||
+        campaign.status === 'CANCELLED'
       ) {
         throw new ConflictException({
           code:
@@ -225,22 +231,7 @@ import {
             )
           : null;
   
-      if (
-        Boolean(
-          opensAt,
-        )
-        !== Boolean(
-          closesAt,
-        )
-      ) {
-        throw new ConflictException({
-          code:
-            'DONATION_WINDOW_INCOMPLETE',
-  
-          message:
-            'Phải cấu hình đồng thời thời gian mở và đóng nhận đóng góp.',
-        });
-      }
+      
   
       if (
         opensAt
@@ -442,7 +433,7 @@ import {
             'DONATION_AMOUNT_OUT_OF_RANGE',
     
           message:
-            `Số tiền đóng góp phải từ ${settings.minAmountVnd} đến ${settings.maxAmountVnd} VND.`,
+            `Số tiền đóng góp phải từ ${settings.minAmountVnd.toLocaleString('vi-VN')}đ đến ${settings.maxAmountVnd.toLocaleString('vi-VN')}đ.`,
         });
       }
     

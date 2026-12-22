@@ -24,22 +24,26 @@ export function AttendanceTab({ campaign }: { campaign: ManagedCampaign }) {
   const settings = useManaged<AttendanceSettings>([...key, 'settings'], `/campaigns/${campaign.id}/attendance/settings`, { raw: true });
   const rows = useManaged<AttendanceRow[]>(key, `/campaigns/${campaign.id}/attendance`, { raw: true });
   const missing = settings.error instanceof ApiError && settings.error.code === 'ATTENDANCE_SETTINGS_NOT_CONFIGURED';
+  const closed = campaign.status === 'COMPLETED' || campaign.status === 'CANCELLED';
+  const [now] = useState(Date.now);
+  // Backend chỉ cho đánh dấu vắng sau khi hết giờ check-in.
+  const canMark = !!settings.data && Math.max(now, rows.dataUpdatedAt) > Date.parse(settings.data.checkInClosesAt);
   const absent = useAction((applicationId: string) => request<unknown>(`/campaigns/${campaign.id}/attendance/applications/${applicationId}/absent`, { method: 'POST' }), [key]);
   return <>
-    {settings.data || missing ? <SettingsForm key={settings.dataUpdatedAt} campaign={campaign} current={settings.data ?? null} refresh={key} /> : settings.error ? <Failure error={settings.error} /> : <LoadingState />}
+    {closed ? null : settings.data || missing ? <SettingsForm campaign={campaign} current={settings.data ?? null} refresh={key} /> : settings.error ? <Failure error={settings.error} /> : <LoadingState />}
     <Failure error={absent.error} />
-    <QueryView query={rows}>{(items) => items.length ? <>{items.map((item) => <Person key={item.applicationId} item={item} campaignId={campaign.id} markAbsent={() => confirmAction({ title: `Đánh dấu ${item.applicantName} vắng mặt?`, action: 'Đánh dấu vắng', onConfirm: () => absent.mutate(item.applicationId) })} busy={absent.isPending} />)}</> : <EmptyState icon="people-outline" title="Chưa có tình nguyện viên" copy="Danh sách hiện ra khi có người xác nhận tham gia." />}</QueryView>
+    <QueryView query={rows}>{(items) => items.length ? <>{items.map((item) => <Person key={item.applicationId} item={item} campaignId={campaign.id} canMark={canMark} markAbsent={() => confirmAction({ title: `Đánh dấu ${item.applicantName} vắng mặt?`, action: 'Đánh dấu vắng', onConfirm: () => absent.mutate(item.applicationId) })} busy={absent.isPending} />)}</> : <EmptyState icon="people-outline" title="Chưa có tình nguyện viên" copy="Danh sách hiện ra khi có người xác nhận tham gia." />}</QueryView>
   </>;
 }
 
-function Person({ item, campaignId, markAbsent, busy }: { item: AttendanceRow; campaignId: string; markAbsent: () => void; busy: boolean }) {
+function Person({ item, campaignId, canMark, markAbsent, busy }: { item: AttendanceRow; campaignId: string; canMark: boolean; markAbsent: () => void; busy: boolean }) {
   const [photos, setPhotos] = useState(false);
   const path = `/campaigns/${campaignId}/attendance/${item.attendanceId}/photos`;
   return <Row title={item.applicantName} status={labels[item.attendanceStatus]} lines={[item.positionName, item.checkInAt ? `Vào ${formatTime(item.checkInAt)}${item.checkOutAt ? ` · Ra ${formatTime(item.checkOutAt)}` : ''}` : null, item.checkInDistanceMeters !== null ? `Cách điểm tập trung ${Math.round(item.checkInDistanceMeters)} m` : null]}>
     {(item.hasCheckInPhoto || item.hasCheckOutPhoto) && <Action muted title={photos ? 'Ẩn ảnh' : 'Xem ảnh điểm danh'} icon="image-outline" onPress={() => setPhotos(!photos)} />}
     {photos && item.hasCheckInPhoto && <PrivateImage path={`${path}/check-in`} label={`Ảnh check-in của ${item.applicantName}`} />}
     {photos && item.hasCheckOutPhoto && <PrivateImage path={`${path}/check-out`} label={`Ảnh check-out của ${item.applicantName}`} />}
-    {item.attendanceStatus === 'NOT_CHECKED_IN' && item.applicationStatus === 'CONFIRMED' && <Action muted title="Đánh dấu vắng" icon="person-remove-outline" disabled={busy} onPress={markAbsent} />}
+    {canMark && item.attendanceStatus === 'NOT_CHECKED_IN' && item.applicationStatus === 'CONFIRMED' && <Action muted title="Đánh dấu vắng" icon="person-remove-outline" disabled={busy} onPress={markAbsent} />}
   </Row>;
 }
 

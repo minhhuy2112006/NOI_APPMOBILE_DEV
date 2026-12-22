@@ -1,5 +1,5 @@
 import { fetch as expoFetch } from 'expo/fetch';
-import { tokenStore } from '../auth/tokenStore';
+import { exclusive, tokenStore } from '../auth/tokenStore';
 import { createApiClient, type RequestOptions } from './client';
 import { API_URL } from './config';
 
@@ -17,6 +17,7 @@ export const client = createApiClient({
   // expo/fetch gửi được File của expo-file-system trong FormData.
   fetch: (url, init) => expoFetch(url, init as Parameters<typeof expoFetch>[1]) as unknown as Promise<Response>,
   store: tokenStore,
+  exclusive,
   onSessionExpired: () => expiredListeners.forEach((listener) => listener()),
 });
 

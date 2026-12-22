@@ -12,3 +12,6 @@ export const tokenStore: TokenStore = {
   write: (tokens) => SecureStore.setItemAsync(KEY, JSON.stringify(tokens), { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY }),
   clear: () => SecureStore.deleteItemAsync(KEY),
 };
+
+/** Ứng dụng trên điện thoại chỉ có một nơi giữ phiên, không cần khóa. */
+export const exclusive: (<T>(run: () => Promise<T>) => Promise<T>) | undefined = undefined;

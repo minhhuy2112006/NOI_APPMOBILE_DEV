@@ -67,6 +67,9 @@ function Assignments() {
   </>;
 }
 
+/** Giới hạn ảnh minh chứng cho mỗi công việc, khớp với backend. */
+const MAX_PHOTOS = 5;
+
 function Detail({ item }: { item: MyAssignment }) {
   const [note, setNote] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
@@ -101,9 +104,9 @@ function Detail({ item }: { item: MyAssignment }) {
   return <TaskDetail assignment={item}>
     {action === 'submit' && <Card>
       <Text style={s.label}>Ảnh minh chứng{item.requiresEvidence ? ' (bắt buộc)' : ' (không bắt buộc)'}</Text>
-      <Text style={s.body}>{count ? `Đã tải lên ${count} ảnh.` : 'Chưa có ảnh nào.'}</Text>
+      <Text style={s.body}>{count ? `Đã tải lên ${count}/${MAX_PHOTOS} ảnh.` : 'Chưa có ảnh nào.'}</Text>
       {photo && <Image source={{ uri: photo }} style={{ width: '100%', height: 170, borderRadius: 12 }} resizeMode="cover" />}
-      <View style={s.row}><Button title="Chụp ảnh" disabled={busy} loading={upload.isPending} loadingTitle="Đang tải…" onPress={() => void pick('camera')} /><Button title="Chọn từ thư viện" disabled={busy} onPress={() => void pick('library')} /></View>
+      <View style={s.row}><Button title="Chụp ảnh" disabled={busy || count >= MAX_PHOTOS} loading={upload.isPending} loadingTitle="Đang tải…" onPress={() => void pick('camera')} /><Button title="Chọn từ thư viện" disabled={busy || count >= MAX_PHOTOS} onPress={() => void pick('library')} /></View>
       {photo && upload.isError && <Button title="Tải lại ảnh này" onPress={() => upload.mutate(photo, { onSuccess: () => setPhoto(null) })} />}
       <Text style={s.label}>Ghi chú khi nộp</Text>
       <TextInput accessibilityLabel="Ghi chú khi nộp" value={note} onChangeText={setNote} multiline maxLength={2000} placeholder="Kết quả, khó khăn hoặc điều cần lưu ý" placeholderTextColor="#8792A8" style={[s.input, s.multiline]} />
@@ -112,7 +115,7 @@ function Detail({ item }: { item: MyAssignment }) {
     {error ? <Text accessibilityRole="alert" style={s.error}>{errorMessage(error)}</Text> : null}
     {action === 'start' && <TaskAction title={busy ? 'Đang xử lý…' : item.assignmentStatus === 'NEEDS_REWORK' ? 'Bắt đầu thực hiện lại' : 'Bắt đầu công việc'} disabled={busy} onPress={() => start.mutate(undefined)} />}
     {action === 'submit' && <TaskAction title={submit.isPending ? 'Đang gửi…' : 'Gửi xác nhận hoàn thành'} disabled={busy || (item.requiresEvidence && !count)} onPress={() => submit.mutate(undefined)} />}
-    {!action && <TaskAction title={item.assignmentStatus === 'PENDING_REVIEW' ? 'Đã gửi, chờ xác nhận' : 'Đã hoàn thành'} disabled />}
+    {!action && <TaskAction title={item.assignmentStatus === 'PENDING_REVIEW' ? 'Đã gửi, chờ xác nhận' : item.assignmentStatus === 'COMPLETED' ? 'Đã hoàn thành' : 'Không còn nhận nộp việc'} disabled />}
   </TaskDetail>;
 }
 const s = StyleSheet.create({

@@ -1,3 +1,6 @@
+import { eq } from 'drizzle-orm';
+
+import { authSessions } from '../src/database/schema';
 import { Client, createTestApp, JPEG, PASSWORD, type TestApp } from './support';
 
 describe('Tài khoản', () => {
@@ -72,11 +75,33 @@ describe('Tài khoản', () => {
     user.useTokens(rotated.data.tokens);
     await user.get('/auth/me');
 
+    // Mất phản hồi lúc đổi token: gửi lại ngay thì vẫn giữ được phiên.
+    const retry = await user.post('/auth/refresh', { refreshToken: stolen });
+    user.useTokens(retry.data.tokens);
+    await user.get('/auth/me');
+
+    await test.db
+      .update(authSessions)
+      .set({ rotatedAt: new Date(Date.now() - 120_000) })
+      .where(eq(authSessions.userId, user.userId));
     const reuse = await user.request('POST', '/auth/refresh', {
       refreshToken: stolen,
     });
     expect(reuse.status).toBe(401);
     expect((await user.request('GET', '/auth/me')).status).toBe(401);
+  });
+
+  it('nhiều yêu cầu làm mới cùng lúc không làm mất phiên', async () => {
+    const user = await test.client().register();
+    const results = await Promise.all(
+      [1, 2, 3].map(() =>
+        user.request('POST', '/auth/refresh', {
+          refreshToken: user.refreshToken,
+        }),
+      ),
+    );
+    expect(results.map((item) => item.status)).toEqual([200, 200, 200]);
+    await user.get('/auth/me');
   });
 
   it('đặt lại mật khẩu bằng mã email và đăng xuất mọi thiết bị', async () => {

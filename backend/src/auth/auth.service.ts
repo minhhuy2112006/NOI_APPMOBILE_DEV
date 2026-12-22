@@ -35,6 +35,8 @@ import {
   import type { RegisterDto } from './dto/register.dto';
   
   
+const REFRESH_RETRY_WINDOW_MS = 60_000;
+
   @Injectable()
   export class AuthService {
   private readonly dummyHash = argon2.hash(randomUUID(), {
@@ -330,7 +332,11 @@ import {
   
     async refresh(
       refreshToken: string,
-    ) {
+      attempt = 0,
+    ): Promise<{
+      user: { id: string; email: string; name: string; role: string };
+      tokens: ReturnType<AuthService['publicTokens']>;
+    }> {
       const payload =
         await this.tokens.verifyRefreshToken(
           refreshToken,
@@ -347,6 +353,12 @@ import {
     
             refreshTokenHash:
               authSessions.refreshTokenHash,
+
+            previousRefreshTokenHash:
+              authSessions.previousRefreshTokenHash,
+
+            rotatedAt:
+              authSessions.rotatedAt,
     
             expiresAt:
               authSessions.expiresAt,
@@ -411,18 +423,25 @@ import {
           refreshToken,
         );
     
-      if (
-        !this.safeHashEqual(
-          incomingHash,
-          record.refreshTokenHash,
-        )
-      ) {
+      const isCurrent = this.safeHashEqual(
+        incomingHash,
+        record.refreshTokenHash,
+      );
+      // Mạng rớt đúng lúc đổi token thì máy khách chỉ còn token vừa thay.
+      const isRetry =
+        !isCurrent &&
+        record.previousRefreshTokenHash !== null &&
+        record.rotatedAt !== null &&
+        Date.now() - record.rotatedAt.getTime() < REFRESH_RETRY_WINDOW_MS &&
+        this.safeHashEqual(incomingHash, record.previousRefreshTokenHash);
+
+      if (!isCurrent && !isRetry) {
         // Token cũ bị dùng lại là dấu hiệu bị đánh cắp: thu hồi cả phiên.
       await this.logout(record.userId, record.sessionId);
       throw new UnauthorizedException({
           code: 'REFRESH_TOKEN_REUSED',
           message:
-            'Refresh token đã được sử dụng hoặc không còn hợp lệ.',
+            'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.',
         });
       }
     
@@ -446,6 +465,11 @@ import {
           .set({
             refreshTokenHash:
               nextRefreshTokenHash,
+
+            previousRefreshTokenHash: incomingHash,
+
+            // Gửi lại không kéo dài thêm thời gian cho phép.
+            rotatedAt: isRetry ? record.rotatedAt : new Date(),
     
             lastUsedAt:
               new Date(),
@@ -467,7 +491,7 @@ import {
     
               eq(
                 authSessions.refreshTokenHash,
-                incomingHash,
+                record.refreshTokenHash,
               ),
     
               isNull(
@@ -485,10 +509,15 @@ import {
           });
     
       if (!updatedSession) {
+        // Một yêu cầu cùng lúc vừa đổi token trước: đọc lại rồi thử tiếp.
+        if (attempt < 3) {
+          return this.refresh(refreshToken, attempt + 1);
+        }
+
         throw new UnauthorizedException({
           code: 'REFRESH_TOKEN_REUSED',
           message:
-            'Refresh token đã được sử dụng hoặc không còn hợp lệ.',
+            'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.',
         });
       }
     

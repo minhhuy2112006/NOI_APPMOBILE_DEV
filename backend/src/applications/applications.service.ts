@@ -437,7 +437,7 @@ import {
               'CAMPAIGN_APPLICATION_REVIEW_CLOSED',
       
             message:
-              'Chỉ chiến dịch đã publish và chưa bắt đầu mới được xét đơn ứng tuyển.',
+              'Chỉ xét được đơn khi chiến dịch đã đăng và chưa bắt đầu.',
           });
         }
       
@@ -815,9 +815,10 @@ import {
                   });
                 }
       
+                // Người được mời từ danh sách chờ cũng xác nhận một bước là giữ được chỗ.
                 if (
-                  application.status !==
-                  'SELECTED_PENDING_CONFIRMATION'
+                  application.status !== 'SELECTED_PENDING_CONFIRMATION' &&
+                  application.status !== 'WAITLIST_INVITED'
                 ) {
                   throw new ConflictException({
                     code:
@@ -899,10 +900,7 @@ import {
                             applicationId,
                           ),
       
-                          eq(
-                            campaignApplications.status,
-                            'SELECTED_PENDING_CONFIRMATION',
-                          ),
+                          eq(campaignApplications.status, application.status),
                         ),
                       )
                       .returning();
@@ -932,7 +930,7 @@ import {
                       'CAMPAIGN_CAPACITY_NOT_CONFIGURED',
       
                     message:
-                      'Chiến dịch chưa được cấu hình số lượng TNV.',
+                      'Chiến dịch chưa được cấu hình số lượng tình nguyện viên.',
                   });
                 }
       
@@ -1058,10 +1056,7 @@ import {
                          * tránh cùng một application
                          * được xác nhận hai lần.
                          */
-                        eq(
-                          campaignApplications.status,
-                          'SELECTED_PENDING_CONFIRMATION',
-                        ),
+                        eq(campaignApplications.status, application.status),
                       ),
                     )
                     .returning();
@@ -1303,7 +1298,7 @@ import {
               'CAMPAIGN_WAITLIST_INVITATION_CLOSED',
       
             message:
-              'Chỉ chiến dịch đã publish và chưa bắt đầu mới được mời từ danh sách chờ.',
+              'Chỉ mời được từ danh sách chờ khi chiến dịch đã đăng và chưa bắt đầu.',
           });
         }
       
@@ -1352,7 +1347,7 @@ import {
               'CAMPAIGN_APPLICATION_NOT_WAITLISTED',
       
             message:
-              'Chỉ application đang trong danh sách chờ mới được mời.',
+              'Chỉ mời được người đang trong danh sách chờ.',
           });
         }
       
@@ -1409,7 +1404,7 @@ import {
               'CAMPAIGN_APPLICATION_STATE_CONFLICT',
       
             message:
-              'Application đã được xử lý bởi thao tác khác.',
+              'Đơn đã được xử lý bởi thao tác khác.',
           });
         }
       
@@ -1575,7 +1570,7 @@ import {
               'CAMPAIGN_APPLICATION_STATE_CONFLICT',
       
             message:
-              'Application đã được xử lý bởi thao tác khác.',
+              'Đơn đã được xử lý bởi thao tác khác.',
           });
         }
       

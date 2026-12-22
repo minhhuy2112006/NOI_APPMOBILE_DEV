@@ -1,6 +1,6 @@
 import type { AttendanceSettings, MyAttendance } from '../../lib/api/types';
 
-export type Capture = { photo: string; capturedAt: number; latitude: number; longitude: number; accuracy: number | null; locationAt: number; mocked?: boolean };
+export type Capture = { photo: string | null; capturedAt: number; latitude: number; longitude: number; accuracy: number | null; locationAt: number; mocked?: boolean };
 export type Kind = 'in' | 'out';
 export type AttendanceState = 'NOT_CONFIGURED' | 'NOT_CHECKED_IN' | 'CHECKED_IN' | 'WAITING_CHECK_OUT' | 'DONE' | 'ABSENT';
 
@@ -36,6 +36,8 @@ export function blockReason(item: MyAttendance, now: number, formatDateTime: (va
   if (attendance?.checkOutAt) return 'Bạn đã hoàn tất điểm danh.';
   if (attendance?.status === 'ABSENT') return 'Ban tổ chức đã ghi nhận bạn vắng mặt.';
   if (item.campaignStatus === 'CANCELLED') return 'Chiến dịch đã hủy.';
+  if (item.campaignStatus !== 'PUBLISHED' && item.campaignStatus !== 'ONGOING') return 'Chiến dịch đã kết thúc.';
+  if (item.applicationStatus !== 'CONFIRMED') return 'Bạn đang xin rút khỏi chiến dịch này.';
   if (!settings) return 'Ban tổ chức chưa mở điểm danh cho chiến dịch này.';
   if (now < Date.parse(settings.checkInOpensAt)) return `Điểm danh mở lúc ${formatDateTime(settings.checkInOpensAt)}.`;
   if (nextKind(item) === 'in') return now > Date.parse(settings.checkInClosesAt) ? 'Đã hết giờ check-in. Hãy liên hệ ban tổ chức.' : null;
@@ -50,7 +52,8 @@ export function distanceMeters(lat: number, lng: number, targetLat: number, targ
 
 /** Loại sớm ảnh/GPS chắc chắn bị từ chối; trả về khoảng cách tới điểm hoạt động (mét). */
 export function validateCapture(settings: AttendanceSettings, capture: Capture, now: number) {
-  if (!capture.photo || !Number.isFinite(capture.capturedAt) || now - capture.capturedAt > PHOTO_LIFETIME_MS) throw Error('Ảnh đã hết hạn. Vui lòng chụp lại.');
+  if (settings.requiresPhoto && !capture.photo) throw Error('Cần chụp ảnh để điểm danh.');
+  if (!Number.isFinite(capture.capturedAt) || now - capture.capturedAt > PHOTO_LIFETIME_MS) throw Error('Ảnh đã hết hạn. Vui lòng chụp lại.');
   if (!Number.isFinite(capture.latitude) || !Number.isFinite(capture.longitude)) throw Error('Chưa lấy được vị trí. Vui lòng thử lại.');
   const distance = distanceMeters(capture.latitude, capture.longitude, settings.latitude, settings.longitude);
   if (!settings.requiresLocation) return distance;

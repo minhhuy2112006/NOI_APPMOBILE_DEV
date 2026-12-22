@@ -75,7 +75,7 @@ function Attendance() {
   const begin = (item: MyAttendance) => void run(async () => {
     const blocked = blockReason(item, Date.now(), formatDateTime);
     if (blocked || !item.settings) throw Error(blocked ?? 'Chưa thể điểm danh.');
-    const capture = await takeEvidence();
+    const capture = await takeEvidence(item.settings.requiresPhoto);
     if (!capture) return;
     setPending({ item, kind: nextKind(item), capture, distance: validateCapture(item.settings, capture, Date.now()) });
   });
@@ -146,7 +146,7 @@ function Attendance() {
               <View style={s.attendanceStep}><Text style={record.checkOutAt ? s.stepDone : s.stepIdle}>{record.checkOutAt ? '✓' : '○'}</Text><Text style={s.stepLabel}>Check-out</Text>{record.checkOutAt && <Text style={s.stepLabel}>{formatTime(record.checkOutAt)}</Text>}</View>
             </View>}
             {state === 'DONE' && <Text style={s.success}>Tổng thời gian: {formatDuration(servedMinutes(item))}</Text>}
-            {!blocked ? <><Button title={record ? 'Chụp ảnh check-out' : 'Chụp ảnh check-in'} disabled={busy} onPress={() => begin(item)} />{item.settings?.requiresLocation && <Text style={s.stepLabel}>Ảnh mới và GPS trong bán kính {item.settings.radiusMeters} m</Text>}</> : state !== 'DONE' && <Text style={s.body}>{blocked}</Text>}
+            {!blocked ? <><Button title={`${item.settings?.requiresPhoto === false ? 'Lấy vị trí' : 'Chụp ảnh'} ${record ? 'check-out' : 'check-in'}`} disabled={busy} onPress={() => begin(item)} />{item.settings?.requiresLocation && <Text style={s.stepLabel}>{item.settings.requiresPhoto ? 'Ảnh mới và GPS' : 'GPS'} trong bán kính {item.settings.radiusMeters} m</Text>}</> : state !== 'DONE' && <Text style={s.body}>{blocked}</Text>}
             <Button title={open ? 'Thu gọn' : 'Xem chi tiết hoạt động'} onPress={() => setSelected(open ? null : item.campaignId)} />
             {open && <>
               {item.settings && <Text style={s.body}>Check-in: {formatDateTime(item.settings.checkInOpensAt)} – {formatDateTime(item.settings.checkInClosesAt)}{'\n'}Check-out trước: {formatDateTime(item.settings.checkOutClosesAt)}</Text>}
@@ -163,7 +163,7 @@ function Attendance() {
         <Button title="Đóng" disabled={busy} onPress={() => { setPending(null); setResultId(null); }} />
         {pending && <>
           <CaptureSteps step={2} />
-          <Image source={{ uri: pending.capture.photo }} resizeMode="contain" style={s.photo} />
+          {pending.capture.photo && <Image source={{ uri: pending.capture.photo }} resizeMode="contain" style={s.photo} />}
           <Text style={s.title}>{pending.kind === 'in' ? 'Xác nhận check-in' : 'Xác nhận check-out'}</Text>
           <Text style={s.body}>Cách địa điểm: {Math.round(pending.distance)} m · Sai số GPS: {pending.capture.accuracy === null ? 'không rõ' : `${Math.round(pending.capture.accuracy)} m`}</Text>
           <Text style={s.body}>Ảnh và vị trí chỉ có hiệu lực trong thời gian ngắn. Nếu quá hạn, hãy đóng và chụp lại.</Text>

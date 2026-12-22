@@ -20,6 +20,21 @@ import type { CreatePostDto, SaveMilestoneDto } from './dto/campaign-content.dto
 
 const MAX_MILESTONES = 50;
 
+type ApplicationStatus = (typeof campaignApplications.$inferSelect)['status'];
+
+export const PARTICIPANTS: readonly ApplicationStatus[] = [
+  'CONFIRMED',
+  'WITHDRAW_REQUESTED',
+  'PARTICIPATION_COMPLETED',
+];
+const INVOLVED: readonly ApplicationStatus[] = [
+  ...PARTICIPANTS,
+  'PENDING_REVIEW',
+  'SELECTED_PENDING_CONFIRMATION',
+  'WAITLISTED',
+  'WAITLIST_INVITED',
+];
+
 @Injectable()
 export class CampaignContentService {
   constructor(
@@ -191,10 +206,12 @@ export class CampaignContentService {
       .where(eq(campaignPosts.id, postId));
   }
 
-  /** Báo cho mọi người còn liên quan tới chiến dịch. */
+  /** Báo cho mọi người còn liên quan tới chiến dịch, hoặc chỉ các nhóm được chọn. */
   async notifyVolunteers(
     campaignId: string,
     message: { title: string; body: string },
+    audience: readonly ApplicationStatus[] = INVOLVED,
+    screen?: 'attendance' | 'registrations',
   ): Promise<void> {
     const rows = await this.database.db
       .select({ userId: campaignApplications.applicantUserId })
@@ -202,21 +219,17 @@ export class CampaignContentService {
       .where(
         and(
           eq(campaignApplications.campaignId, campaignId),
-          inArray(campaignApplications.status, [
-            'PENDING_REVIEW',
-            'SELECTED_PENDING_CONFIRMATION',
-            'CONFIRMED',
-            'WAITLISTED',
-            'WAITLIST_INVITED',
-            'WITHDRAW_REQUESTED',
-            'PARTICIPATION_COMPLETED',
-          ]),
+          inArray(campaignApplications.status, [...audience]),
         ),
       );
 
     await this.notifications.notify(
       rows.map((row) => row.userId),
-      { type: 'CAMPAIGN', ...message, data: { campaignId } },
+      {
+        type: screen === 'attendance' ? 'ATTENDANCE' : 'CAMPAIGN',
+        ...message,
+        data: { campaignId, ...(screen ? { screen } : {}) },
+      },
     );
   }
 

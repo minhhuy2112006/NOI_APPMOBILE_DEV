@@ -27,7 +27,7 @@ function Editor({ id, organizationId, initial }: { id?: string; organizationId: 
   const [form, setForm] = useState(initial);
   const [notice, setNotice] = useState<string | null>(null);
   const set = (key: keyof CampaignForm) => (value: string) => { setNotice(null); setForm((current) => ({ ...current, [key]: value })); };
-  const save = useAction(() => request<{ id: string }>(id ? `/campaigns/${id}` : `/organizations/${organizationId}/campaigns`, { method: id ? 'PATCH' : 'POST', body: campaignBody(form) }), [manageKey('organization', organizationId, 'campaigns'), ...(id ? [manageKey('campaign', id)] : [])]);
+  const save = useAction(() => request<{ id: string }>(id ? `/campaigns/${id}` : `/organizations/${organizationId}/campaigns`, { method: id ? 'PATCH' : 'POST', body: campaignBody(form, !!id) }), [manageKey('organization', organizationId, 'campaigns'), ...(id ? [manageKey('campaign', id)] : [])]);
   const cover = useAction(async () => {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.6, exif: false });
     if (!result.canceled && result.assets[0]) set('coverImageUrl')(await uploadImage(result.assets[0].uri));

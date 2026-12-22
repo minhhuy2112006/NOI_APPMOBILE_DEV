@@ -98,13 +98,14 @@ export function campaignFormError(form: CampaignForm) {
   return null;
 }
 
-/** Chỉ gửi các trường đã nhập; bỏ trống nghĩa là chưa có thông tin. */
-export function campaignBody(form: CampaignForm) {
+/** Tạo mới chỉ gửi trường đã nhập; khi sửa, trường bỏ trống gửi null để xóa nội dung cũ. */
+export function campaignBody(form: CampaignForm, editing = false) {
   const body: Record<string, unknown> = { title: form.title.trim(), category: form.category, format: form.format, skills: list(form.skills), benefits: list(form.benefits) };
-  (['summary', 'description', 'city', 'locationName', 'audience', 'preparation', 'beneficiary', 'contactName', 'coverImageUrl'] as const).forEach((key) => { if (form[key].trim()) body[key] = form[key].trim(); });
-  if (form.contactPhone.trim()) body.contactPhone = form.contactPhone.replace(/[\s.-]/g, '');
-  if (form.capacity.trim()) body.capacity = Number(form.capacity);
-  (['startAt', 'endAt', 'applicationDeadline'] as const).forEach((key) => { const value = parseLocalDateTime(form[key]); if (value) body[key] = value; });
+  const put = (key: keyof CampaignForm, value: string | number | null | undefined) => { if (value) body[key] = value; else if (editing) body[key] = null; };
+  (['summary', 'description', 'city', 'locationName', 'audience', 'preparation', 'beneficiary', 'contactName', 'coverImageUrl'] as const).forEach((key) => { put(key, form[key].trim()); });
+  put('contactPhone', form.contactPhone.replace(/[\s.-]/g, ''));
+  put('capacity', form.capacity.trim() ? Number(form.capacity) : null);
+  (['startAt', 'endAt', 'applicationDeadline'] as const).forEach((key) => { put(key, parseLocalDateTime(form[key])); });
   return body;
 }
 
@@ -119,7 +120,7 @@ export function attendanceBody(form: AttendanceForm): { error: string } | { body
   if (!(Number.isInteger(radiusMeters) && radiusMeters >= 20 && radiusMeters <= 2000)) return { error: 'Bán kính cần từ 20 đến 2.000 mét.' };
   const [opens, closes, out] = [form.checkInOpensAt, form.checkInClosesAt, form.checkOutClosesAt].map(parseLocalDateTime);
   if (!opens || !closes || !out) return { error: 'Nhập đủ ba mốc giờ theo dạng 31/12/2026 08:00.' };
-  if (!(opens < closes && closes <= out)) return { error: 'Các mốc giờ phải theo thứ tự: mở check-in, đóng check-in, đóng check-out.' };
+  if (!(opens < closes && closes < out)) return { error: 'Các mốc giờ phải theo thứ tự: mở check-in, đóng check-in, đóng check-out.' };
   return { body: { latitude, longitude, radiusMeters, requiresLocation: true, requiresPhoto: form.requiresPhoto, checkInOpensAt: opens, checkInClosesAt: closes, checkOutClosesAt: out } };
 }
 

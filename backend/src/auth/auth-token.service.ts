@@ -186,7 +186,7 @@ import {
         throw new UnauthorizedException({
           code: 'INVALID_REFRESH_TOKEN',
           message:
-            'Refresh token không hợp lệ hoặc đã hết hạn.',
+            'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
         });
       }
     }

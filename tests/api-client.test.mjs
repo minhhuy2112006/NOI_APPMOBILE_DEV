@@ -56,6 +56,58 @@ test('public calls carry no token, private files do', async () => {
   assert.deepEqual([file.type, [...file.bytes]], ['image/png', [1, 2, 3]]);
   assert.equal(t.calls[1].token, 'Bearer old');
 });
+const jwt = (sub, tag) => `h.${Buffer.from(JSON.stringify({ sub, tag })).toString('base64url')}.s`;
+/** Hai tab dùng chung kho token và một khóa, như trình duyệt. */
+function tabs(handler) {
+  const world = { saved: { accessToken: jwt('u1', 'old'), refreshToken: 'r1' }, refreshes: 0, expired: 0 };
+  let queue = Promise.resolve();
+  const exclusive = (run) => { const next = queue.then(run); queue = next.catch(() => {}); return next; };
+  const open = () => createApiClient({
+    baseUrl: 'http://api', exclusive, onSessionExpired: () => { world.expired += 1; },
+    store: { read: async () => world.saved, write: async (next) => { world.saved = next; }, clear: async () => { world.saved = null; } },
+    fetch: async (url, init) => {
+      if (url.endsWith('/auth/refresh')) { world.refreshes += 1; world.saved = null; return json(200, { data: { tokens: { accessToken: jwt('u1', 'new'), refreshToken: 'r2' } } }); }
+      return handler(init.headers.Authorization);
+    },
+  });
+  return { world, open };
+}
+test('two tabs refresh once and both keep the session', async () => {
+  const { world, open } = tabs((token) => token === `Bearer ${jwt('u1', 'new')}` ? json(200, { data: 'ok' }) : json(401, {}));
+  const results = await Promise.all([open(), open()].map((tab) => tab.request('/a')));
+  assert.deepEqual(results.map((item) => item.data), ['ok', 'ok']);
+  assert.equal(world.refreshes, 1);
+  assert.equal(world.expired, 0);
+  assert.equal(world.saved.refreshToken, 'r2');
+});
+test('an account switch in another tab never replays the request as the new user', async () => {
+  const seen = [];
+  const { world, open } = tabs((token) => { seen.push(token); return json(401, {}); });
+  const stale = open();
+  world.saved = { accessToken: jwt('u1', 'old'), refreshToken: 'r1' };
+  const request = stale.request('/pay', { method: 'POST', body: {} });
+  await Promise.resolve(); await Promise.resolve();
+  world.saved = { accessToken: jwt('u2', 'x'), refreshToken: 'other' };
+  await assert.rejects(request, { status: 401 });
+  assert.equal(seen.includes(`Bearer ${jwt('u2', 'x')}`), false);
+  assert.equal(world.expired, 1);
+  assert.equal(world.saved.refreshToken, 'other');
+});
+test('signing out while a refresh is running does not bring the session back', async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const t = setup(async ({ path }) => { if (path !== '/auth/refresh') return json(401, {}); await gate; return refreshed(); });
+  const request = t.client.request('/a');
+  while (!t.calls.some((call) => call.path === '/auth/refresh')) await new Promise(setImmediate);
+  await t.client.setTokens(null);
+  release();
+  await assert.rejects(request, { status: 401 });
+  assert.equal(t.saved(), null);
+});
+test('a body that never finishes is cut off by the timeout', async () => {
+  const t = setup(({ init }) => new Response(new ReadableStream({ start(controller) { init.signal.addEventListener('abort', () => controller.error(init.signal.reason)); } })));
+  await assert.rejects(t.client.request('/slow', { timeoutMs: 20 }), (error) => error.status === 0 && error.retryable);
+});
 test('query strings skip empty values and escape the rest', () => {
   assert.equal(buildUrl('http://api/', '/x', { q: 'cây & lá', a: '', b: null, c: 0 }), 'http://api/x?q=c%C3%A2y%20%26%20l%C3%A1&c=0');
 });

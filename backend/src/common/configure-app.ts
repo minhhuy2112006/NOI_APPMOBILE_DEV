@@ -1,6 +1,6 @@
 import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
-import { ValidationPipe } from '@nestjs/common';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   FastifyAdapter,
@@ -8,6 +8,7 @@ import {
 } from '@nestjs/platform-fastify';
 
 import { AllExceptionsFilter } from './all-exceptions.filter';
+import { validationMessages } from './validation-messages';
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
@@ -52,6 +53,8 @@ export async function configureApp(app: NestFastifyApplication): Promise<void> {
       forbidNonWhitelisted: true,
       transform: true,
       transformOptions: { enableImplicitConversion: false },
+      exceptionFactory: (errors) =>
+        new BadRequestException(validationMessages(errors)),
     }),
   );
 }

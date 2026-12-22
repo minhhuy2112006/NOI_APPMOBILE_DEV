@@ -99,7 +99,7 @@ function Unmatched({ item, base, refresh }: { item: BankTransaction; base: strin
 
 function Profile({ organization }: { organization: Organization }) {
   const [form, setForm] = useState({ name: organization.name, description: organization.description ?? '', contactEmail: organization.contactEmail ?? '', contactPhone: organization.contactPhone ?? '' });
-  const save = useAction(() => request<unknown>(`/organizations/${organization.id}`, { method: 'PATCH', body: Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()]).filter(([key, value]) => value || key === 'description')) }), [keys.organizations]);
+  const save = useAction(() => request<unknown>(`/organizations/${organization.id}`, { method: 'PATCH', body: Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()])) }), [keys.organizations]);
   const status = organization.verificationStatus;
   return <>
     <Row title="Xác minh tổ chức" status={verificationLabels[status]} lines={[status === 'VERIFIED' ? 'Dấu xác minh hiển thị cạnh tên tổ chức trên mọi chiến dịch.' : status === 'PENDING' ? 'NOI đang xem xét hồ sơ. Bạn sẽ nhận thông báo khi có kết quả.' : 'Tổ chức đã xác minh giúp tình nguyện viên và nhà hảo tâm yên tâm hơn.']}>

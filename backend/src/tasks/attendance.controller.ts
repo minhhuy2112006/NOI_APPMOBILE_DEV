@@ -1,3 +1,4 @@
+import { validationMessages } from '../common/validation-messages';
 import { readMultipart } from '../media/read-multipart';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
@@ -246,9 +247,7 @@ async function readAttendance(
   });
 
   if (errors.length > 0) {
-    throw new BadRequestException(
-      errors.flatMap((error) => Object.values(error.constraints ?? {})),
-    );
+    throw new BadRequestException(validationMessages(errors));
   }
 
   return { dto, photo: file };
