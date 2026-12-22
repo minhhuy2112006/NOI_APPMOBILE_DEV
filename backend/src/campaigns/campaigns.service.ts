@@ -1,7 +1,10 @@
+import { PointsService } from '../rewards/points.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { CampaignContentService } from './campaign-content.service';
+import type { CampaignPresentationDto } from './dto/campaign-content.dto';
 import {
     BadRequestException,
     ConflictException,
-    ForbiddenException,
     Injectable,
     NotFoundException,
   } from '@nestjs/common';
@@ -19,8 +22,10 @@ import {
   
   import {
     campaigns,
+    campaignApplications,
+    campaignAttendances,
+    campaignPositions,
     organizations,
-    users,
   } from '../database/schema';
   
   import {
@@ -51,8 +56,10 @@ import {
       private readonly database:
         DatabaseService,
   
-      private readonly authorization:
-        OrganizationAuthorizationService,
+      private readonly authorization: OrganizationAuthorizationService,
+    private readonly content: CampaignContentService,
+    private readonly notifications: NotificationsService,
+    private readonly points: PointsService,
     ) {}
   
     async create(
@@ -111,8 +118,7 @@ import {
             description:
               dto.description ?? null,
   
-            coverImageUrl:
-              dto.coverImageUrl ?? null,
+            ...presentationValues(dto),
   
             locationName:
               dto.locationName ?? null,
@@ -223,9 +229,7 @@ import {
                 dto.description
                 ?? campaign.description,
       
-              coverImageUrl:
-                dto.coverImageUrl
-                ?? campaign.coverImageUrl,
+              ...presentationValues(dto),
       
               locationName:
                 dto.locationName
@@ -415,7 +419,23 @@ import {
         );
       }
     
-      if (
+      const [position] = await this.database.db
+      .select({ id: campaignPositions.id })
+      .from(campaignPositions)
+      .where(
+        and(
+          eq(campaignPositions.campaignId, campaignId),
+          eq(campaignPositions.isActive, true),
+        ),
+      )
+      .limit(1);
+
+    // Không có vị trí thì tình nguyện viên không thể đăng ký.
+    if (!position) {
+      missingFields.push('positions');
+    }
+
+    if (
         missingFields.length > 0
       ) {
         throw new BadRequestException({
@@ -452,8 +472,8 @@ import {
             status:
               'PENDING_REVIEW',
     
-            submittedAt:
-              now,
+            submittedAt: now,
+          reviewNote: null,
     
             recruitmentStatus:
               'CLOSED',
@@ -489,46 +509,9 @@ import {
       return submitted;
     }
 
-    private async ensureSystemAdmin(
-      userId: string,
-    ): Promise<void> {
-      const [user] =
-        await this.database.db
-          .select({
-            role: users.role,
-          })
-          .from(users)
-          .where(
-            eq(
-              users.id,
-              userId,
-            ),
-          )
-          .limit(1);
-    
-      if (!user) {
-        throw new NotFoundException({
-          code: 'USER_NOT_FOUND',
-          message:
-            'Không tìm thấy người dùng.',
-        });
-      }
-    
-      if (user.role !== 'ADMIN') {
-        throw new ForbiddenException({
-          code: 'ADMIN_REQUIRED',
-          message:
-            'Chỉ quản trị viên NOI mới được duyệt chiến dịch.',
-        });
-      }
-    }
 
     async getPendingReviewCampaigns(
-      requestingUserId: string,
-    ) {
-      await this.ensureSystemAdmin(
-        requestingUserId,
-      );
+      ) {
     
       return this.database.db
         .select({
@@ -596,12 +579,8 @@ import {
     }
 
     async publish(
-      requestingUserId: string,
       campaignId: string,
     ) {
-      await this.ensureSystemAdmin(
-        requestingUserId,
-      );
     
       const [campaign] =
         await this.database.db
@@ -714,7 +693,12 @@ import {
         });
       }
     
-      return published;
+      await this.notifyOwner(published, {
+      title: 'Chiến dịch đã được duyệt',
+      body: `"${published.title}" đã được công khai. Bạn có thể mở tuyển tình nguyện viên.`,
+    });
+
+    return published;
     }
 
     async updateRecruitmentStatus(
@@ -955,7 +939,12 @@ import {
         });
       }
     
-      return updated;
+      await this.content.notifyVolunteers(campaignId, {
+      title: 'Chiến dịch bắt đầu',
+      body: `"${updated.title}" đã bắt đầu. Đừng quên điểm danh khi đến nơi.`,
+    });
+
+    return updated;
     }
 
     async completeCampaign(
@@ -1053,7 +1042,34 @@ import {
         });
       }
     
-      return updated;
+      // Người đã check-in và check-out đủ được ghi nhận hoàn thành tự động.
+    await this.database.db
+      .update(campaignApplications)
+      .set({
+        status: 'PARTICIPATION_COMPLETED',
+        participationCompletedAt: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(campaignApplications.campaignId, campaignId),
+          eq(campaignApplications.status, 'CONFIRMED'),
+          inArray(
+            campaignApplications.id,
+            this.database.db
+              .select({ id: campaignAttendances.campaignApplicationId })
+              .from(campaignAttendances)
+              .where(eq(campaignAttendances.status, 'CHECKED_OUT')),
+          ),
+        ),
+      );
+    await this.points.awardPending();
+    await this.content.notifyVolunteers(campaignId, {
+      title: 'Chiến dịch đã hoàn thành',
+      body: `Cảm ơn bạn đã đồng hành cùng "${updated.title}".`,
+    });
+
+    return updated;
     }
 
     async cancelCampaign(
@@ -1159,174 +1175,87 @@ import {
         });
       }
     
-      return updated;
+      await this.content.notifyVolunteers(campaignId, {
+      title: 'Chiến dịch đã bị hủy',
+      body: `"${updated.title}" đã bị ban tổ chức hủy.`,
+    });
+
+    return updated;
     }
 
-    async getPublicCampaigns() {
-      return this.database.db
-        .select({
-          id:
-            campaigns.id,
-    
-          organizationId:
-            campaigns.organizationId,
-    
-          organizationName:
-            organizations.name,
-    
-          title:
-            campaigns.title,
-    
-          summary:
-            campaigns.summary,
-    
-          description:
-            campaigns.description,
-    
-          coverImageUrl:
-            campaigns.coverImageUrl,
-    
-          locationName:
-            campaigns.locationName,
-    
-          startAt:
-            campaigns.startAt,
-    
-          endAt:
-            campaigns.endAt,
-    
-          capacity:
-            campaigns.capacity,
-    
-          status:
-            campaigns.status,
-    
-          recruitmentStatus:
-            campaigns.recruitmentStatus,
-    
-          publishedAt:
-            campaigns.publishedAt,
-        })
-        .from(campaigns)
-        .innerJoin(
-          organizations,
-          eq(
-            campaigns.organizationId,
-            organizations.id,
-          ),
-        )
-        .where(
-          and(
-            eq(
-              organizations.status,
-              'ACTIVE',
-            ),
-    
-            inArray(
-              campaigns.status,
-              [
-                'PUBLISHED',
-                'ONGOING',
-              ],
-            ),
-          ),
-        )
-        .orderBy(
-          desc(
-            campaigns.publishedAt,
-          ),
-        );
+  /** Trả hồ sơ về bản nháp kèm lý do để tổ chức chỉnh sửa và gửi lại. */
+  async reject(campaignId: string, note: string) {
+    const [rejected] = await this.database.db
+      .update(campaigns)
+      .set({ status: 'DRAFT', reviewNote: note, updatedAt: new Date() })
+      .where(
+        and(
+          eq(campaigns.id, campaignId),
+          eq(campaigns.status, 'PENDING_REVIEW'),
+        ),
+      )
+      .returning();
+
+    if (!rejected) {
+      throw new ConflictException({
+        code: 'CAMPAIGN_NOT_REJECTABLE',
+        message: 'Chỉ chiến dịch đang chờ duyệt mới được trả lại.',
+      });
     }
 
-    async getPublicCampaignById(
-      campaignId: string,
-    ) {
-      const [campaign] =
-        await this.database.db
-          .select({
-            id:
-              campaigns.id,
-    
-            organizationId:
-              campaigns.organizationId,
-    
-            organizationName:
-              organizations.name,
-    
-            title:
-              campaigns.title,
-    
-            summary:
-              campaigns.summary,
-    
-            description:
-              campaigns.description,
-    
-            coverImageUrl:
-              campaigns.coverImageUrl,
-    
-            locationName:
-              campaigns.locationName,
-    
-            startAt:
-              campaigns.startAt,
-    
-            endAt:
-              campaigns.endAt,
-    
-            capacity:
-              campaigns.capacity,
-    
-            status:
-              campaigns.status,
-    
-            recruitmentStatus:
-              campaigns.recruitmentStatus,
-    
-            publishedAt:
-              campaigns.publishedAt,
-          })
-          .from(campaigns)
-          .innerJoin(
-            organizations,
-            eq(
-              campaigns.organizationId,
-              organizations.id,
-            ),
-          )
-          .where(
-            and(
-              eq(
-                campaigns.id,
-                campaignId,
-              ),
-    
-              eq(
-                organizations.status,
-                'ACTIVE',
-              ),
-    
-              inArray(
-                campaigns.status,
-                [
-                  'PUBLISHED',
-                  'ONGOING',
-                ],
-              ),
-            ),
-          )
-          .limit(1);
-    
-      if (!campaign) {
-        throw new NotFoundException({
-          code:
-            'CAMPAIGN_NOT_FOUND',
-    
-          message:
-            'Không tìm thấy chiến dịch.',
-        });
-      }
-    
-      return campaign;
+    await this.notifyOwner(rejected, {
+      title: 'Chiến dịch cần chỉnh sửa',
+      body: `"${rejected.title}": ${note}`,
+    });
+
+    return rejected;
+  }
+
+  async setFeatured(campaignId: string, featured: boolean): Promise<void> {
+    const [updated] = await this.database.db
+      .update(campaigns)
+      .set({ featured, updatedAt: new Date() })
+      .where(eq(campaigns.id, campaignId))
+      .returning({ id: campaigns.id });
+
+    if (!updated) {
+      throw new NotFoundException({
+        code: 'CAMPAIGN_NOT_FOUND',
+        message: 'Không tìm thấy chiến dịch.',
+      });
     }
   }
+
+  private notifyOwner(
+    campaign: { id: string; createdByUserId: string },
+    message: { title: string; body: string },
+  ): Promise<void> {
+    return this.notifications.notify(campaign.createdByUserId, {
+      type: 'SYSTEM',
+      ...message,
+      data: { managedCampaignId: campaign.id },
+    });
+  }
+}
+
+/** Chỉ ghi các trường được gửi lên, trường bỏ trống giữ nguyên. */
+function presentationValues(dto: CampaignPresentationDto) {
+  return {
+    coverImageUrl: dto.coverImageUrl,
+    category: dto.category,
+    city: dto.city,
+    format: dto.format,
+    audience: dto.audience,
+    preparation: dto.preparation,
+    skills: dto.skills,
+    benefits: dto.benefits,
+    beneficiary: dto.beneficiary,
+    story: dto.story,
+    galleryUrls: dto.galleryUrls,
+    contactName: dto.contactName,
+    contactPhone: dto.contactPhone,
+    applicationDeadline: dto.applicationDeadline
+      ? new Date(dto.applicationDeadline)
+      : undefined,
+  };
+}

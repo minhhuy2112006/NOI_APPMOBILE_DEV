@@ -4,7 +4,7 @@ export function WelcomeScreen({ onReady }: { onReady: () => void }) {
   return (
     <View style={styles.screen}>
       <Image
-        source={require('../../assets/branding/noi-sprout-transparent.png')}
+        source={require('../../assets/branding/noi-sprout-transparent.webp')}
         onLoad={onReady}
         onError={onReady}
         resizeMode="contain"

@@ -7,8 +7,6 @@ import {
 } from "react";
 
 import {
-  Alert,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -23,8 +21,16 @@ import { router, Stack } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 
-import { profileSession } from "./session";
+import { QueryView } from "../../components/AsyncStates";
+import { request } from "../../lib/api";
+import { errorMessage } from "../../lib/api/client";
+import type { Profile } from "../../lib/api/types";
+import { uploadImage } from "../../lib/api/upload";
+import { toDisplayBirthday } from "../../lib/format";
+import { Avatar } from "../../components/Avatar";
+import { keys, useAction, useProfile } from "../../lib/queries";
 import { openAccount } from "./navigation";
+import { showMessage } from '../../lib/confirm';
 
 const ink = "#0B2854";
 const muted = "#637A98";
@@ -32,7 +38,7 @@ const pink = "#CC168F";
 
 type Detail = {
   label: string;
-  value: string;
+  value: string | null;
 };
 
 /* =========================================================
@@ -148,13 +154,10 @@ function Tags({
   value,
   u,
 }: {
-  value: string;
+  value: string[];
   u: number;
 }) {
-  const items = value
-    .split(/[,;\n]/)
-    .map((item) => item.trim())
-    .filter(Boolean);
+  const items = value;
 
   if (!items.length) {
     return (
@@ -344,7 +347,12 @@ function BackgroundDecor({ u }: { u: number }) {
   );
 }
 export default function ProfileScreen() {
-  const profile = profileSession.useValue();
+  const query = useProfile();
+  return query.data ? <ProfileView profile={query.data} /> : <SafeAreaView style={s.fill}><Stack.Screen options={{ headerShown: false }} /><QueryView query={query}>{() => null}</QueryView></SafeAreaView>;
+}
+
+function ProfileView({ profile }: { profile: Profile }) {
+  const savePhoto = useAction(async (uri: string) => request<unknown>("/me/profile", { method: "PATCH", body: { avatarUrl: await uploadImage(uri) } }), [keys.profile]);
 
   const { width, fontScale } = useWindowDimensions();
 
@@ -371,23 +379,17 @@ export default function ProfileScreen() {
         await ImagePicker.launchImageLibraryAsync({
           mediaTypes: ["images"],
           allowsEditing: false,
-          quality: 0.85,
+          quality: 0.5, exif: false,
         });
 
       if (
         !result.canceled &&
         result.assets[0]?.uri
       ) {
-        profileSession.set((current) => ({
-          ...current,
-          avatarUri: result.assets[0].uri,
-        }));
+        await savePhoto.mutateAsync(result.assets[0].uri);
       }
-    } catch {
-      Alert.alert(
-        "Không mở được ảnh",
-        "Bạn hãy thử chọn ảnh lại.",
-      );
+    } catch (error) {
+      showMessage("Chưa đổi được ảnh", errorMessage(error, "Bạn hãy thử chọn ảnh lại."));
     } finally {
       picking.current = false;
       setBusy(false);
@@ -421,7 +423,7 @@ export default function ProfileScreen() {
         <View style={s.header}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Quay lại Tài khoản"
+            accessibilityLabel="Quay lại"
             style={s.back}
             onPress={() =>
               router.canGoBack()
@@ -495,24 +497,7 @@ export default function ProfileScreen() {
                 height: 182 * u,
               }}
             >
-              <Image
-                source={
-                  profile.avatarUri
-                    ? {
-                        uri: profile.avatarUri,
-                      }
-                    : require(
-                        "../../../assets/profile-avatar.png"
-                      )
-                }
-                resizeMode="cover"
-                accessibilityLabel={`Ảnh đại diện ${profile.name}`}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  borderRadius: 91 * u,
-                }}
-              />
+              <Avatar name={profile.name} url={profile.avatarUrl} size={182 * u} />
             </Pressable>
 
             <View
@@ -577,7 +562,7 @@ export default function ProfileScreen() {
                   },
                 ]}
               >
-                Thành viên từ 2026
+                {busy ? "Đang tải ảnh lên…" : `Thành viên từ ${profile.memberSince.slice(0, 4)}`}
               </Text>
             </View>
 
@@ -600,7 +585,7 @@ export default function ProfileScreen() {
                 },
                 {
                   label: "Ngày sinh",
-                  value: profile.birthday,
+                  value: toDisplayBirthday(profile.birthday),
                 },
                 {
                   label: "Giới tính",

@@ -1,30 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { emptyFilters, options, toCampaignQuery } from '../src/features/campaigns/filters.ts';
 
-function loadFixtureModule(path, imports = {}) {
-  const source = readFileSync(new URL(path, import.meta.url), 'utf8');
-  const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-  const exports = {};
-  new Function('require', 'exports', compiled)(name => {
-    if (!(name in imports)) throw new Error(`Unexpected import: ${name}`);
-    return imports[name];
-  }, exports);
-  return exports;
-}
-const data = loadFixtureModule('../src/features/campaigns/data.ts');
-const { applyFilters, emptyFilters } = loadFixtureModule('../src/features/campaigns/filters.ts', { './data': data });
-test('combined resource, skill, format, city and status filters', () => {
-  assert.deepEqual(applyFilters({ ...emptyFilters, city: 'Hà Nội', resource: 'Vật phẩm', skill: 'Đọc sách', format: 'Trực tiếp', status: 'Đang tuyển' }).map(item => item.id), ['trang-sach']);
+// Tìm không dấu, lọc và phân trang chạy ở máy chủ: xem backend/test/volunteer.e2e-spec.ts.
+test('no filters asks only for volunteer campaigns', () => {
+  assert.deepEqual(toCampaignQuery(emptyFilters), { volunteer: 'true' });
+  assert.deepEqual(toCampaignQuery({ ...emptyFilters, query: '   ' }), { volunteer: 'true' });
 });
-test('Vietnamese keyword searches skill and organization without accents', () => {
-  assert.deepEqual(applyFilters({ ...emptyFilters, query: 'nau an' }).map(item => item.id), ['bua-com']);
+test('screen choices become API parameters and combine', () => {
+  assert.deepEqual(toCampaignQuery({ query: ' nấu ăn ', city: 'Hà Nội', category: 'Giáo dục', skill: 'Đọc sách', format: 'Trực tuyến', status: 'Đủ số lượng' }),
+    { volunteer: 'true', q: 'nấu ăn', city: 'Hà Nội', category: 'Giáo dục', skill: 'Đọc sách', format: 'ONLINE', recruiting: 'FULL' });
+  assert.equal(toCampaignQuery({ ...emptyFilters, format: 'Trực tiếp' }).format, 'ONSITE');
+  assert.equal(toCampaignQuery({ ...emptyFilters, status: 'Đang tuyển' }).recruiting, 'OPEN');
 });
-test('full campaigns are excluded by recruiting status', () => {
-  assert.equal(applyFilters({ ...emptyFilters, status: 'Đang tuyển' }).some(item => item.id === 'bua-com'), false);
-});
-test('unsupported category yields empty results; reset restores list', () => {
-  assert.equal(applyFilters({ ...emptyFilters, category: 'Khẩn cấp' }).length, 0);
-  assert.equal(applyFilters(emptyFilters).length, data.campaigns.length);
+test('city list has the 34 current provinces without duplicates', () => {
+  assert.equal(options.city.length, 34);
+  assert.equal(new Set(options.city).size, 34);
 });

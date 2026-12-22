@@ -1,10 +1,15 @@
 import { WelcomeScreen } from '../components/WelcomeScreen';
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet } from 'react-native';
+import { Animated, Platform, StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from '../lib/queryClient';
+import { SessionProvider } from '../lib/auth/session';
 import { theme } from '../theme/tokens';
+
+export { RouteErrorBoundary as ErrorBoundary, RouteLoading as SuspenseFallback } from '../components/RecoveryScreen';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -22,23 +27,26 @@ export default function RootLayout() {
   useEffect(() => {
     if (!imageReady) return;
     void SplashScreen.hideAsync().catch(() => {});
+    let done: ReturnType<typeof setTimeout>;
     const timer = setTimeout(() => {
       Animated.timing(opacity, {
         toValue: 0,
         duration: 450,
-        useNativeDriver: true,
-      }).start(({ finished }) => {
-        if (finished) setWelcomeVisible(false);
-      });
+        useNativeDriver: Platform.OS !== 'web',
+      }).start();
+      // Không chờ callback của hiệu ứng: nó có thể không chạy khi app ở nền.
+      done = setTimeout(() => setWelcomeVisible(false), 500);
     }, 1500);
     return () => {
       clearTimeout(timer);
+      clearTimeout(done);
       opacity.stopAnimation();
     };
   }, [imageReady, opacity]);
 
   return (
-    <>
+    <QueryClientProvider client={queryClient}>
+    <SessionProvider>
       <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerStyle: { backgroundColor: theme.colors.background }, headerTintColor: theme.colors.primary, contentStyle: { backgroundColor: theme.colors.background } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="campaigns/[id]" options={{ headerShown: false }} />
@@ -53,7 +61,8 @@ export default function RootLayout() {
           <WelcomeScreen onReady={() => setImageReady(true)} />
         </Animated.View>
       )}
-    </>
+    </SessionProvider>
+    </QueryClientProvider>
   );
 }
 

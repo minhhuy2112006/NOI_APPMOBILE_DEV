@@ -1,7 +1,7 @@
 import { useAboutTypography } from './aboutTypography';
 import { theme as buttonTheme } from '../../theme/tokens';
 import { useMemo } from 'react';
-import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -9,25 +9,26 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useFonts, Lora_400Regular, Lora_400Regular_Italic } from '@expo-google-fonts/lora';
 import { ActionBackground } from '../../components/ui';
 import { useAssistantContext } from '../assistant/Assistant';
+import { showMessage } from '../../lib/confirm';
 
 const join = [
-  { title: 'Tình nguyện viên', text: 'Đóng góp thời gian và trực tiếp tham gia các hoạt động cộng đồng.', image: require('../../../assets/about/join/join-volunteer.png') },
-  { title: 'Đóng góp tài chính', text: 'Hỗ trợ chi phí để duy trì và mở rộng các chiến dịch.', image: require('../../../assets/about/join/join-finance.png') },
-  { title: 'Đóng góp hiện vật', text: 'Quyên góp đồ dùng, sách vở, nhu yếu phẩm...', image: require('../../../assets/about/join/join-items.png') },
-  { title: 'Lan tỏa thông tin', text: 'Chia sẻ chiến dịch để nhiều người cùng biết đến.', image: require('../../../assets/about/join/join-share.png') },
+  { title: 'Tình nguyện viên', text: 'Đóng góp thời gian và trực tiếp tham gia các hoạt động cộng đồng.', image: require('../../../assets/about/join/join-volunteer.webp') },
+  { title: 'Đóng góp tài chính', text: 'Hỗ trợ chi phí để duy trì và mở rộng các chiến dịch.', image: require('../../../assets/about/join/join-finance.webp') },
+  { title: 'Đóng góp hiện vật', text: 'Quyên góp đồ dùng, sách vở, nhu yếu phẩm...', image: require('../../../assets/about/join/join-items.webp') },
+  { title: 'Lan tỏa thông tin', text: 'Chia sẻ chiến dịch để nhiều người cùng biết đến.', image: require('../../../assets/about/join/join-share.webp') },
 ];
 const standards = [
-  { title: 'Tôn trọng', text: 'Tôn trọng mọi người, mọi hoàn cảnh và sự khác biệt.', image: require('../../../assets/about/standard/standards-respect.png') },
-  { title: 'Trung thực', text: 'Cung cấp thông tin chính xác, không gian lận hay gây hiểu lầm.', image: require('../../../assets/about/standard/standards-honesty.png') },
-  { title: 'Văn minh', text: 'Giao tiếp tích cực, không kỳ thị hay phân biệt.', image: require('../../../assets/about/standard/standards-civility.png') },
-  { title: 'An toàn', text: 'Đảm bảo an toàn cho bản thân và cộng đồng trong mọi hoạt động.', image: require('../../../assets/about/standard/standards-safety.png') },
-  { title: 'Trách nhiệm', text: 'Giữ lời hứa, hoàn thành cam kết và tôn trọng thời gian chung.', image: require('../../../assets/about/standard/standards-responsiblity.png') },
+  { title: 'Tôn trọng', text: 'Tôn trọng mọi người, mọi hoàn cảnh và sự khác biệt.', image: require('../../../assets/about/standard/standards-respect.webp') },
+  { title: 'Trung thực', text: 'Cung cấp thông tin chính xác, không gian lận hay gây hiểu lầm.', image: require('../../../assets/about/standard/standards-honesty.webp') },
+  { title: 'Văn minh', text: 'Giao tiếp tích cực, không kỳ thị hay phân biệt.', image: require('../../../assets/about/standard/standards-civility.webp') },
+  { title: 'An toàn', text: 'Đảm bảo an toàn cho bản thân và cộng đồng trong mọi hoạt động.', image: require('../../../assets/about/standard/standards-safety.webp') },
+  { title: 'Trách nhiệm', text: 'Giữ lời hứa, hoàn thành cam kết và tôn trọng thời gian chung.', image: require('../../../assets/about/standard/standards-responsiblity.webp') },
 ];
 function participate(index: number) {
   if (index === 0) router.navigate('/');
   else if (index === 1) router.navigate('/contributions');
-  else if (index === 2) Alert.alert('Trao đúng điều cần thiết', 'Xem nhu cầu hiện vật của chiến dịch và trao đổi với Ban tổ chức trước khi gửi. Mobile chưa có luồng tiếp nhận hiện vật; không có đăng ký nào được gửi tại đây.');
-  else Alert.alert('Lan tỏa có trách nhiệm', 'Chia sẻ thông tin đã được kiểm chứng; xin phép trước khi đăng hình ảnh hoặc câu chuyện của người khác. Bạn cũng có thể đóng góp chuyên môn và thời gian phù hợp.');
+  else if (index === 2) showMessage('Trao đúng điều cần thiết', 'Xem nhu cầu hiện vật của chiến dịch và trao đổi với Ban tổ chức trước khi gửi. Bạn có thể nhắn NOI ở mục Tài khoản, Trung tâm trợ giúp để được kết nối.');
+  else showMessage('Lan tỏa có trách nhiệm', 'Chia sẻ thông tin đã được kiểm chứng; xin phép trước khi đăng hình ảnh hoặc câu chuyện của người khác. Bạn cũng có thể đóng góp chuyên môn và thời gian phù hợp.');
 }
 
 // A sampled cubic curve uses native Views; no image rasterization or new native dependency.
@@ -60,7 +61,7 @@ export default function ParticipationEditorial({ kind }: { kind: 'join' | 'stand
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
       <LinearGradient colors={isJoin ? ['#FFF8FB','#FFF9FB','#F2F8FF'] : ['#FFF8FB','#FFF8FA','#FFF8FA']}>
         <View style={[s.hero, {height:large ? undefined : (isJoin?500:345)*u}]}>
-          <Image accessible={false} source={isJoin ? require('../../../assets/about/join/join-hero.png') : require('../../../assets/about/standard/standards-hero.png')} resizeMode="cover" style={[s.heroImage,{height:(isJoin?400:385)*u, width:(isJoin?370:290)*u,top:(isJoin?-15:-20)*u}]} />
+          <Image accessible={false} source={isJoin ? require('../../../assets/about/join/join-hero.webp') : require('../../../assets/about/standard/standards-hero.webp')} resizeMode="cover" style={[s.heroImage,{height:(isJoin?400:385)*u, width:(isJoin?370:290)*u,top:(isJoin?-15:-20)*u}]} />
           <Text accessibilityRole="header" style={[s.heroTitle,{fontSize:(isJoin?84:70)*u,lineHeight:(isJoin?94:82)*u},large && s.largeHero]}>{isJoin ? <>Mỗi người{'\n'}đều có thể{'\n'}<Text style={s.pink}>góp sức</Text></> : <>Cùng giữ NOI{'\n'}<Text style={s.pink}>an toàn & tích cực</Text></>}</Text>
           <Text style={[s.intro,{width:(isJoin?600:520)*u,marginTop:(isJoin?48:28)*u},large && s.fullWidth]}>{isJoin ? 'Bạn có thể tham gia theo nhiều cách phù hợp với khả năng và thời gian của mình.' : 'Để xây dựng một cộng đồng văn minh, thân thiện và tôn trọng lẫn nhau, chúng ta cùng thống nhất những nguyên tắc chung sau đây.'}</Text>
         </View>
@@ -78,7 +79,7 @@ export default function ParticipationEditorial({ kind }: { kind: 'join' | 'stand
           return isJoin ? <Pressable accessibilityRole="button" accessibilityLabel={item.title} key={item.title} onPress={() => participate(index)} style={[{height:rowHeight*u},large && s.readingRow]}>{content}</Pressable> : <View key={item.title} style={[{height:rowHeight*u},large && s.readingRow]}>{content}</View>;
         })}
         {isJoin ? <Pressable accessibilityRole="button" onPress={() => router.navigate('/')} style={[s.cta, { overflow: 'hidden', borderColor: 'transparent' }]}>{({pressed}) => <><ActionBackground pressed={pressed} radius={32*u}/><Text style={[s.ctaText, { color: buttonTheme.buttons.primaryText }]}>Tham gia ngay</Text><Ionicons name="arrow-forward" size={38*u} color={buttonTheme.buttons.primaryText} /></>}</Pressable> : <View style={[s.footer,large && {height:undefined,minHeight:280*u}]}>
-          <Image source={require('../../../assets/about/standard/standards-footer.png')} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false}/>
+          <Image source={require('../../../assets/about/standard/standards-footer.webp')} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false}/>
           <LinearGradient colors={['#FCE8F3','#FCE8F3E8','#FCE8F300']} start={{x:0,y:0.5}} end={{x:1,y:0.5}} style={StyleSheet.absoluteFill}/>
           <Text style={s.footerText}>Một cộng đồng tốt đẹp{'\n'}<Text style={s.pink}>bắt đầu từ cách chúng ta{'\n'}đối xử với nhau.</Text></Text><View style={s.underline}/>
         </View>}

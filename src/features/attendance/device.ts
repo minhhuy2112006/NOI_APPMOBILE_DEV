@@ -7,7 +7,7 @@ export const takeEvidence = () => captureEvidence({
   locationPermission: Location.requestForegroundPermissionsAsync,
   now: Date.now,
   takePhoto: async () => {
-    const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.7, exif: false });
+    const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.5, exif: false });
     return result.canceled ? null : result.assets[0]?.uri ?? null;
   },
   position: async () => {

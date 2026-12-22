@@ -42,6 +42,10 @@ import {
           .notNull()
           .default(true),
   
+      donationNotificationEnabled: boolean('donation_notification_enabled')
+        .notNull()
+        .default(true),
+
       attendanceNotificationEnabled:
         boolean(
           'attendance_notification_enabled',

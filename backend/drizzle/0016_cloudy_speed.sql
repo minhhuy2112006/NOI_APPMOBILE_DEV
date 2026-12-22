@@ -1,0 +1,3 @@
+ALTER TABLE "campaign_donation_settings" ADD COLUMN "bank_connection_id" uuid;--> statement-breakpoint
+ALTER TABLE "campaign_donation_settings" ADD COLUMN "donation_expires_minutes" integer DEFAULT 30 NOT NULL;--> statement-breakpoint
+ALTER TABLE "campaign_donation_settings" ADD CONSTRAINT "campaign_donation_settings_bank_connection_id_organization_bank_connections_id_fk" FOREIGN KEY ("bank_connection_id") REFERENCES "public"."organization_bank_connections"("id") ON DELETE restrict ON UPDATE no action;

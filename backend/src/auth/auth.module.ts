@@ -1,3 +1,4 @@
+import { PasswordResetService } from './password-reset.service';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 
@@ -17,6 +18,7 @@ import { AccessTokenGuard } from './guards/access-token.guard';
 
   providers: [
     AuthService,
+    PasswordResetService,
     AuthTokenService,
     AccessTokenGuard,
   ],

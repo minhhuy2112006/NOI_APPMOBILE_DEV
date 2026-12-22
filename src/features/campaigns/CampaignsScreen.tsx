@@ -1,14 +1,13 @@
-import { useCampaignRegistration } from './registrationSession';
 import { ActionBackground as BrandActionBackground , ActionBackground, Button, Chip } from '../../components/ui';
 import { theme as buttonTheme , theme } from '../../theme/tokens';
 import { PageHeader } from "../../components/PageHeader";
 import { useRef, useState, type ComponentProps } from "react";
 import {
-  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -23,8 +22,14 @@ import { router } from "expo-router";
 import { useReducedMotion } from "react-native-reanimated";
 
 
-import type { Campaign } from "./data";
-import { applyFilters, emptyFilters, options, type Filters } from "./filters";
+import { CampaignImage } from "../../components/CampaignImage";
+import { ErrorState, LoadingState } from "../../components/AsyncStates";
+import type { CampaignCard as Campaign } from "../../lib/api/types";
+import { formatTime, formatWeekday, percent } from "../../lib/format";
+import { useCampaigns, useMyApplication, useProfile } from "../../lib/queries";
+import { useDebounced } from "../../lib/useDebounced";
+import { isActiveApplication, isFull, seatsLabel } from "./model";
+import { emptyFilters, options, toCampaignQuery, type Filters } from "./filters";
 import {
   Lora_600SemiBold,
   Lora_700Bold,
@@ -33,18 +38,6 @@ import {
 import { useFonts } from "expo-font";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
-const photos: Record<string, number> = {
-  "mam-xanh": require("../../../assets/campaigns/garden.webp"),
-  "trang-sach": require("../../../assets/campaigns/books.webp"),
-  "bua-com": require("../../../assets/campaigns/meals.webp"),
-  "bien-xanh": require("../../../assets/campaigns/community.webp"),
-};
-const shortTitles: Record<string, string> = {
-  "mam-xanh": "Gieo mầm xanh",
-  "trang-sach": "Một trang sách",
-  "bua-com": "Gửi một bữa cơm",
-  "bien-xanh": "Làm sạch bờ biển",
-};
 const categoryStyles: Record<
   string,
   { icon: IconName; color: string; background: string }
@@ -69,7 +62,6 @@ const categoryStyles: Record<
 const fields: { key: keyof typeof options; label: string; all: string }[] = [
   { key: "city", label: "Tỉnh / thành", all: "Tất cả địa phương" },
   { key: "category", label: "Lĩnh vực", all: "Tất cả lĩnh vực" },
-  { key: "resource", label: "Loại nguồn lực", all: "Tất cả nguồn lực" },
   { key: "skill", label: "Kỹ năng", all: "Mọi kỹ năng" },
   { key: "format", label: "Hình thức", all: "Mọi hình thức" },
   { key: "status", label: "Trạng thái", all: "Mọi trạng thái" },
@@ -82,9 +74,9 @@ function CampaignCard({
   small?: boolean;
 }) {
   const { fontScale } = useWindowDimensions();
-  const badge = categoryStyles[item.category] ?? categoryStyles["Cộng đồng"];
-  const full = item.registered >= item.capacity;
-  const joined = useCampaignRegistration(item.id);
+  const badge = categoryStyles[item.category ?? ""] ?? categoryStyles["Cộng đồng"];
+  const full = isFull(item);
+  const joined = isActiveApplication(useMyApplication(item.id)?.status);
   return (
     <Pressable
       accessibilityRole="button"
@@ -98,17 +90,7 @@ function CampaignCard({
     >
 {({ pressed }) => <>
 <View style={[s.photoFrame, small && s.smallPhotoFrame]}>
-        <Image
-          source={photos[item.id]}
-          resizeMode="cover"
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: "100%",
-            height: "100%",
-          }}
-        />
+        <CampaignImage value={item.coverImageUrl} category={item.category} style={StyleSheet.absoluteFill} />
       </View>
       <View style={s.cardBody}>
         {/* TÊN CHIẾN DỊCH */}
@@ -120,7 +102,7 @@ function CampaignCard({
             { minHeight: (small ? 16 : 18) * 2 * fontScale },
           ]}
         >
-          {shortTitles[item.id] || item.title}
+          {item.title}
         </Text>
 
         {/* DANH MỤC / HASHTAG */}
@@ -128,25 +110,25 @@ function CampaignCard({
           <Ionicons name={badge.icon} size={12} color={badge.color} />
 
           <Text style={[s.categoryLabel, { color: badge.color }]}>
-            {item.category}
+            {item.category ?? "Cộng đồng"}
           </Text>
         </View>
         <Text
           numberOfLines={2}
-          style={[s.description, { minHeight: 36 * fontScale }]}
+          style={[s.description, { minHeight: 32 * fontScale }]}
         >
-          {item.description}
+          {item.summary ?? item.description}
         </Text>
         <View style={s.metaRow}>
           <Ionicons name="calendar-outline" size={14} color="#5C6A80" />
           <Text style={[s.meta, { minHeight: 16 * fontScale }]}>
-            {item.dateLabel}
+            {formatWeekday(item.startAt)}
           </Text>
         </View>
         <View style={s.metaRow}>
           <Ionicons name="time-outline" size={14} color="#5C6A80" />
           <Text style={[s.meta, { minHeight: 16 * fontScale }]}>
-            {item.timeLabel}
+            {formatTime(item.startAt)}{item.endAt ? `–${formatTime(item.endAt)}` : ""}
           </Text>
         </View>
         <View style={s.metaRow}>
@@ -155,15 +137,13 @@ function CampaignCard({
             numberOfLines={2}
             style={[s.meta, { minHeight: 30 * fontScale }]}
           >
-            {item.location}
-            {", "}
-            {item.city}
+            {[item.locationName, item.city].filter(Boolean).join(", ") || (item.format === "ONLINE" ? "Trực tuyến" : "Địa điểm sẽ cập nhật")}
           </Text>
         </View>
         <View style={s.metaRow}>
           <Ionicons name="people" size={16} color="#5C6A80" />
           <Text style={s.capacity}>
-            {item.registered}/{item.capacity}
+            {seatsLabel(item)}
             <Text style={s.meta}>{" tình nguyện viên"}</Text>
           </Text>
         </View>
@@ -176,7 +156,7 @@ function CampaignCard({
               style={{
                 height: "100%",
                 borderRadius: 5,
-                width: `${Math.min(100, (item.registered / item.capacity) * 100)}%`,
+                width: `${percent(item.registeredCount, item.capacity)}%`,
               }}
             />
           </View>
@@ -199,7 +179,7 @@ function CampaignCard({
   );
 }
 export default function CampaignsScreen() {
-  const [fontsLoaded] = useFonts({
+  useFonts({
     Lora_600SemiBold,
     Lora_700Bold,
   });
@@ -208,11 +188,13 @@ export default function CampaignsScreen() {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<keyof typeof options | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const [localCity, setLocalCity] = useState("TP. Hồ Chí Minh");
+  const [pickedCity, setLocalCity] = useState<string | null>(null);
+  const profileCity = useProfile().data?.city;
+  const localCity = pickedCity ?? (profileCity && options.city.includes(profileCity) ? profileCity : "TP. Hồ Chí Minh");
   const [cityPicker, setCityPicker] = useState(false);
   const [slide, setSlide] = useState(0);
   const reducedMotion = useReducedMotion();
-  const carouselRef = useRef<ScrollView>(null);
+  const carouselRef = useRef<import('react').ComponentRef<typeof ScrollView>>(null);
   const { width, fontScale } = useWindowDimensions();
   const singleColumn = width < 350 || fontScale > 1.3;
   
@@ -220,10 +202,17 @@ export default function CampaignsScreen() {
 
   const cardWidth = Math.min(240, viewportWidth * (singleColumn ? 0.82 : 0.59));
 
-  const results = applyFilters(filters);
-  const nearby = results.filter(
-    (item) => item.city === (filters.city || localCity),
-  );
+  const query = useDebounced(filters.query);
+  const search = useCampaigns(toCampaignQuery({ ...filters, query }));
+  const around = useCampaigns(toCampaignQuery({ ...filters, query, city: filters.city || localCity }));
+  const results = search.data?.items ?? [];
+  const nearby = around.data?.items ?? [];
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    setRefreshing(true);
+    await Promise.all([search.refetch(), around.refetch()]);
+    setRefreshing(false);
+  };
   // Keep featured records first, then show other discovery cards as in the reference.
   const highlights = [...results].sort(
     (a, b) => Number(b.featured) - Number(a.featured),
@@ -264,6 +253,7 @@ export default function CampaignsScreen() {
       <SafeAreaView edges={["top", "left", "right"]} style={s.fill}>
         <ScrollView
           contentContainerStyle={s.content}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor="#BB3195" />}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -380,11 +370,15 @@ export default function CampaignsScreen() {
               style={[s.reset, { overflow: 'hidden', borderColor: 'transparent' }]}
             ><BrandActionBackground radius={0} disabled={false} />
               <Text style={[s.moreText, { color: buttonTheme.buttons.primaryText }]}>
-                {results.length} kết quả · Xóa bộ lọc
+                {search.data?.total ?? 0} kết quả · Xóa bộ lọc
               </Text>
             </Pressable>
           )}
-          {results.length === 0 ? (
+          {search.isPending ? (
+            <LoadingState label="Đang tải chiến dịch…" />
+          ) : search.error && !search.data ? (
+            <ErrorState error={search.error} retry={() => void search.refetch()} />
+          ) : results.length === 0 ? (
             <View style={s.empty}>
               <Ionicons name="search-outline" size={28} color="#A784BA" />
               <Text style={s.note}>
@@ -393,7 +387,12 @@ export default function CampaignsScreen() {
               <Button title="Xóa bộ lọc" onPress={clearFilters} />
             </View>
           ) : showAll ? (
-            grid(results)
+            <>
+              {grid(results)}
+              {search.hasNextPage && (
+                <Button title="Xem thêm chiến dịch" loading={search.isFetchingNextPage} loadingTitle="Đang tải…" onPress={() => void search.fetchNextPage()} />
+              )}
+            </>
           ) : (
             <>
               <ScrollView
@@ -467,7 +466,9 @@ export default function CampaignsScreen() {
               <Ionicons name="chevron-down" size={15} color={buttonTheme.buttons.primaryText} />
             </Pressable>
           </View>
-          {nearby.length ? (
+          {around.isPending ? (
+            <LoadingState />
+          ) : nearby.length ? (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -676,7 +677,7 @@ export default function CampaignsScreen() {
                 ))}
               </ScrollView>
               <Button
-                title={`Áp dụng bộ lọc · ${applyFilters(draft).length} kết quả`}
+                title="Áp dụng bộ lọc"
                 onPress={() => {
                   setFilters({ ...draft });
                   setOpen(false);
@@ -734,7 +735,7 @@ const s = StyleSheet.create({
     borderRadius: 24,
     paddingHorizontal: 13,
   },
-  searchInput: { flex: 1, minHeight: 46, fontSize: 14, color: "#22304A" },
+  searchInput: { flex: 1, minWidth: 0, minHeight: 46, fontSize: 14, color: "#22304A" },
   clear: {
     minHeight: 44,
     minWidth: 28,
@@ -828,7 +829,6 @@ const s = StyleSheet.create({
     paddingVertical: 3,
 
     borderRadius: 12,
-    marginTop: -17,
 
     borderWidth: 0,
     borderColor: "#FFFFFF",

@@ -1,25 +1,34 @@
-import { Transform } from 'class-transformer';
-
 import {
+  ArrayMaxSize,
+  IsArray,
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
 } from 'class-validator';
 
+import { Trim, VN_PHONE_PATTERN } from '../../common/transforms';
+
 export class CreateCampaignApplicationDto {
-  // Vị trí mà TNV muốn ứng tuyển.
   @IsUUID()
   positionId!: string;
 
-  // Lý do / lời giới thiệu của TNV.
   @IsOptional()
-  @Transform(({ value }) =>
-    typeof value === 'string'
-      ? value.trim()
-      : value,
-  )
+  @Trim()
   @IsString()
   @MaxLength(2000)
   motivation?: string;
+
+  @IsOptional()
+  @Trim()
+  @Matches(VN_PHONE_PATTERN, { message: 'Số điện thoại chưa hợp lệ.' })
+  contactPhone?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(60, { each: true })
+  skills?: string[];
 }

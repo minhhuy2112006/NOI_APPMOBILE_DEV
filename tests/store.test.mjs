@@ -1,20 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialWallet, redeemGift } from '../src/features/store/model.ts';
-test('redemption deducts points and records history without mutating prior wallet', () => {
-  const wallet = redeemGift(initialWallet, 'tote');
-  assert.equal(wallet.balance, 750);
-  assert.equal(wallet.history[0].points, 500);
-  assert.equal(initialWallet.balance, 1250);
+import { cleanPhone, giftBlock, giftQuadrant, validateRecipient } from '../src/features/store/model.ts';
+
+test('gift needs stock and enough points; exact balance is enough', () => {
+  assert.equal(giftBlock({ points: 250, stock: null }, 250), null);
+  assert.match(giftBlock({ points: 250, stock: null }, 249), /Chưa đủ điểm/);
+  assert.match(giftBlock({ points: 250, stock: 0 }, 999), /hết quà/);
+  assert.equal(giftBlock({ points: 250, stock: 1 }, undefined), null);
 });
-test('duplicate, unknown and unaffordable gifts cannot change wallet', () => {
-  const wallet = redeemGift(initialWallet, 'tote');
-  assert.equal(redeemGift(wallet, 'tote'), wallet);
-  assert.equal(redeemGift(wallet, 'bottle'), wallet);
-  assert.equal(redeemGift(wallet, 'unknown'), wallet);
+test('delivery details are checked before points are spent', () => {
+  const valid = { name: 'Nguyễn An', phone: '0901 234 567', address: '12 Lê Lợi, Quận 1, TP. Hồ Chí Minh' };
+  assert.equal(validateRecipient(valid), null);
+  for (const update of [{ name: 'A' }, { phone: '12345' }, { address: 'Quận 1' }]) assert.ok(validateRecipient({ ...valid, ...update }));
+  assert.equal(cleanPhone('+84 (901)-234.567'), '+84901234567');
 });
-test('exact balance can be redeemed to zero', () => {
-  const wallet = redeemGift({ balance: 250, redeemed: [], history: [] }, 'pin');
-  assert.equal(wallet.balance, 0);
-  assert.equal(wallet.redeemed.length, 1);
-});
+test('unknown artwork falls back to a valid tile', () => { for (const imageKey of ['tote', 'bottle', 'notebook', null, 'x']) assert.ok([0, 1, 2, 3].includes(giftQuadrant({ imageKey }))); });

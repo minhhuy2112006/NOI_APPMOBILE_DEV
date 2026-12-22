@@ -1,3 +1,4 @@
+import { CampaignPresentationDto } from './campaign-content.dto';
 import { Transform } from 'class-transformer';
 
 import {
@@ -6,11 +7,12 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  Max,
   Min,
   MinLength,
 } from 'class-validator';
 
-export class UpdateCampaignDto {
+export class UpdateCampaignDto extends CampaignPresentationDto {
   @IsOptional()
   @Transform(({ value }) =>
     typeof value === 'string'
@@ -34,11 +36,8 @@ export class UpdateCampaignDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(20_000)
   description?: string;
-
-  @IsOptional()
-  @IsString()
-  coverImageUrl?: string;
 
   @IsOptional()
   @Transform(({ value }) =>
@@ -61,5 +60,6 @@ export class UpdateCampaignDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(100_000)
   capacity?: number;
 }

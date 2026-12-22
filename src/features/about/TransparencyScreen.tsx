@@ -1,5 +1,9 @@
+import { useState } from 'react';
+import { Sheet, Copy, Action } from '../account/AccountScreenShared';
 import { useAboutTypography } from './aboutTypography';
 import { theme } from "../../theme/tokens";
+import { formatMoney } from "../../lib/format";
+import { usePublicStats } from "../../lib/queries";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -39,6 +43,8 @@ const transparencyItems = [
 
 export default function TransparencyScreen() {
   const typography = useAboutTypography();
+  const stats = usePublicStats().data;
+  const [reading, setReading] = useState<string | null>(null);
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
@@ -53,7 +59,7 @@ export default function TransparencyScreen() {
             contentContainerStyle={s.content}
           >
             <View style={s.header}>
-              <Pressable onPress={() => router.back()} hitSlop={12} style={s.back}>
+              <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace("/about")} hitSlop={12} style={s.back}>
                 <Ionicons name="chevron-back" size={26} color="#122453" />
               </Pressable>
 
@@ -74,13 +80,14 @@ export default function TransparencyScreen() {
     </Text>
   </View>
 
-  <Image source={require('../../../assets/about/standard/standards-honesty.png')} style={{ position: 'absolute', right: 0, top: 0, width: '30%', height: 110, borderRadius: 25 }} resizeMode="cover" accessibilityLabel="Ghi chép và công khai thông tin minh bạch" />
+  <Image source={require('../../../assets/about/standard/standards-honesty.webp')} style={{ position: 'absolute', right: 0, top: 0, width: '30%', height: 110, borderRadius: 25 }} resizeMode="cover" accessibilityLabel="Ghi chép và công khai thông tin minh bạch" />
 </View>
 
             <View style={s.list}>
               {transparencyItems.map((item) => (
                 <Pressable
                   key={item.title}
+                  accessibilityRole="button" onPress={() => setReading(item.title)}
                   style={({ pressed }) => [
                     s.card,
                     pressed && { opacity: 0.9 },
@@ -104,7 +111,7 @@ export default function TransparencyScreen() {
               ))}
             </View>
 
-            <Pressable style={({ pressed }) => pressed && { opacity: 0.88 }}>
+            <Pressable accessibilityRole="button" onPress={() => setReading("Báo cáo minh bạch")} style={({ pressed }) => pressed && { opacity: 0.88 }}>
               <LinearGradient
                 colors={theme.buttons.gradient}
                 start={{ x: 0, y: 0.5 }}
@@ -118,6 +125,7 @@ export default function TransparencyScreen() {
           </ScrollView>
         </SafeAreaView>
       </LinearGradient>
+      <Sheet title={reading ?? 'Minh bạch'} visible={!!reading} close={() => setReading(null)}><Copy>{transparencyItems.find(item => item.title === reading)?.description ?? (stats ? `Các chiến dịch trên NOI đã nhận ${formatMoney(stats.raisedAmountVnd)} và công khai báo cáo chi ${formatMoney(stats.reportedSpendingVnd)}. Xem mục Minh bạch trong từng chiến dịch để tra cứu chứng từ.` : 'Chưa tải được số liệu tổng hợp. Bạn có thể xem mục Minh bạch trong từng chiến dịch quyên góp.')}</Copy><Copy>Đối chiếu mục tiêu, đơn vị tiếp nhận, tiến độ và chứng từ được công bố trong trang chi tiết. Nếu cần làm rõ thông tin, hãy gửi câu hỏi qua mục Hỗ trợ.</Copy><Action title="Khám phá chiến dịch quyên góp" onPress={() => { setReading(null); router.push('/contributions'); }}/></Sheet>
     </>
   );
 }

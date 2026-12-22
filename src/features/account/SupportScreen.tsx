@@ -3,10 +3,14 @@ import { Image, Pressable, Text, TextInput, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { useAssistant } from "../assistant/Assistant";
-import { normalizeSearch } from "../campaigns/data";
-import { router, useFocusEffect } from "expo-router";
-import { supportDraft } from "./session";
-import { faqs } from "./model";
+import { QueryView, SignedIn } from "../../components/AsyncStates";
+import { request } from "../../lib/api";
+import { errorMessage } from "../../lib/api/client";
+import type { Ticket } from "../../lib/api/types";
+import { formatDateTime } from "../../lib/format";
+import { keys, useAction, useTickets } from "../../lib/queries";
+import { router } from "expo-router";
+import { faqs, normalizeSearch } from "./model";
 
 import {
   Action,
@@ -21,46 +25,46 @@ import {
   s,
 } from "./AccountScreenShared";
 
-const supportQuestions = [
-    {
-      question: "Làm thế nào để đăng ký tham gia chiến dịch?",
-      answer:
-        "Mở chiến dịch bạn quan tâm, đọc thông tin và chọn đăng ký tham gia. Theo dõi phản hồi của tổ chức trong Đăng ký của tôi.",
-    },
-    {
-      question: "Làm sao để theo dõi lịch sử đóng góp?",
-      answer:
-        "Vào Tài khoản và mở Lịch sử đóng góp để xem các giao dịch cùng trạng thái xác nhận.",
-    },
-    {
-      question: "Tôi có thể hủy đăng ký tham gia không?",
-      answer:
-        "Mở chi tiết đăng ký để kiểm tra các thao tác hiện có. Nếu đã được xác nhận hoặc phân công, hãy liên hệ người phụ trách để được hỗ trợ.",
-    },
-    {
-      question: "Làm thế nào để nhận điểm Phước?",
-      answer:
-        "Điểm Phước ghi nhận đóng góp của bạn. Hiện quy tắc cộng điểm chưa được kết nối; thao tác điểm danh không tự cộng điểm.",
-    },
-    {
-      question: "Tôi gặp lỗi khi sử dụng ứng dụng, phải làm sao?",
-      answer:
-        "Ghi lại màn hình gặp lỗi và các bước đã thực hiện. Bạn có thể soạn phản hồi tại đây; ứng dụng hiện lưu bản nháp trong phiên, chưa gửi tới NOI.",
-    },
-    ...faqs,
-  ];
+const ticketLabels: Record<Ticket["status"], string> = { OPEN: "Đã gửi", IN_PROGRESS: "Đang xử lý", RESOLVED: "Đã giải quyết" };
+
+function Feedback() {
+  const [draft, setDraft] = useState({ subject: "", message: "" });
+  const [sent, setSent] = useState(false);
+  const tickets = useTickets();
+  const send = useAction(() => request<unknown>("/support/tickets", { method: "POST", body: { subject: draft.subject.trim(), message: draft.message.trim() } }), [keys.tickets]);
+  const ready = draft.subject.trim().length >= 3 && draft.message.trim().length >= 10;
+  const change = (patch: Partial<typeof draft>) => { setDraft((value) => ({ ...value, ...patch })); setSent(false); };
+  return (
+    <>
+      <Copy>Mô tả điều bạn cần, kèm mã giao dịch hoặc mã lỗi nếu có. Đội ngũ NOI sẽ trả lời tại đây và qua thông báo.</Copy>
+      <TextInput accessibilityLabel="Chủ đề" placeholder="Chủ đề" placeholderTextColor="#7B89A8" maxLength={150} value={draft.subject} onChangeText={(subject) => change({ subject })} style={s.input} />
+      <TextInput accessibilityLabel="Nội dung" placeholder="Nội dung (từ 10 ký tự)" placeholderTextColor="#7B89A8" multiline maxLength={2000} value={draft.message} onChangeText={(message) => change({ message })} style={[s.input, s.message]} />
+      {send.error ? <Text accessibilityRole="alert" style={s.formError}>{errorMessage(send.error)}</Text> : null}
+      {sent ? <Copy>Đã gửi yêu cầu. Cảm ơn bạn!</Copy> : null}
+      <Action title={send.isPending ? "Đang gửi…" : "Gửi yêu cầu"} icon="send-outline" disabled={!ready || send.isPending} onPress={() => send.mutate(undefined, { onSuccess: () => { setDraft({ subject: "", message: "" }); setSent(true); } })} />
+      <Heading>Yêu cầu của bạn</Heading>
+      <QueryView query={tickets}>{(items) => items.length ? items.map((ticket) => (
+        <View key={ticket.id} style={s.answer}>
+          <Text style={s.faqTitle}>{ticket.subject}</Text>
+          <Copy>{ticketLabels[ticket.status]} · {formatDateTime(ticket.createdAt)}</Copy>
+          <Copy>{ticket.message}</Copy>
+          {ticket.reply ? <Copy>NOI trả lời: {ticket.reply}</Copy> : null}
+        </View>
+      )) : <Copy>Bạn chưa gửi yêu cầu nào.</Copy>}</QueryView>
+    </>
+  );
+}
 
 export default function SupportScreen() {
   const assistant = useAssistant();
-  const draft = supportDraft.useValue();
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState("");
   const [all, setAll] = useState(false);
-  const [sheet, setSheet] = useState<"guide" | "contact" | "feedback" | null>(
+  const [sheet, setSheet] = useState<"guide" | "feedback" | null>(
     null,
   );
-  const search = useRef<TextInput>(null);
-  const matched = supportQuestions.filter((f) =>
+  const search = useRef<import('react').ComponentRef<typeof TextInput>>(null);
+  const matched = faqs.filter((f) =>
     normalizeSearch(f.question + " " + f.answer).includes(
       normalizeSearch(query),
     ),
@@ -108,7 +112,7 @@ export default function SupportScreen() {
           </Copy>
         </View>
         <Image
-          source={require("../../../assets/account/support-agent.png")}
+          source={require("../../../assets/account/support-agent.webp")}
           resizeMode="contain"
           style={s.agent}
         />
@@ -194,12 +198,12 @@ export default function SupportScreen() {
         </View>
         <View style={s.actions}>
           <Action
-            title="Liên hệ hỗ trợ"
-            icon="call"
-            onPress={() => setSheet("contact")}
+            title="Hỏi NOI AI"
+            icon="sparkles-outline"
+            onPress={assistant.open}
           />
           <Action
-            title="Gửi phản hồi"
+            title="Gửi yêu cầu"
             icon="chatbubble-ellipses-outline"
             onPress={() => setSheet("feedback")}
           />
@@ -207,42 +211,13 @@ export default function SupportScreen() {
       </LinearGradient>
       <Sheet
         title={
-          sheet === "guide"
-            ? "Hướng dẫn sử dụng"
-            : sheet === "feedback"
-              ? "Gửi phản hồi"
-              : "Liên hệ hỗ trợ"
+          sheet === "guide" ? "Hướng dẫn sử dụng" : "Gửi yêu cầu hỗ trợ"
         }
         visible={sheet !== null}
         close={() => setSheet(null)}
       >
         {sheet === "feedback" ? (
-          <>
-            <Copy>
-              Soạn phản hồi của bạn. Bản nháp được giữ trong phiên này; kênh gửi
-              đến NOI chưa được kết nối.
-            </Copy>
-            <TextInput
-              accessibilityLabel="Chủ đề phản hồi"
-              placeholder="Chủ đề"
-              value={draft.subject}
-              onChangeText={(subject) =>
-                supportDraft.set((v) => ({ ...v, subject }))
-              }
-              style={s.input}
-            />
-            <TextInput
-              accessibilityLabel="Nội dung phản hồi"
-              placeholder="Nội dung phản hồi"
-              multiline
-              value={draft.message}
-              onChangeText={(message) =>
-                supportDraft.set((v) => ({ ...v, message }))
-              }
-              style={[s.input, s.message]}
-            />
-            <Text style={s.mutedButton}>Chưa thể gửi phản hồi</Text>
-          </>
+          <SignedIn copy="Đăng nhập để gửi yêu cầu và nhận phản hồi từ NOI."><Feedback /></SignedIn>
         ) : sheet === "guide" ? (
           <>
             <Heading>Bắt đầu cùng NOI</Heading>
@@ -266,26 +241,7 @@ export default function SupportScreen() {
               }}
             />
           </>
-        ) : (
-          <>
-            <Copy>
-              Kênh điện thoại và email hỗ trợ chính thức chưa được cấu hình. Bạn
-              có thể hỏi NOI AI hoặc soạn phản hồi để lưu lại.
-            </Copy>
-            <Action
-              title="Hỏi NOI AI"
-              icon="chatbubbles"
-              onPress={() => {
-                setSheet(null);
-                assistant.open();
-              }}
-            />
-            <Action
-              title="Soạn phản hồi"
-              onPress={() => setSheet("feedback")}
-            />
-          </>
-        )}
+        ) : null}
       </Sheet>
     </Layout>
   );

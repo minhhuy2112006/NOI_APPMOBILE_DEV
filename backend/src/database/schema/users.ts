@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 
 import {
   date,
+  integer,
   pgEnum,
   pgTable,
   text,
@@ -105,6 +106,17 @@ export const users = pgTable('users', {
     .array()
     .notNull()
     .default(sql`ARRAY[]::text[]`),
+
+  bio: varchar('bio', { length: 300 }),
+
+  volunteerPurpose: varchar('volunteer_purpose', { length: 500 }),
+
+  goalHours: integer('goal_hours'),
+
+  goalYear: integer('goal_year'),
+
+  // Tài khoản đã xóa: dữ liệu cá nhân được ẩn danh, giữ lại lịch sử giao dịch.
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
 
   memberSince: timestamp(
     'member_since',

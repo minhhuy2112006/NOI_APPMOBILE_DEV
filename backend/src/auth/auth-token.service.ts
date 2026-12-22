@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
     Injectable,
     UnauthorizedException,
@@ -81,6 +82,8 @@ import {
           this.jwt.signAsync(refreshPayload, {
             secret: refreshSecret,
             expiresIn: refreshTtl,
+            // Token cấp trong cùng một giây vẫn phải khác nhau.
+            jwtid: randomUUID(),
             issuer,
             audience,
           }),

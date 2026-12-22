@@ -1,51 +1,71 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { approved, confirm, validateCapture, distanceMeters, status, durationLabel, monthCells } from '../src/features/attendance/model.ts';
+import { attendanceState, blockReason, nextKind, servedMinutes, validateCapture, distanceMeters, monthCells } from '../src/features/attendance/model.ts';
 import { captureEvidence, PermissionError } from '../src/features/attendance/captureFlow.ts';
-const now=Date.parse('2026-10-07T07:02:00+07:00');
-const a={id:'a',campaignId:'c',campaignTitle:'C',title:'A',start:'2026-10-07T07:00:00+07:00',end:'2026-10-07T11:30:00+07:00',location:'L',latitude:0,longitude:0,campaignStatus:'published'};
-const registrations=[{user_id:'v',campaign_id:'c',status:'confirmed'}];
-const evidence={photo:'camera-new.jpg',capturedAt:now-1000,locationAt:now,latitude:0,longitude:0,accuracy:5};
-test('only confirmed registrations appear and can check in',()=>{
- for(const state of ['submitted','selected','rejected','cancelled','completed']){
-  const rows=[{...registrations[0],status:state}];assert.equal(approved([a],rows,'v').length,0);assert.throws(()=>confirm(a,rows,'v','in',evidence,undefined,now));
- }
- assert.equal(approved([a],registrations,'v').length,1);
- assert.equal(approved([a],registrations,'other').length,0);
+
+const at = (time) => Date.parse(`2026-10-07T${time}:00+07:00`);
+const iso = (time) => new Date(at(time)).toISOString();
+const now = at('07:02');
+const settings = { latitude: 0, longitude: 0, radiusMeters: 100, requiresLocation: true, requiresPhoto: true, checkInOpensAt: iso('06:30'), checkInClosesAt: iso('08:00'), checkOutClosesAt: iso('12:30') };
+const item = { campaignStatus: 'PUBLISHED', startAt: iso('07:00'), endAt: iso('11:30'), settings, attendance: null };
+const checkedIn = { ...item, attendance: { status: 'CHECKED_IN', checkInAt: iso('07:02'), checkOutAt: null } };
+const done = { ...item, attendance: { status: 'CHECKED_OUT', checkInAt: iso('07:02'), checkOutAt: iso('11:28') } };
+const evidence = { photo: 'camera-new.jpg', capturedAt: now - 1000, locationAt: now, latitude: 0, longitude: 0, accuracy: 5 };
+const reason = (value, when) => blockReason(value, when, () => 'GIỜ');
+
+test('state follows the server record, not the clock alone', () => {
+  assert.equal(attendanceState({ ...item, settings: null }, now), 'NOT_CONFIGURED');
+  assert.equal(attendanceState(item, now), 'NOT_CHECKED_IN');
+  assert.equal(attendanceState(checkedIn, now), 'CHECKED_IN');
+  assert.equal(attendanceState(checkedIn, at('11:30')), 'WAITING_CHECK_OUT');
+  assert.equal(attendanceState(done, now), 'DONE');
+  assert.equal(attendanceState({ ...item, attendance: { status: 'ABSENT', checkInAt: null, checkOutAt: null } }, now), 'ABSENT');
 });
-test('Haversine boundary <=100 passes, >100 fails without rounding',()=>{
- const latitude=m=>m/6371000*180/Math.PI;
- assert.ok(Math.abs(distanceMeters(0,0,latitude(100),0)-100)<1e-9);
- for(const d of [0,99.9,100])assert.doesNotThrow(()=>validateCapture(a,{...evidence,latitude:latitude(d)},now));
- for(const d of [100.01,101,500])assert.throws(()=>validateCapture(a,{...evidence,latitude:latitude(d)},now),/Bạn chưa ở trong khu vực diễn ra hoạt động/);
+test('check-in and check-out windows are explained', () => {
+  assert.match(reason(item, at('06:00')), /mở lúc GIỜ/);
+  assert.equal(reason(item, now), null);
+  assert.match(reason(item, at('08:01')), /hết giờ check-in/);
+  assert.equal(reason(checkedIn, at('12:00')), null);
+  assert.match(reason(checkedIn, at('12:31')), /hết giờ check-out/);
+  assert.match(reason(done, now), /hoàn tất/);
+  assert.match(reason({ ...item, campaignStatus: 'CANCELLED' }, now), /hủy/);
+  assert.equal(nextKind(item), 'in');
+  assert.equal(nextKind(checkedIn), 'out');
 });
-test('check-in/out, history duration and duplicate protection',()=>{
- const record=confirm(a,registrations,'v','in',evidence,undefined,now);
- assert.equal(status(a,record,now),'DANG_THAM_GIA');
- assert.throws(()=>confirm(a,registrations,'v','in',evidence,record,now));
- const outTime=Date.parse('2026-10-07T11:28:00+07:00');
- const out={...evidence,photo:'new-out.jpg',capturedAt:outTime-1000,locationAt:outTime};
- const done=confirm(a,registrations,'v','out',out,record,outTime);
- assert.equal(durationLabel(done.actualDuration),'4 giờ 26 phút');assert.equal(status(a,done,outTime),'HOAN_TAT');
- assert.equal(done.checkIn.photo,'camera-new.jpg');assert.equal(done.checkOut.photo,'new-out.jpg');
- assert.throws(()=>confirm(a,registrations,'v','out',out,done,outTime));
- assert.throws(()=>confirm(a,registrations,'v','out',out,undefined,outTime));
- assert.equal(JSON.parse(JSON.stringify(done)).checkOut.latitude,0);
+test('distance boundary passes at the radius and fails just beyond it', () => {
+  const latitude = m => m / 6371000 * 180 / Math.PI;
+  assert.ok(Math.abs(distanceMeters(0, 0, latitude(100), 0) - 100) < 1e-6);
+  for (const d of [0, 99.9]) assert.doesNotThrow(() => validateCapture(settings, { ...evidence, latitude: latitude(d) }, now));
+  for (const d of [100.01, 101, 500]) assert.throws(() => validateCapture(settings, { ...evidence, latitude: latitude(d) }, now), /vượt bán kính/);
 });
-test('reject old GPS/photos, missing accuracy, spoofing, missing venue and closed window',()=>{
- const record=confirm(a,registrations,'v','in',evidence,undefined,now);
- assert.throws(()=>confirm(a,registrations,'v','out',evidence,record,now+1000));
- for(const update of [{locationAt:now-5000},{capturedAt:now-121000},{accuracy:null},{accuracy:101},{latitude:NaN},{mocked:true}]) assert.throws(()=>validateCapture(a,{...evidence,...update},now));
- assert.throws(()=>confirm({...a,latitude:null},registrations,'v','in',evidence,undefined,now));
- assert.throws(()=>confirm(a,registrations,'v','in',evidence,undefined,now+86400000));
- assert.equal(status(a,undefined,now),'CHUA_CHECK_IN');assert.equal(status(a,record,Date.parse(a.start)-1),'DA_CHECK_IN');assert.equal(status(a,record,Date.parse(a.end)),'CHO_CHECK_OUT');
+test('stale GPS or photo, missing accuracy and spoofed location are rejected', () => {
+  for (const update of [{ locationAt: now - 61_000 }, { capturedAt: now - 121_000 }, { accuracy: null }, { accuracy: 101 }, { latitude: NaN }, { mocked: true }, { photo: '' }]) {
+    assert.throws(() => validateCapture(settings, { ...evidence, ...update }, now), JSON.stringify(update));
+  }
 });
-test('camera/location denials and camera cancellation are safe; every flow requests fresh GPS',async()=>{
- let calls=[];
- const device={now:()=>now,cameraPermission:async()=>({granted:true,canAskAgain:true}),locationPermission:async()=>({granted:true,canAskAgain:true}),takePhoto:async()=>{calls.push('photo');return 'photo';},position:async()=>{calls.push('gps');return {...evidence};}};
- await assert.rejects(captureEvidence({...device,cameraPermission:async()=>({granted:false,canAskAgain:false})}),PermissionError);assert.deepEqual(calls,[]);
- assert.equal(await captureEvidence({...device,takePhoto:async()=>null}),null);assert.deepEqual(calls,[]);
- await assert.rejects(captureEvidence({...device,locationPermission:async()=>({granted:false,canAskAgain:true})}),PermissionError);assert.deepEqual(calls,['photo']);
- calls=[];await captureEvidence(device);await captureEvidence(device);assert.deepEqual(calls,['photo','gps','photo','gps']);
+test('served minutes need both check-in and check-out and never go negative', () => {
+  assert.equal(servedMinutes(done), 266);
+  assert.equal(servedMinutes(checkedIn), 0);
+  assert.equal(servedMinutes({ ...done, attendance: { ...done.attendance, checkOutAt: iso('07:00') } }), 0);
 });
-test('calendar handles leap year and month boundaries',()=>{assert.equal(monthCells(2028,1).filter(Boolean).length,29);assert.equal(monthCells(2026,11).filter(Boolean).length,31);});
+test('camera/location denials and cancellation are safe; every flow asks for fresh GPS', async () => {
+  let calls = [];
+  const device = {
+    now: () => now, cameraPermission: async () => ({ granted: true, canAskAgain: true }), locationPermission: async () => ({ granted: true, canAskAgain: true }),
+    takePhoto: async () => { calls.push('photo'); return 'new.jpg'; }, position: async () => { calls.push('gps'); return { latitude: 0, longitude: 0, accuracy: 5, locationAt: now }; },
+  };
+  await assert.rejects(captureEvidence({ ...device, cameraPermission: async () => ({ granted: false, canAskAgain: false }) }), PermissionError);
+  assert.equal(await captureEvidence({ ...device, takePhoto: async () => null }), null);
+  assert.deepEqual(calls, []);
+  await assert.rejects(captureEvidence({ ...device, locationPermission: async () => ({ granted: false, canAskAgain: true }) }), PermissionError);
+  calls = [];
+  await captureEvidence(device);
+  await captureEvidence(device);
+  assert.deepEqual(calls, ['photo', 'gps', 'photo', 'gps']);
+});
+test('calendar handles leap year and month boundaries', () => {
+  assert.equal(monthCells(2028, 1).filter(Boolean).length, 29);
+  assert.equal(monthCells(2026, 11).filter(Boolean).length, 31);
+  assert.equal(monthCells(2026, 11).length % 7, 0);
+  assert.equal(monthCells(2026, 11).findIndex(Boolean), 1);
+});

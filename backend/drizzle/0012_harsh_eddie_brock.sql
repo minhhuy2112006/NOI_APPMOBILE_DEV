@@ -1,0 +1,1 @@
+ALTER TABLE "campaign_tasks" ALTER COLUMN "code" SET NOT NULL;

@@ -1,14 +1,12 @@
 import { ActionBackground as BrandActionBackground } from '../../components/ui';
 import { theme as buttonTheme , theme } from '../../theme/tokens';
-import { saveDemoRegistration, useCampaignRegistration } from './registrationSession';
 import { useAssistant, useAssistantContext } from '../assistant/Assistant';
 import CampaignTimeline from '../schedule/CampaignTimeline';
 
 import { CampaignRegistration } from "./CampaignRegistration";
 import { useState, type ComponentProps } from "react";
 import {
-  Alert,
-  Image,
+  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -17,18 +15,20 @@ import {
   Text,
   View,
   useWindowDimensions,
-  type DimensionValue,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { campaigns, type Campaign } from "./data";
-import {
-  campaignDetails,
-  participationState,
-  type CampaignDetail,
-} from "./details";
+import { CampaignImage } from "../../components/CampaignImage";
+import { ErrorState, LoadingState } from "../../components/AsyncStates";
+import { ApiError } from "../../lib/api/client";
+import type { CampaignDetail as Campaign } from "../../lib/api/types";
+import { useRequireSignIn } from "../../lib/auth/session";
+import { formatDate, formatRange, formatTime, formatWeekday, percent } from "../../lib/format";
+import { useCampaign, useFavorite, useMyApplication, usePositions } from "../../lib/queries";
+import { applicationLabels, isActiveApplication, isFull, registrationBlock, seatsLabel } from "./model";
+import { showMessage } from '../../lib/confirm';
 
 type Icon = ComponentProps<typeof Ionicons>["name"];
 const colors = {
@@ -41,12 +41,6 @@ const colors = {
   pale: "#F5F6FC",
 };
 const accents = [colors.blue, colors.teal, colors.violet, colors.amber];
-const photos: Record<string, number> = {
-  "mam-xanh": require("../../../assets/campaigns/garden.webp"),
-  "trang-sach": require("../../../assets/campaigns/books.webp"),
-  "bua-com": require("../../../assets/campaigns/meals.webp"),
-  "bien-xanh": require("../../../assets/campaigns/community.webp"),
-};
 const tabs = [
   { id: "overview", label: "Tổng quan" },
   { id: "tasks", label: "Công việc" },
@@ -114,9 +108,15 @@ function InfoRow({
 }
 export default function CampaignDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const campaign = campaigns.find((item) => item.id === id);
-  const detail = campaign ? campaignDetails[campaign.id] : undefined;
-  if (!campaign || !detail)
+  const query = useCampaign(id);
+  if (query.data) return <Detail key={query.data.id} campaign={query.data} />;
+  const missing = query.error instanceof ApiError && [400, 404].includes(query.error.status);
+  if (!missing)
+    return (
+      <SafeAreaView style={s.empty}>
+        {query.error ? <ErrorState error={query.error} retry={() => void query.refetch()} /> : <LoadingState label="Đang mở chiến dịch…" />}
+      </SafeAreaView>
+    );
     return (
       <SafeAreaView style={s.empty}>
         <Ionicons name="search-outline" size={38} color={colors.blue} />
@@ -124,27 +124,44 @@ export default function CampaignDetailScreen() {
         <Pressable
           accessibilityRole="button"
           onPress={() => router.replace("/")}
-          style={[s.softButton, { overflow: 'hidden', borderColor: 'transparent' }]}
-        ><BrandActionBackground radius={0} disabled={false} />
+          style={[s.softButton, { overflow: 'hidden', borderColor: 'transparent', borderRadius: 14 }]}
+        ><BrandActionBackground radius={14} disabled={false} />
           <Text style={[s.link, { color: buttonTheme.buttons.primaryText }]}>Về danh sách chiến dịch</Text>
         </Pressable>
       </SafeAreaView>
     );
-  return <Detail key={campaign.id} campaign={campaign} detail={detail} />;
 }
 
-function Detail({
-  campaign,
-  detail,
-}: {
-  campaign: Campaign;
-  detail: CampaignDetail;
-}) {
+function Detail({ campaign }: { campaign: Campaign }) {
   const [tab, setTab] = useState<Tab>("overview");
   const assistant = useAssistant();
-  useAssistantContext("Chiến dịch", { section: tab });
-  const [saved, setSaved] = useState(false);
-  const joined = useCampaignRegistration(campaign.id);
+  useAssistantContext("Chiến dịch", {
+    section: tab,
+    campaign: {
+      id: campaign.id,
+      title: campaign.title,
+      organization: campaign.organizationName,
+      startAt: campaign.startAt,
+      endAt: campaign.endAt,
+      location: campaign.locationName,
+      city: campaign.city,
+      applicationDeadline: campaign.applicationDeadline,
+      capacity: campaign.capacity,
+      registeredCount: campaign.registeredCount,
+      preparation: campaign.preparation,
+    },
+  });
+  const requireSignIn = useRequireSignIn();
+  const favorite = useFavorite(campaign.id);
+  const saved = favorite.saved;
+  const toggleSaved = () => requireSignIn(favorite.toggle);
+  const application = useMyApplication(campaign.id);
+  const joined = isActiveApplication(application?.status);
+  const positions = usePositions(campaign.id);
+  const blocked = registrationBlock(campaign);
+  const full = isFull(campaign);
+  const place = [campaign.locationName, campaign.city].filter(Boolean).join(", ") || (campaign.format === "ONLINE" ? "Trực tuyến" : "Địa điểm sẽ cập nhật");
+  const timeLabel = `${formatTime(campaign.startAt)}${campaign.endAt ? `–${formatTime(campaign.endAt)}` : ""}`;
 
   const [expanded, setExpanded] = useState(false);
   const [faq, setFaq] = useState<number | null>(0);
@@ -155,11 +172,6 @@ function Detail({
   const [registrationOpen, setRegistrationOpen] = useState(false);
   const { width, fontScale } = useWindowDimensions();
   const wide = width >= 600 && fontScale < 1.3;
-  const participation = participationState(
-    campaign.registered,
-    campaign.capacity,
-    joined,
-  );
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const share = async () => {
     try {
@@ -167,13 +179,13 @@ function Detail({
         title: campaign.title,
         message: [
           campaign.title,
-          campaign.schedule,
-          campaign.location + ", " + campaign.city,
-          "Thông tin chiến dịch minh họa trên NOI.",
+          formatRange(campaign.startAt, campaign.endAt),
+          place,
+          "Tìm chiến dịch này trên ứng dụng NOI.",
         ].join("\n"),
       });
     } catch {
-      Alert.alert("Chưa thể chia sẻ", "Bạn thử lại sau nhé.");
+      showMessage("Chưa thể chia sẻ", "Bạn thử lại sau nhé.");
     }
   };
   const questions = [
@@ -182,44 +194,29 @@ function Detail({
       answer:
         "Bạn có thể bắt đầu với những nhiệm vụ phù hợp. Điều phối viên sẽ hướng dẫn trước hoạt động và hỗ trợ trong quá trình tham gia.",
     },
-    { question: "Cần chuẩn bị những gì?", answer: campaign.preparation },
+    { question: "Cần chuẩn bị những gì?", answer: campaign.preparation ?? "Ban tổ chức chưa công bố danh sách chuẩn bị. Bạn sẽ được hướng dẫn trước hoạt động." },
     {
       question: "Chiến dịch diễn ra khi nào, ở đâu?",
       answer:
-        campaign.schedule +
-        ". " +
-        campaign.location +
-        ", " +
-        campaign.city +
-        ". Đây là lịch và địa điểm minh họa.",
+        `${formatRange(campaign.startAt, campaign.endAt)}. ${place}.`,
     },
     {
       question: "Đăng ký trên app đã giữ chỗ chưa?",
       answer:
-        "Hiện đây là bản demo. Thao tác đăng ký chỉ mô phỏng trên màn hình, chưa gửi thông tin đến ban tổ chức và chưa giữ chỗ thực tế.",
+        "Chưa. Đơn của bạn được gửi đến ban tổ chức để xét duyệt. Khi được chọn, bạn cần bấm xác nhận tham gia trong thời hạn để giữ chỗ.",
     },
     {
       question: "Tôi có thể hủy đăng ký không?",
       answer:
-        "Bạn có thể theo dõi đăng ký tại Tài khoản → Đăng ký của tôi.",
+        "Có. Vào Tài khoản → Đăng ký của tôi để rút đơn. Nếu đã được xác nhận, yêu cầu rút cần ban tổ chức duyệt.",
     },
     {
       question: "Có hỗ trợ chi phí hoặc giấy chứng nhận không?",
       answer:
-        "Các hỗ trợ cụ thể cần được ban tổ chức xác nhận. Giao diện mẫu chưa cam kết chi phí, giấy chứng nhận hoặc điểm thưởng.",
+        campaign.benefits.length ? `Ban tổ chức công bố các quyền lợi: ${campaign.benefits.join("; ")}.` : "Ban tổ chức chưa công bố hỗ trợ chi phí hoặc giấy chứng nhận cho chiến dịch này.",
     },
   ];
-  const preparationItems = [
-    "Nước uống",
-    "Mũ hoặc nón",
-    "Giày kín mũi",
-    "Găng tay (nếu có)",
-    "Kem chống nắng",
-    "Khăn lau",
-    "Áo khoác mỏng",
-    "Thuốc cá nhân",
-    "Pin dự phòng",
-  ];
+  const preparationItems = (campaign.preparation ?? "").split(/\n+|;\s*/).map((item) => item.trim()).filter(Boolean);
 
   const visiblePreparationItems = preparationExpanded
     ? preparationItems
@@ -241,12 +238,7 @@ function Detail({
             onPress={() => setImageOpen(true)}
             style={StyleSheet.absoluteFill}
           >
-            <Image
-              source={photos[campaign.id]}
-              style={s.heroImage}
-              resizeMode="cover"
-              accessibilityLabel={campaign.title}
-            />
+            <CampaignImage value={campaign.coverImageUrl} category={campaign.category} style={StyleSheet.absoluteFill} label={campaign.title} />
           </Pressable>
           <LinearGradient
             pointerEvents="none"
@@ -269,7 +261,7 @@ function Detail({
                   saved ? "Bỏ lưu chiến dịch" : "Lưu chiến dịch"
                 }
                 accessibilityState={{ selected: saved }}
-                onPress={() => setSaved(!saved)}
+                onPress={toggleSaved}
                 style={s.iconButton}
               >
                 <Ionicons
@@ -310,21 +302,21 @@ function Detail({
             <View
               style={[
                 s.badge,
-                { backgroundColor: participation.full ? "#FFF2DF" : "#EAF4FF" },
+                { backgroundColor: full ? "#FFF2DF" : "#EAF4FF" },
               ]}
             >
               <Ionicons
                 name="people-outline"
                 size={15}
-                color={participation.full ? colors.amber : colors.blue}
+                color={full ? colors.amber : colors.blue}
               />
               <Text
                 style={[
                   s.badgeText,
-                  { color: participation.full ? colors.amber : colors.blue },
+                  { color: full ? colors.amber : colors.blue },
                 ]}
               >
-                {participation.full ? "Đủ số lượng" : "Đang tuyển"}
+                {blocked ?? "Đang tuyển"}
               </Text>
             </View>
           </View>
@@ -332,21 +324,21 @@ function Detail({
             {campaign.title}
           </Text>
           <Text style={s.subtitle}>Cùng NOI lan tỏa những điều tốt đẹp.</Text>
-          <Text style={s.organizer}>{campaign.organization}</Text>
+          <Text style={s.organizer}>{campaign.organizationName}{campaign.organizationVerified ? " ✓" : ""}</Text>
           <View style={[s.info, wide && s.infoWide]}>
             <InfoRow
               icon="calendar-outline"
-              text={campaign.dateLabel}
+              text={formatWeekday(campaign.startAt)}
               color={colors.blue}
             />
             <InfoRow
               icon="time-outline"
-              text={campaign.timeLabel}
+              text={timeLabel}
               color={colors.violet}
             />
             <InfoRow
               icon="location-outline"
-              text={campaign.location + ", " + campaign.city}
+              text={place}
               color={colors.teal}
             />
           </View>
@@ -359,7 +351,7 @@ function Detail({
             <View style={s.stat}>
               <Ionicons name="people-outline" size={20} color={colors.teal} />
               <Text style={s.statLabel}>Số lượng tuyển</Text>
-              <Text style={s.statValue}>{campaign.capacity}</Text>
+              <Text style={s.statValue}>{campaign.capacity ?? "Không giới hạn"}</Text>
               <Text style={s.statLabel}>tình nguyện viên</Text>
             </View>
             <View style={s.stat}>
@@ -369,8 +361,7 @@ function Detail({
                 color={colors.amber}
               />
               <Text style={s.statLabel}>Hạn đăng ký</Text>
-              <Text style={s.deadline}>{detail.deadline}</Text>
-              <Text style={s.statLabel}>Lịch minh họa</Text>
+              <Text style={s.deadline}>{formatDate(campaign.applicationDeadline, "Không giới hạn")}</Text>
             </View>
             <View style={s.stat}>
               <Ionicons
@@ -380,14 +371,14 @@ function Detail({
               />
               <Text style={s.statLabel}>Đã đăng ký</Text>
               <Text accessibilityLiveRegion="polite" style={s.statValue}>
-                {participation.count}/{campaign.capacity}
+                {seatsLabel(campaign)}
               </Text>
               <View
                 accessibilityRole="progressbar"
                 accessibilityValue={{
                   min: 0,
-                  max: campaign.capacity,
-                  now: participation.count,
+                  max: campaign.capacity ?? undefined,
+                      now: campaign.registeredCount,
                 }}
                 style={s.track}
               >
@@ -398,8 +389,7 @@ function Detail({
                   style={[
                     s.progress,
                     {
-                      width: (participation.progress * 100 +
-                        "%") as DimensionValue,
+                      width: `${percent(campaign.registeredCount, campaign.capacity)}%`,
                     },
                   ]}
                 />
@@ -434,10 +424,7 @@ function Detail({
                   title="Giới thiệu chiến dịch"
                 />
                 <Text numberOfLines={expanded ? undefined : 3} style={s.body}>
-                  {campaign.description}
-                  {"\n\n"}Hoạt động do {campaign.organization} điều phối. Mỗi
-                  tình nguyện viên sẽ được phân công nhiệm vụ phù hợp và phối
-                  hợp cùng nhóm trong suốt chương trình.
+                  {campaign.description ?? campaign.summary ?? "Ban tổ chức sẽ cập nhật phần giới thiệu."}
                 </Text>
                 <Pressable
                   accessibilityRole="button"
@@ -462,12 +449,12 @@ function Detail({
                 <View style={s.softCard}>
                   <InfoRow
                     icon="person-outline"
-                    text="Tình nguyện viên từ 18 tuổi (mẫu)"
+                    text={campaign.skills.length ? `Kỹ năng phù hợp: ${campaign.skills.join(", ")}` : "Không yêu cầu kỹ năng riêng."}
                     color={colors.blue}
                   />
                   <InfoRow
                     icon="heart-outline"
-                    text={detail.audience}
+                    text={campaign.audience ?? "Mọi người đều có thể đăng ký."}
                     color={colors.teal}
                   />
                   <InfoRow
@@ -489,6 +476,7 @@ function Detail({
                   động.
                 </Text>
 
+                {!preparationItems.length && <Text style={s.preparationDescription}>Ban tổ chức chưa công bố danh sách chuẩn bị.</Text>}
                 <View style={s.preparationList}>
                   {visiblePreparationItems.map((item, index) => (
                     <View key={item} style={s.preparationRow}>
@@ -548,81 +536,10 @@ function Detail({
 
     <View style={s.importantContent}>
       <Text style={s.importantValue}>
-        {campaign.location}
+        {place}
       </Text>
       <Text style={s.importantDescription}>
         Có mặt trước 15 phút để điểm danh.
-      </Text>
-    </View>
-  </View>
-
-  {/* Trang phục */}
-  <View style={s.importantInfoRow}>
-    <View style={s.importantLabelBox}>
-      <View style={s.infoIconCircle}>
-        <Ionicons
-          name="shirt-outline"
-          size={18}
-          color={colors.blue}
-        />
-    </View>
-      <Text style={s.importantLabel}>Trang phục</Text>
-    </View>
-
-    <View style={s.importantContent}>
-      <Text style={s.importantValue}>
-        Áo sáng màu, quần dài, giày kín mũi.
-      </Text>
-      <Text style={s.importantDescription}>
-        Phù hợp cho hoạt động ngoài trời.
-      </Text>
-    </View>
-  </View>
-
-  {/* Di chuyển */}
-  <View style={s.importantInfoRow}>
-    <View style={s.importantLabelBox}>
-      <View style={s.infoIconCircle}>
-        <Ionicons
-          name="bus-outline"
-          size={18}
-          color={colors.blue}
-        />
-    </View>
-
-      <Text style={s.importantLabel}>Di chuyển</Text>
-    </View>
-
-    <View style={s.importantContent}>
-      <Text style={s.importantValue}>
-        BTC bố trí xe đưa đón từ điểm tập trung.
-      </Text>
-      <Text style={s.importantDescription}>
-        Thông tin chi tiết sẽ được gửi sau khi đăng ký.
-      </Text>
-    </View>
-  </View>
-
-  {/* Ăn uống */}
-  <View style={s.importantInfoRow}>
-    <View style={s.importantLabelBox}>
-      <View style={s.infoIconCircle}>
-        <Ionicons
-          name="restaurant-outline"
-          size={18}
-          color={colors.blue}
-        />
-    </View>
-
-      <Text style={s.importantLabel}>Ăn uống</Text>
-    </View>
-
-    <View style={s.importantContent}>
-      <Text style={s.importantValue}>
-        Có hỗ trợ bữa trưa và nước uống.
-      </Text>
-      <Text style={s.importantDescription}>
-        Bạn có thể mang thêm đồ ăn nhẹ nếu cần.
       </Text>
     </View>
   </View>
@@ -643,14 +560,15 @@ function Detail({
 
     <View style={s.importantContent}>
       <Text style={s.importantValue}>
-        - Nguyễn Trường Vỹ: Trưởng ban tự quản
+        {campaign.contactName ?? campaign.organizationName}
       </Text>
-      <Text style={s.importantDescription}>   SDT: 0123 456 789</Text>
-
-      <Text style={s.importantValue}>
-        - Lê Thiêm An: Phó ban tự quản
-      </Text>
-      <Text style={s.importantDescription}>   SDT: 0342 567 890</Text>
+      {campaign.contactPhone ? (
+        <Text accessibilityRole="link" style={[s.importantDescription, { color: colors.blue }]} onPress={() => { void Linking.openURL(`tel:${campaign.contactPhone}`).catch(() => showMessage("Liên hệ", campaign.contactPhone ?? "")); }}>
+          {campaign.contactPhone}
+        </Text>
+      ) : (
+        <Text style={s.importantDescription}>Thông tin liên hệ sẽ được gửi sau khi bạn được xác nhận tham gia.</Text>
+      )}
     </View>
   </View>
 </View>
@@ -659,12 +577,12 @@ function Detail({
             {tab === "tasks" && (
               <>
                 <Section icon="clipboard-outline" title="Bạn sẽ làm gì?" />
-                {campaignDetails[campaign.id].tasks.map((task, index) => (
-                  <View key={task.title} style={s.taskCard}>
+                {positions.isPending ? <LoadingState /> : !positions.data?.length ? <Text style={s.body}>Ban tổ chức chưa công bố vị trí cần tuyển.</Text> : positions.data.map((task, index) => (
+                  <View key={task.id} style={s.taskCard}>
                     <View
                       style={[
                         s.iconHalo,
-                        { backgroundColor: accents[index] + "14" },
+                        { backgroundColor: accents[index % 4] + "14" },
                       ]}
                     >
                       <Ionicons
@@ -676,15 +594,15 @@ function Detail({
                               "people-outline",
                               "checkmark-done-outline",
                             ] as const
-                          )[index]
+                          )[index % 4]
                         }
                         size={23}
-                        color={accents[index]}
+                        color={accents[index % 4]}
                       />
                     </View>
                     <View style={s.cardCopy}>
-                      <Text style={s.itemTitle}>{task.title}</Text>
-                      <Text style={s.body}>{task.text}</Text>
+                      <Text style={s.itemTitle}>{task.name} · {seatsLabel(task)}</Text>
+                      <Text style={s.body}>{task.description ?? "Điều phối viên sẽ hướng dẫn chi tiết."}</Text>
                     </View>
                   </View>
                 ))}
@@ -694,7 +612,7 @@ function Detail({
                   color={colors.teal}
                 />
                 <View style={s.softCard}>
-                  <Text style={s.body}>{detail.audience}</Text>
+                  <Text style={s.body}>{campaign.audience ?? "Mọi người đều có thể đăng ký."}</Text>
                   <Text style={s.body}>
                     Đúng giờ, có trách nhiệm và làm theo hướng dẫn của điều phối
                     viên.
@@ -720,7 +638,7 @@ function Detail({
                   color={colors.violet}
                 />
                 <View style={s.benefitGrid}>
-                  {benefits.map((benefit, index) => (
+                  {(campaign.benefits.length ? campaign.benefits.map((title, index) => ({ icon: benefits[index % benefits.length].icon, title, text: "" })) : benefits).map((benefit, index) => (
                     <View
                       key={benefit.title}
                       style={[s.benefit, { width: wide ? "48%" : "100%" }]}
@@ -728,18 +646,18 @@ function Detail({
                       <View
                         style={[
                           s.iconHalo,
-                          { backgroundColor: accents[index] + "14" },
+                          { backgroundColor: accents[index % 4] + "14" },
                         ]}
                       >
                         <Ionicons
                           name={benefit.icon}
                           size={23}
-                          color={accents[index]}
+                          color={accents[index % 4]}
                         />
                       </View>
                       <View style={s.cardCopy}>
                         <Text style={s.itemTitle}>{benefit.title}</Text>
-                        <Text style={s.body}>{benefit.text}</Text>
+                        {benefit.text ? <Text style={s.body}>{benefit.text}</Text> : null}
                       </View>
                     </View>
                   ))}
@@ -784,7 +702,7 @@ function Detail({
                 <View style={s.softCard}>
                   <InfoRow
                     icon="calendar-outline"
-                    text={campaign.dateLabel}
+                    text={formatWeekday(campaign.startAt)}
                     color={colors.blue}
                   />
                 </View>
@@ -845,7 +763,7 @@ function Detail({
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ selected: saved }}
-            onPress={() => setSaved(!saved)}
+            onPress={toggleSaved}
             style={s.save}
           >
             <Ionicons
@@ -859,15 +777,15 @@ function Detail({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: participation.full || joined }}
-            disabled={participation.full || joined}
-            onPress={() => setRegistrationOpen(true)}
+            accessibilityState={{ disabled: !!blocked || joined }}
+            disabled={!!blocked || joined}
+            onPress={() => requireSignIn(() => setRegistrationOpen(true))}
             style={s.join}
           >
 {({ pressed }) => <>
 <LinearGradient
               colors={
-                participation.full || joined
+                !!blocked || joined
                   ? theme.buttons.disabledGradient
                   : (pressed ? theme.buttons.pressedGradient : theme.buttons.gradient)
               }
@@ -880,14 +798,12 @@ function Detail({
                   joined ? "checkmark-circle-outline" : "person-add-outline"
                 }
                 size={22}
-                color={participation.full || joined ? theme.buttons.disabledText : theme.buttons.primaryText}
+                color={!!blocked || joined ? theme.buttons.disabledText : theme.buttons.primaryText}
               />
-              <Text style={[s.joinLabel, (participation.full || joined) && { color: theme.buttons.disabledText }]}>
-                {joined
-                  ? "Đã đăng ký"
-                  : participation.full
-                    ? "Đã đủ số lượng"
-                    : "Đăng ký tham gia"}
+              <Text style={[s.joinLabel, (!!blocked || joined) && { color: theme.buttons.disabledText }]}>
+                {joined && application
+                  ? applicationLabels[application.status]
+                  : blocked ?? "Đăng ký tham gia"}
               </Text>
             </LinearGradient>
 </>}
@@ -909,24 +825,13 @@ function Detail({
           >
             <Ionicons name="close" size={27} color="white" />
           </Pressable>
-          <Image
-            source={photos[campaign.id]}
-            style={s.fullImage}
-            resizeMode="contain"
-          />
-          <Text style={s.viewerCaption}>{campaign.title} · Ảnh minh họa</Text>
+          <CampaignImage value={campaign.coverImageUrl} category={campaign.category} style={s.fullImage} label={campaign.title} />
+          <Text style={s.viewerCaption}>{campaign.title}</Text>
         </SafeAreaView>
       </Modal>
-      <CampaignRegistration
-        visible={registrationOpen}
-        campaign={campaign}
-        detail={detail}
-        photo={photos[campaign.id]}
-        available={!participation.full}
-        onClose={() => setRegistrationOpen(false)}
-        onSubmitted={() => { saveDemoRegistration(campaign.id, 'submit'); }}
-        onCancel={() => { saveDemoRegistration(campaign.id, 'cancel'); }}
-      />
+      {registrationOpen && (
+        <CampaignRegistration campaign={campaign} positions={positions.data ?? []} place={place} onClose={() => setRegistrationOpen(false)} />
+      )}
     </SafeAreaView>
   );
 }

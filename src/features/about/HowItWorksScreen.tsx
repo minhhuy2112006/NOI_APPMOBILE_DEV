@@ -34,7 +34,7 @@ export default function HowItWorksScreen() {
             
             <View style={s.heroRow}>
               <Text accessibilityRole="header" style={[s.heroTitle, typography.hero]}>Bắt đầu từ{ '\n' }<Text style={[s.pink, typography.accent]}>một điều tốt.</Text></Text>
-              <Image source={require('../../../assets/about/join/join-volunteer.png')} style={{ width: 90, height: 100, borderRadius: 28 }} resizeMode="cover" accessibilityLabel="Những bàn tay cùng tham gia hoạt động" />
+              <Image source={require('../../../assets/about/join/join-volunteer.webp')} style={{ width: 90, height: 100, borderRadius: 28 }} resizeMode="cover" accessibilityLabel="Những bàn tay cùng tham gia hoạt động" />
             </View>
             <View style={s.accentLine} />
             <Text style={s.eyebrow}>BỐN BƯỚC CÙNG NOI</Text>
@@ -58,7 +58,7 @@ export default function HowItWorksScreen() {
               ))}
             </View>
             <View style={s.support}>
-              <View style={s.supportImageFrame}><Image source={require('../../../assets/about/mission/mission-hands.png')} resizeMode="cover" style={s.supportImage} accessibilityLabel="Những bàn tay cùng chung sức" /></View>
+              <View style={s.supportImageFrame}><Image source={require('../../../assets/about/mission/mission-hands.webp')} resizeMode="cover" style={s.supportImage} accessibilityLabel="Những bàn tay cùng chung sức" /></View>
               <View style={s.supportCopy}>
               <Text accessibilityRole="header" style={s.title}>Luôn có người đồng hành</Text>
               <Text style={s.body}>NOI giúp bạn tìm hoạt động phù hợp. Ban tổ chức và trưởng nhóm hướng dẫn, giải đáp và hỗ trợ bạn trong suốt hành trình.</Text>

@@ -1,9 +1,10 @@
 import { withAssistant } from '../../../features/assistant/Assistant';
-import { Stack } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 
 import DonationFlowScreen from "../../../features/contributions/DonationFlowScreen";
 
 function Screen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <>
       {/* Ẩn header mặc định của Expo Router */}
@@ -13,7 +14,7 @@ function Screen() {
         }}
       />
 
-      <DonationFlowScreen />
+      <DonationFlowScreen key={id} />
     </>
   );
 }

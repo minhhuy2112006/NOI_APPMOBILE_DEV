@@ -38,7 +38,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '../../theme/tokens';
 
 import {
-  assistantTransport,
   validateReply,
   type AssistantTransport,
   type Facts,
@@ -46,6 +45,10 @@ import {
   type ScreenContext,
 } from "./context";
 import { routeContext } from "./routeContext";
+import { assistantTransport } from "./transport";
+import { errorMessage } from "../../lib/api/client";
+import { useAssistantStatus } from "../../lib/queries";
+import { useSession } from "../../lib/auth/session";
 
 type Channel = {
   open: () => void;
@@ -75,7 +78,7 @@ export function useAssistantContext(
   }, [id, scope, serialized, priority, publish]);
 }
 export function Firefly({ size = 32 }: { size?: number }) {
-  return <Image source={require('../../../assets/branding/noi-ai-mascot.png')} resizeMode="contain" accessible={false} style={{ width: size, height: size }} />;
+  return <Image source={require('../../../assets/branding/noi-ai-mascot.webp')} resizeMode="contain" accessible={false} style={{ width: size, height: size }} />;
 }
 export function withAssistant(Screen: ComponentType) {
   function ScreenWithAssistant() {
@@ -285,29 +288,36 @@ const sparkleScale = sparkleAnim.interpolate({
           </View>
         )}
         {visible && focused && (
-          <ChatSheet
-            key={JSON.stringify(context)}
+          <AssistantChat
+            key={`${context.route}|${context.scope}`}
             context={context}
             close={() => setVisible(false)}
-            transport={assistantTransport}
           />
         )}
       </View>
     </ChannelContext.Provider>
   );
 }
+function AssistantChat({ context, close }: { context: ScreenContext; close: () => void }) {
+  const { signedIn } = useSession();
+  const status = useAssistantStatus();
+  const unavailable = !signedIn ? "Đăng nhập để hỏi NOI AI." : status.isPending ? "Đang kết nối NOI AI…" : status.error ? "Chưa kết nối được NOI AI. Kiểm tra mạng rồi mở lại." : "NOI AI hiện chưa hoạt động. Bạn có thể gửi câu hỏi tại Tài khoản → Hỗ trợ.";
+  return <ChatSheet context={context} close={close} transport={signedIn && status.data?.enabled ? assistantTransport : null} unavailable={unavailable} />;
+}
 export function ChatSheet({
   context,
   close,
   transport,
+  unavailable,
 }: {
   context: ScreenContext;
   close: () => void;
   transport: AssistantTransport | null;
+  unavailable: string;
 }) {
   const [draft, setDraft] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
-  const input = useRef<TextInput>(null);
+  const input = useRef<import('react').ComponentRef<typeof TextInput>>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -316,7 +326,7 @@ export function ChatSheet({
   >();
   const controller = useRef<AbortController | null>(null);
   const requestId = useRef(0);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<import('react').ComponentRef<typeof ScrollView>>(null);
   useEffect(
     () => () => {
       requestId.current++;
@@ -354,13 +364,11 @@ export function ChatSheet({
       if (id !== requestId.current) return;
       setMessages([...next, { role: "assistant", content: result.answer }]);
       setHandoff(result.handoff);
-    } catch {
+    } catch (reason) {
       if (id === requestId.current) {
         setMessages(messages);
         setDraft(next[next.length - 1].content);
-        setError(
-          "Chưa nhận được phản hồi. Bạn có thể gửi lại câu hỏi hoặc liên hệ người phụ trách.",
-        );
+        setError(abort.signal.aborted ? "NOI AI phản hồi quá lâu. Bạn hãy gửi lại câu hỏi." : errorMessage(reason, "Chưa nhận được phản hồi. Bạn có thể gửi lại câu hỏi."));
       }
     } finally {
       clearTimeout(timeout);
@@ -424,7 +432,7 @@ export function ChatSheet({
                 </ScrollView>
               )}
               <SafeAreaView edges={["bottom"]} style={chat.footer}>
-                {!transport && <View style={chat.connection}><Ionicons name="cloud-offline-outline" size={16} color="#7786A9" /><Text style={chat.connectionText}>Chưa kết nối dịch vụ AI. Tạm thời chưa thể gửi câu hỏi.</Text></View>}
+                {!transport && <View style={chat.connection}><Ionicons name="cloud-offline-outline" size={16} color="#7786A9" /><Text style={chat.connectionText}>{unavailable}</Text></View>}
                 <View style={chat.composer}>
                   <TextInput ref={input} accessibilityLabel="Câu hỏi cho NOI AI" placeholder="Nhập câu hỏi của bạn..." placeholderTextColor="#8B97B6" value={draft} onChangeText={setDraft} maxLength={2000} multiline style={chat.input} editable={!busy} />
                   <Pressable accessibilityRole="button" accessibilityLabel="Gửi câu hỏi" accessibilityState={{ disabled: !transport || !draft.trim() || busy, busy }} disabled={!transport || !draft.trim() || busy} onPress={() => void send()} style={chat.send}>
@@ -473,7 +481,7 @@ const chat = StyleSheet.create({
   error: { color: '#B12E46', fontSize: 13, lineHeight: 20, marginLeft: 38 },
   footer: { paddingHorizontal: 12, paddingTop: 8, backgroundColor: '#E9F3FF' },
   composer: { flexDirection: 'row', alignItems: 'flex-end', borderWidth: 1, borderColor: '#BBB8E9', borderRadius: 26, padding: 5, backgroundColor: '#F6EDFA' },
-  input: { flex: 1, minHeight: 42, maxHeight: 110, paddingHorizontal: 12, paddingVertical: 11, color: '#102050', fontSize: 15, lineHeight: 21 },
+  input: { flex: 1, minWidth: 0, minHeight: 42, maxHeight: 110, paddingHorizontal: 12, paddingVertical: 11, color: '#102050', fontSize: 15, lineHeight: 21 },
   send: { width: 42, height: 42, borderRadius: 21, overflow: 'hidden' },
   sendFill: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   disclaimer: { textAlign: 'center', color: '#8B96AF', fontSize: 10, lineHeight: 15, paddingTop: 6, paddingBottom: 8 },

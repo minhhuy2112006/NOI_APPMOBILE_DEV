@@ -1,12 +1,20 @@
+import { router } from 'expo-router';
 import { ActionBackground as BrandActionBackground , Button, Chip } from '../../components/ui';
 import { theme as buttonTheme , theme } from '../../theme/tokens';
-import { walletSession } from './session';
+import { EmptyState, QueryView } from '../../components/AsyncStates';
+import type { Gift } from '../../lib/api/types';
+import { useRequireSignIn, useSession } from '../../lib/auth/session';
+import { formatDate, formatNumber as format, percent } from '../../lib/format';
+import { mediaUrl } from '../../lib/images';
+import { useGifts, usePointHistory, usePoints, useRedemptions } from '../../lib/queries';
+import { openAccount } from '../account/navigation';
 import { PageHeader } from '../../components/PageHeader';
 import { useRef, useState } from "react";
 import {
   Image,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,11 +27,12 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { PhuocGlow } from "./PhuocGlow";
 
 
-import { gifts, redeemGift, type Gift } from "./model";
+import { giftBlock, giftQuadrant, redemptionLabels } from "./model";
 
-const format = (value: number) => value.toLocaleString("vi-VN");
-function ProductImage({ quadrant }: { quadrant: number }) {
+export function ProductImage({ gift }: { gift: Pick<Gift, "imageKey" | "imageUrl"> }) {
   const [size, setSize] = useState(0);
+  const quadrant = giftQuadrant(gift);
+  if (gift.imageUrl) return <View style={s.photo}><Image accessible={false} source={{ uri: mediaUrl(gift.imageUrl) }} resizeMode="cover" style={{ width: "100%", height: "100%" }} /></View>;
   return (
     <View
       onLayout={(event) => setSize(event.nativeEvent.layout.width)}
@@ -32,7 +41,7 @@ function ProductImage({ quadrant }: { quadrant: number }) {
       {size > 0 && (
         <Image
           accessible={false}
-          source={require("../../../assets/store/gifts.png")}
+          source={require("../../../assets/store/gifts.webp")}
           style={{
             width: size * 2,
             height: size * 2,
@@ -46,39 +55,52 @@ function ProductImage({ quadrant }: { quadrant: number }) {
   );
 }
 export default function StoreScreen() {
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<import('react').ComponentRef<typeof ScrollView>>(null);
   const [catalogY, setCatalogY] = useState(0);
   const [page, setPage] = useState(0);
   const pageSize = 4;
-  const pageCount = Math.ceil(gifts.length / pageSize);
+  const { signedIn } = useSession();
+  const requireSignIn = useRequireSignIn();
+  const query = useGifts();
+  const points = usePoints();
+  const history = usePointHistory();
+  const redemptions = useRedemptions();
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    setRefreshing(true);
+    await Promise.all([query.refetch(), ...(signedIn ? [points.refetch(), history.refetch(), redemptions.refetch()] : [])]);
+    setRefreshing(false);
+  };
+  const balance = points.data?.balance;
+  const earned = points.data?.earned ?? 0;
+  const level = points.data?.level;
+  const progress = level?.next ? percent(earned, level.next.minPoints) : level ? 100 : 0;
+  const [category, setCategory] = useState("Tất cả");
+  const gifts = (query.data ?? []).filter((gift) => category === "Tất cả" || gift.isPartner === (category === "Quà đối tác"));
+  const pageCount = Math.max(1, Math.ceil(gifts.length / pageSize));
   const visibleGifts = gifts.slice(page * pageSize, (page + 1) * pageSize);
   const goToPage = (next: number) => {
     setPage(next);
     scroll.current?.scrollTo({ y: catalogY, animated: true });
   };
-  const [category, setCategory] = useState("Tất cả");
-  const wallet = walletSession.useValue();
-  const setWallet = walletSession.set;
   const [panel, setPanel] = useState<"badges" | "history" | "gift" | null>(
     null,
   );
   const [selected, setSelected] = useState<Gift | null>(null);
-  const [message, setMessage] = useState("");
   const { width, fontScale } = useWindowDimensions();
   const compact = width < 350 || fontScale > 1.3;
   const close = () => {
     setPanel(null);
     setSelected(null);
-    setMessage("");
   };
-  const redeemed = selected ? wallet.redeemed.includes(selected.id) : false;
-  const insufficient = selected ? wallet.balance < selected.points : false;
+  const blocked = selected ? giftBlock(selected, balance) : null;
   return (
     <LinearGradient colors={["#FCE6F5", "#E5E8FC", "#FFF0F8"]} style={s.fill}>
       <SafeAreaView edges={["top", "left", "right"]} style={s.fill}>
         <ScrollView
           ref={scroll}
           contentContainerStyle={s.content}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={theme.colors.primary} />}
           showsVerticalScrollIndicator={false}
         >
           <PageHeader title="CỬA HÀNG NOI" subtitle="Việc tốt mỗi ngày, niềm vui trao tay ✨" />
@@ -93,11 +115,11 @@ export default function StoreScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={s.walletLabel}>Điểm Phước của bạn</Text>
                 <Text accessibilityLiveRegion="polite" style={s.balance}>
-                  {format(wallet.balance)}
+                  {balance === undefined ? "—" : format(balance)}
                 </Text>
                 <View style={s.rank}>
                   <Ionicons name="leaf" size={14} color="#398360" />
-                  <Text style={s.rankText}>Mầm xanh</Text>
+                  <Text style={s.rankText}>{level?.current.name ?? (signedIn ? "…" : "Đăng nhập để tích điểm")}</Text>
                 </View>
               </View>
             </View>
@@ -107,9 +129,9 @@ export default function StoreScreen() {
                 accessibilityLabel="Điểm tích lũy lên hạng"
                 accessibilityValue={{
                   min: 0,
-                  max: 1500,
-                  now: 1250,
-                  text: "1.250 trên 1.500 điểm tích lũy",
+                  max: level?.next?.minPoints ?? Math.max(earned, 1),
+                  now: Math.min(earned, level?.next?.minPoints ?? earned),
+                  text: `${format(earned)} điểm tích lũy`,
                 }}
                 style={s.levelTrack}
               >
@@ -117,23 +139,23 @@ export default function StoreScreen() {
                   colors={["#B388F5", "#E986CC", "#FFC77C"]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
-                  style={s.levelFill}
+                  style={[s.levelFill, { width: `${progress}%` }]}
                 >
                   <View style={s.trackShine} />
                 </LinearGradient>
-                <View style={s.levelMarker}>
+                <View style={[s.levelMarker, { left: `${Math.min(92, Math.max(0, progress - 4))}%` }]}>
                   <Ionicons name="flower" size={19} color="#C45196" />
                 </View>
               </View>
               <View style={s.levelTop}>
-                <Text style={s.levelNumbers}>1.250 / 1.500 Phước</Text>
-                <Text style={s.levelNumbers}>Còn 250 là lên hạng 🌷</Text>
+                <Text style={s.levelNumbers}>{format(earned)}{level?.next ? ` / ${format(level.next.minPoints)}` : ""} Phước</Text>
+                <Text style={s.levelNumbers}>{level?.next ? `Còn ${format(level.next.minPoints - earned)} là lên hạng 🌷` : level ? "Hạng cao nhất 🌷" : ""}</Text>
               </View>
             </View>
             <View style={s.links}>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setPanel("badges")}
+                onPress={() => requireSignIn(() => setPanel("badges"))}
                 style={s.link}
               >
                 <Ionicons name="ribbon-outline" size={22} color="#62518F" />
@@ -142,11 +164,11 @@ export default function StoreScreen() {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setPanel("history")}
+                onPress={() => requireSignIn(() => setPanel("history"))}
                 style={s.link}
               >
                 <Ionicons name="time-outline" size={22} color="#62518F" />
-                <Text style={s.linkText}>Lịch sử điểm</Text>
+                <Text style={s.linkText}>Quà & lịch sử</Text>
                 <Ionicons name="chevron-forward" size={15} color="#62518F" />
               </Pressable>
             </View>
@@ -171,29 +193,13 @@ export default function StoreScreen() {
               />
             ))}
           </ScrollView>
-          <View onLayout={(event) => setCatalogY(event.nativeEvent.layout.y)}>
-            {category !== "Quà đối tác"}
-          </View>
-          {category === "Quà đối tác" ? (
-            <View style={s.empty}>
-              <Ionicons
-                name="gift-outline"
-                size={36}
-                color={theme.colors.primary}
-              />
-              <Text style={s.productTitle}>Quà đối tác đang được chuẩn bị</Text>
-              <Text style={s.caption}>
-                Bạn có thể khám phá bộ quà NOI trước nhé.
-              </Text>
-              <Button
-                title="Xem quà NOI"
-                onPress={() => setCategory("Quà NOI")}
-              />
-            </View>
+          <View onLayout={(event) => setCatalogY(event.nativeEvent.layout.y)} />
+          <QueryView query={query} loading="Đang tải quà…">{() => gifts.length === 0 ? (
+            <EmptyState icon="gift-outline" title={category === "Quà đối tác" ? "Quà đối tác đang được chuẩn bị" : "Chưa có quà nào"} copy="Bạn vẫn có thể tích điểm và quay lại sau." />
           ) : (
             <View style={s.grid}>
               {visibleGifts.map((gift) => {
-                const done = wallet.redeemed.includes(gift.id);
+                const unavailable = giftBlock(gift, balance);
                 return (
                   <View
                     key={gift.id}
@@ -208,7 +214,7 @@ export default function StoreScreen() {
                           setPanel("gift");
                         }}
                       >
-                        <ProductImage quadrant={gift.quadrant} />
+                        <ProductImage gift={gift} />
                       </Pressable>
                       <View style={s.productBody}>
                         <Text style={s.productTitle}>{gift.title}</Text>
@@ -235,11 +241,7 @@ export default function StoreScreen() {
                             style={s.redeemInner}
                           >
                             <Text style={[s.redeemText, { color: buttonTheme.buttons.primaryText }]}>
-                              {done
-                                ? "Đã đổi"
-                                : wallet.balance < gift.points
-                                  ? "Xem quà"
-                                  : "Đổi quà"}
+                              {unavailable === "Tạm hết quà" ? unavailable : unavailable ? "Xem quà" : "Đổi quà"}
                             </Text>
                           </LinearGradient>
 </></>}
@@ -250,8 +252,8 @@ export default function StoreScreen() {
                 );
               })}
             </View>
-          )}
-          {category !== "Quà đối tác" && pageCount > 1 && (
+          )}</QueryView>
+          {pageCount > 1 && (
             <View style={s.pagination}>
               <Button
                 title="‹ Trước"
@@ -292,7 +294,7 @@ export default function StoreScreen() {
                   {panel === "badges"
                     ? "Huy hiệu của bạn"
                     : panel === "history"
-                      ? "Lịch sử điểm"
+                      ? "Quà & lịch sử điểm"
                       : "Đổi quà"}
                 </Text>
                 <Pressable
@@ -307,70 +309,53 @@ export default function StoreScreen() {
               <ScrollView contentContainerStyle={s.sheetBody}>
                 {panel === "badges" && (
                   <>
-                    <View style={s.badge}>
-                      <Ionicons name="leaf" size={48} color="#48986D" />
-                      <Text style={s.productTitle}>Mầm xanh</Text>
-                    </View>
-                    <Text style={s.caption}>
-                      Hạng minh họa dựa trên 1.250 điểm tích lũy. Đổi quà trừ
-                      điểm khả dụng, không giảm điểm tích lũy xét hạng.
-                    </Text>
+                    {points.data?.levels.map((item) => {
+                        const reached = earned >= item.minPoints;
+                        return (
+                          <View key={item.key} style={[s.historyRow, { opacity: reached ? 1 : 0.45 }]}>
+                            <Ionicons name={reached ? "leaf" : "lock-closed-outline"} size={24} color="#48986D" />
+                            <Text style={[s.productTitle, { flex: 1 }]}>{item.name}</Text>
+                            <Text style={s.caption}>{format(item.minPoints)} điểm</Text>
+                          </View>
+                        );
+                      })}
+                      <Text style={s.caption}>Hạng tính theo tổng điểm đã nhận. Đổi quà chỉ trừ điểm khả dụng, không làm giảm hạng.</Text>
                   </>
                 )}
                 {panel === "history" && (
                   <>
-                    <View style={s.historyRow}>
-                      <Text style={s.productTitle}>Điểm khởi tạo demo</Text>
-                      <Text style={s.price}>+1.250</Text>
-                    </View>
-                    {wallet.history.map((item) => (
-                      <View key={item.title} style={s.historyRow}>
-                        <Text style={[s.caption, { flex: 1 }]}>
-                          {item.title}
-                        </Text>
-                        <Text style={s.price}>−{format(item.points)}</Text>
-                      </View>
-                    ))}
-                    <Text style={s.caption}>
-                      Đây là lịch sử trong phiên demo, chưa có giao dịch trên hệ
-                      thống.
-                    </Text>
+                    {redemptions.data?.map((item) => (
+                        <View key={item.id} style={s.historyRow}>
+                          <View style={{ flex: 1 }}><Text style={s.productTitle}>{item.giftTitle}</Text><Text style={s.caption}>{item.code} · {redemptionLabels[item.status]} · {formatDate(item.createdAt)}</Text></View>
+                        </View>
+                      ))}
+                      <QueryView query={history}>{(entries) => entries.length ? entries.slice(0, 20).map((item) => (
+                        <View key={item.id} style={s.historyRow}>
+                          <Text style={[s.caption, { flex: 1 }]}>{item.description}</Text>
+                          <Text style={s.price}>{item.delta > 0 ? "+" : "−"}{format(Math.abs(item.delta))}</Text>
+                        </View>
+                      )) : <Text style={s.caption}>Bạn chưa có điểm nào. Tham gia chiến dịch để bắt đầu tích điểm.</Text>}</QueryView>
+                      <Button title="Xem đầy đủ lịch sử điểm" onPress={() => { close(); openAccount("points"); }} />
                   </>
                 )}
                 {panel === "gift" && selected && (
                   <>
                     <View style={{ width: 170, alignSelf: "center" }}>
-                      <ProductImage quadrant={selected.quadrant} />
+                      <ProductImage gift={selected} />
                     </View>
                     <Text style={s.productTitle}>{selected.title}</Text>
                     <Text style={s.caption}>{selected.description}</Text>
                     <Text style={s.price}>{format(selected.points)} điểm</Text>
                     <Text style={s.caption}>
-                      Điểm hiện có: {format(wallet.balance)}. Mỗi quà chỉ đổi
-                      một lần trong phiên demo; không có đơn hàng hoặc giao quà
-                      thực tế.
+                      {balance === undefined ? "" : `Điểm hiện có: ${format(balance)}. `}{selected.stock === null ? "" : `Còn ${selected.stock} phần. `}NOI sẽ liên hệ và giao quà đến địa chỉ bạn cung cấp.
                     </Text>
-                    {message ? (
-                      <Text accessibilityLiveRegion="polite" style={s.success}>
-                        {message}
-                      </Text>
-                    ) : null}
                     <Button
-                      disabled={redeemed || insufficient}
-                      title={
-                        redeemed
-                          ? "Đã đổi trong phiên này"
-                          : insufficient
-                            ? "Chưa đủ điểm"
-                            : "Xác nhận đổi quà demo"
-                      }
+                      disabled={!!blocked}
+                        title={blocked ?? "Tiếp tục"}
                       onPress={() => {
-                        setWallet((current) =>
-                          redeemGift(current, selected.id),
-                        );
-                        setMessage(
-                          "Đã đổi quà demo. Điểm và lịch sử đã cập nhật.",
-                        );
+                        const id = selected.id;
+                        close();
+                        requireSignIn(() => router.push({ pathname: '/redeem-verification', params: { id } }));
                       }}
                     />
                   </>

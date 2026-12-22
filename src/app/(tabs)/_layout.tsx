@@ -7,6 +7,8 @@ import { theme } from '../../theme/tokens';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
+export const unstable_settings = { anchor: 'index' };
+
 const tabs = [
   { name: 'index', title: 'Chiến dịch', icon: 'megaphone-outline' },
   { name: 'contributions', title: 'Đóng góp', icon: 'heart-outline' },
@@ -18,7 +20,7 @@ const tabs = [
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   return (
-    <Tabs initialRouteName="index" screenOptions={{ tabBarLabelStyle: { fontSize: 11, marginTop: 2 }, tabBarIconStyle: { height: 26 }, tabBarLabelPosition: 'below-icon', tabBarActiveTintColor: theme.colors.primary, tabBarInactiveTintColor: theme.colors.muted, headerStyle: { backgroundColor: theme.colors.background }, headerTintColor: theme.colors.text, tabBarStyle: { height: 50 + insets.bottom, paddingTop: 4, paddingBottom: insets.bottom, backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border } }}>
+    <Tabs backBehavior="initialRoute" screenOptions={{ tabBarLabelStyle: { fontSize: 11, marginTop: 2 }, tabBarIconStyle: { height: 26 }, tabBarLabelPosition: 'below-icon', tabBarActiveTintColor: theme.colors.primary, tabBarInactiveTintColor: theme.colors.muted, headerStyle: { backgroundColor: theme.colors.background }, headerTintColor: theme.colors.text, tabBarStyle: { height: 58 + insets.bottom, paddingTop: 4, paddingBottom: insets.bottom, backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border } }}>
       {tabs.map(({ name, title, icon }) => (
         <Tabs.Screen
           key={name}
@@ -28,7 +30,7 @@ export default function TabsLayout() {
             headerShown: false,
             tabBarAccessibilityLabel: title,
             tabBarIcon: ({ color, size, focused }) => (
-              <View style={{ alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon} color={color} size={size} />{focused && <View style={{ position: 'absolute', top: -5, width: 18, height: 2, borderRadius: 2, backgroundColor: color }} />}</View>
+              <View style={{ alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon} color={focused ? theme.colors.primary : theme.colors.muted} size={size} />{focused && <View style={{ position: 'absolute', top: -5, width: 18, height: 2, borderRadius: 2, backgroundColor: color }} />}</View>
             ),
           }}
         />
