@@ -12,10 +12,10 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "../../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -119,11 +119,11 @@ export default function AccountScreen() {
           <View style={s.headerArea}>
   <PageHeader
     title="TÀI KHOẢN"
-    subtitle="Quản lý hồ sơ và thông tin cá nhân"
+    subtitle="Hồ sơ và hoạt động của bạn"
   />
 
   <View style={s.actions}>
-    <Pressable
+    {width >= 360 && <Pressable
       accessibilityRole="button"
       accessibilityLabel="Tìm chiến dịch"
       onPress={() => router.navigate('/')}
@@ -134,7 +134,7 @@ export default function AccountScreen() {
         size={23}
         color={colors.text}
       />
-    </Pressable>
+    </Pressable>}
 
     <Pressable
       accessibilityRole="button"
@@ -214,7 +214,7 @@ export default function AccountScreen() {
                     <View style={[s.statIcon, { backgroundColor: stat.tint }]}>
                       <Ionicons name={stat.icon} size={19} color={stat.color} />
                     </View>
-                    <Text style={s.statValue}>{stat.value}</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={s.statValue}>{stat.value}</Text>
                     <Text style={s.statLabel}>{stat.label}</Text>
                   </Pressable>
                 ))}
@@ -330,14 +330,6 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  brand: { width: 62, transform: [{ rotate: "-6deg" }] },
-  logo: { fontSize: 32, fontWeight: "900", letterSpacing: -2 },
-  brandCaption: {
-    fontSize: 8,
-    lineHeight: 11,
-    color: "#5C6A80",
-    fontStyle: "italic",
-  },
   headerArea: {
     position: 'relative',
     marginBottom: -10,
@@ -411,7 +403,7 @@ const s = StyleSheet.create({
   },
   stat: {
     alignItems: "center",
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
     paddingVertical: 3,
     gap: 4,
   },
@@ -423,9 +415,9 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  statValue: { fontSize: 14, fontWeight: "700", color: colors.text },
+  statValue: { fontSize: 13, lineHeight: 19, fontWeight: "700", color: colors.text },
   statLabel: {
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 14,
     color: colors.muted,
     textAlign: "center",

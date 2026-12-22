@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { request } from '../../lib/api';
 import { errorMessage } from '../../lib/api/client';
 import { keys, useAction } from '../../lib/queries';

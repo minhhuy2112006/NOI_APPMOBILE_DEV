@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type TextInputProps } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { StatusPill } from '../../components/ActivityPresentation';
 import { errorMessage } from '../../lib/api/client';
+import { useTabScroll } from '../../lib/useTabScroll';
 import { Icon, Panel, pink, type IconName } from '../account/AccountScreenShared';
 
 export function Field({ label, hint, multiline, style, ...props }: { label: string; hint?: string } & TextInputProps) {
@@ -19,7 +21,8 @@ export function Chips<V extends string>({ label, options, value, onChange }: { l
 }
 
 export function Tabs<V extends string>({ options, value, onChange }: { options: readonly (readonly [V, string])[]; value: V; onChange: (value: V) => void }) {
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>{options.map(([key, title]) => <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: value === key }} onPress={() => onChange(key)} style={[s.chip, value === key && s.chipOn]}><Text style={[s.chipText, value === key && s.chipTextOn]}>{title}</Text></Pressable>)}</ScrollView>;
+  const { bar, measure, reveal } = useTabScroll();
+  return <ScrollView ref={bar} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>{options.map(([key, title]) => <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: value === key }} onPress={() => { onChange(key); reveal(key); }} onLayout={measure(key)} style={[s.chip, value === key && s.chipOn]}><Text style={[s.chipText, value === key && s.chipTextOn]}>{title}</Text></Pressable>)}</ScrollView>;
 }
 
 export function Check({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {

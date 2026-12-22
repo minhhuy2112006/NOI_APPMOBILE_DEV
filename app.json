@@ -5,20 +5,22 @@
     "scheme": "noi-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/branding/noi-sprout-transparent.png",
+    "icon": "./assets/branding/noi-icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/branding/noi-sprout-transparent.png"
+        "backgroundColor": "#9B55CF",
+        "backgroundImage": "./assets/branding/noi-adaptive-background.png",
+        "foregroundImage": "./assets/branding/noi-adaptive-foreground.png",
+        "monochromeImage": "./assets/branding/noi-adaptive-foreground.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/branding/noi-sprout-transparent.png"
+      "favicon": "./assets/branding/noi-favicon.png"
     },
     "plugins": [
       "expo-router",
@@ -26,9 +28,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFFFF",
-          "image": "./assets/branding/noi-sprout-transparent.png",
-          "imageWidth": 180,
+          "backgroundColor": "#9B55CF",
+          "image": "./assets/branding/noi-splash.png",
+          "imageWidth": 132,
           "resizeMode": "contain"
         }
       ],

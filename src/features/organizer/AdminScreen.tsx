@@ -1,3 +1,4 @@
+import { ShortList } from '../../components/ShortList';
 import { useState } from 'react';
 import { EmptyState, QueryView, SignedIn } from '../../components/AsyncStates';
 import { request } from '../../lib/api';
@@ -31,7 +32,7 @@ export default function AdminScreen() {
 type PendingCampaign = Pick<ManagedCampaign, 'id' | 'title' | 'summary' | 'description' | 'locationName' | 'startAt' | 'endAt' | 'capacity' | 'submittedAt'> & { organizationName: string };
 function Campaigns() {
   const query = useManaged<PendingCampaign[]>(adminKey('campaigns'), '/admin/campaigns/pending-review');
-  return <QueryView query={query}>{(items) => items.length ? <>{items.map((item) => <PendingRow key={item.id} item={item} />)}</> : <EmptyState icon="checkmark-done-outline" title="Không có chiến dịch chờ duyệt" />}</QueryView>;
+  return <QueryView query={query}>{(items) => items.length ? <><ShortList items={items}>{(item) => <PendingRow key={item.id} item={item} />}</ShortList></> : <EmptyState icon="checkmark-done-outline" title="Không có chiến dịch chờ duyệt" />}</QueryView>;
 }
 function PendingRow({ item }: { item: PendingCampaign }) {
   const [note, setNote] = useState('');
@@ -51,7 +52,7 @@ type Verification = { id: string; type: string; legalName: string; documentType:
 const documents: Record<string, string> = { CCCD: 'Căn cước công dân', PASSPORT: 'Hộ chiếu', BUSINESS_LICENSE: 'Giấy phép hoạt động', ESTABLISHMENT_DECISION: 'Quyết định thành lập' };
 function Verifications() {
   const query = useManaged<Verification[]>(adminKey('verifications'), '/admin/verifications');
-  return <QueryView query={query}>{(items) => items.length ? <>{items.map((item) => <VerificationRow key={item.id} item={item} />)}</> : <EmptyState icon="shield-checkmark-outline" title="Không có yêu cầu xác minh" />}</QueryView>;
+  return <QueryView query={query}>{(items) => items.length ? <><ShortList items={items}>{(item) => <VerificationRow key={item.id} item={item} />}</ShortList></> : <EmptyState icon="shield-checkmark-outline" title="Không có yêu cầu xác minh" />}</QueryView>;
 }
 function VerificationRow({ item }: { item: Verification }) {
   const [note, setNote] = useState('');
@@ -69,15 +70,15 @@ const moves: Record<string, string> = { PREPARING: 'Bắt đầu chuẩn bị', 
 function Redemptions() {
   const query = useManaged<(Redemption & { userEmail: string })[]>(adminKey('redemptions'), '/admin/redemptions?limit=100');
   const move = useAction(({ id, status }: { id: string; status: RedemptionStatus }) => request<unknown>(`/admin/redemptions/${id}`, { method: 'PATCH', body: { status } }), [adminKey('redemptions')]);
-  return <><Failure error={move.error} /><QueryView query={query}>{(items) => items.length ? <>{items.map((item) => <Row key={item.id} title={item.giftTitle} status={{ label: redemptionLabels[item.status], tone: item.status === 'DELIVERED' ? 'success' : item.status === 'CANCELLED' ? 'error' : 'info' }} lines={[`Mã ${item.code} · ${formatNumber(item.points)} điểm`, `${item.recipientName} · ${item.recipientPhone}`, item.recipientAddress, item.userEmail, formatDateTime(item.createdAt)]}>
+  return <><Failure error={move.error} /><QueryView query={query}>{(items) => items.length ? <><ShortList items={items}>{(item) => <Row key={item.id} title={item.giftTitle} status={{ label: redemptionLabels[item.status], tone: item.status === 'DELIVERED' ? 'success' : item.status === 'CANCELLED' ? 'error' : 'info' }} lines={[`Mã ${item.code} · ${formatNumber(item.points)} điểm`, `${item.recipientName} · ${item.recipientPhone}`, item.recipientAddress, item.userEmail, formatDateTime(item.createdAt)]}>
     {next[item.status].map((status) => <Action key={status} muted={status === 'CANCELLED'} title={moves[status]} icon={status === 'CANCELLED' ? 'close' : 'arrow-forward'} disabled={move.isPending} onPress={() => status === 'CANCELLED' ? confirmAction({ title: 'Hủy yêu cầu đổi quà?', message: `${formatNumber(item.points)} điểm sẽ được hoàn lại.`, action: 'Hủy yêu cầu', onConfirm: () => move.mutate({ id: item.id, status }) }) : move.mutate({ id: item.id, status })} />)}
-  </Row>)}</> : <EmptyState icon="gift-outline" title="Chưa có yêu cầu đổi quà" />}</QueryView></>;
+  </Row>}</ShortList></> : <EmptyState icon="gift-outline" title="Chưa có yêu cầu đổi quà" />}</QueryView></>;
 }
 
 type AdminTicket = Ticket & { userName: string; userEmail: string };
 function Support() {
   const query = useManaged<AdminTicket[]>(adminKey('support'), '/admin/support/tickets?limit=100');
-  return <QueryView query={query}>{(items) => items.length ? <>{items.map((item) => <TicketRow key={item.id} item={item} />)}</> : <EmptyState icon="chatbubbles-outline" title="Chưa có yêu cầu hỗ trợ" />}</QueryView>;
+  return <QueryView query={query}>{(items) => items.length ? <><ShortList items={items}>{(item) => <TicketRow key={item.id} item={item} />}</ShortList></> : <EmptyState icon="chatbubbles-outline" title="Chưa có yêu cầu hỗ trợ" />}</QueryView>;
 }
 const ticketLabels = { OPEN: { label: 'Mới', tone: 'warning' }, IN_PROGRESS: { label: 'Đang xử lý', tone: 'info' }, RESOLVED: { label: 'Đã xong', tone: 'success' } } as const;
 function TicketRow({ item }: { item: AdminTicket }) {
@@ -97,7 +98,7 @@ function TicketRow({ item }: { item: AdminTicket }) {
 type AdminGift = { id: string; title: string; description: string; points: number; stock: number | null; isPartner: boolean; active: boolean; imageUrl: string | null; imageKey: string | null };
 function Gifts() {
   const query = useManaged<AdminGift[]>(adminKey('gifts'), '/admin/gifts');
-  return <><Expand title="Thêm quà"><GiftForm /></Expand><QueryView query={query}>{(items) => <>{items.map((item) => <Row key={item.id} title={item.title} status={item.active ? { label: 'Đang đổi được', tone: 'success' } : { label: 'Đang ẩn', tone: 'error' }} lines={[`${formatNumber(item.points)} điểm`, item.stock === null ? 'Không giới hạn số lượng' : `Còn ${formatNumber(item.stock)}`]}><Expand title="Sửa" icon="create-outline"><GiftForm gift={item} /></Expand></Row>)}</>}</QueryView></>;
+  return <><Expand title="Thêm quà"><GiftForm /></Expand><QueryView query={query}>{(items) => <><ShortList items={items}>{(item) => <Row key={item.id} title={item.title} status={item.active ? { label: 'Đang đổi được', tone: 'success' } : { label: 'Đang ẩn', tone: 'error' }} lines={[`${formatNumber(item.points)} điểm`, item.stock === null ? 'Không giới hạn số lượng' : `Còn ${formatNumber(item.stock)}`]}><Expand title="Sửa" icon="create-outline"><GiftForm gift={item} /></Expand></Row>}</ShortList></>}</QueryView></>;
 }
 function GiftForm({ gift }: { gift?: AdminGift }) {
   const [form, setForm] = useState({ title: gift?.title ?? '', description: gift?.description ?? '', points: gift ? String(gift.points) : '', stock: gift?.stock === null || !gift ? '' : String(gift.stock), isPartner: gift?.isPartner ?? false, active: gift?.active ?? true });
@@ -121,6 +122,5 @@ function GiftForm({ gift }: { gift?: AdminGift }) {
 function Featured() {
   const query = useCampaigns({ sort: 'newest' });
   const save = useAction(({ id, featured }: { id: string; featured: boolean }) => request<unknown>(`/admin/campaigns/${id}/featured`, { method: 'PUT', body: { featured } }), [keys.campaigns]);
-  return <><Failure error={save.error} /><QueryView query={query}>{({ items }) => <>{items.map((item) => <Row key={item.id} title={item.title} lines={[item.organizationName]}><Check label="Hiển thị nổi bật" value={item.featured} onChange={(featured) => save.mutate({ id: item.id, featured })} /></Row>)}</>}</QueryView>
-    {query.hasNextPage && <Action muted title="Xem thêm" icon="chevron-down" disabled={query.isFetchingNextPage} onPress={() => void query.fetchNextPage()} />}</>;
+  return <><Failure error={save.error} /><QueryView query={query}>{({ items }) => <><ShortList items={items} pages={query}>{(item) => <Row key={item.id} title={item.title} lines={[item.organizationName]}><Check label="Hiển thị nổi bật" value={item.featured} onChange={(featured) => save.mutate({ id: item.id, featured })} /></Row>}</ShortList></>}</QueryView></>;
 }

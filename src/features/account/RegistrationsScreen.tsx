@@ -1,5 +1,7 @@
+import { ShortList } from "../../components/ShortList";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { Text } from "../../components/Text";
 import { router } from "expo-router";
 
 import { CampaignImage } from "../../components/CampaignImage";
@@ -44,7 +46,7 @@ export default function RegistrationsScreen() {
           </ScrollView>
           <QueryView query={applications}>{(all) => {
             const items = all.filter((item) => registrationMatches(item.status, filter));
-            return items.length ? items.map((item) => <Registration key={item.id} item={item} />) : (
+            return items.length ? <ShortList items={items} key={filter}>{(item) => <Registration key={item.id} item={item} />}</ShortList> : (
               <Panel>
                 <Copy>{all.length ? "Chưa có đăng ký trong mục này." : "Bạn chưa đăng ký chiến dịch nào."}</Copy>
                 {!all.length && <Action title="Khám phá chiến dịch" onPress={() => router.navigate("/")} />}
@@ -54,7 +56,7 @@ export default function RegistrationsScreen() {
         </>
       ) : (
         <QueryView query={assignments}>{(items) => items.length
-          ? sortAssignments(items).map((item) => <TaskCard key={item.assignmentId} assignment={item} open={() => router.push({ pathname: "/assignments", params: { assignmentId: item.assignmentId } })} />)
+          ? <ShortList items={sortAssignments(items)}>{(item) => <TaskCard key={item.assignmentId} assignment={item} open={() => router.push({ pathname: "/assignments", params: { assignmentId: item.assignmentId } })} />}</ShortList>
           : <Panel><Copy>Bạn chưa được phân công công việc.</Copy></Panel>}</QueryView>
       )}
     </Layout>

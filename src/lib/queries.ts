@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, partialMatchKey, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { request, requestPage, requestRaw } from './api';
 import type * as T from './api/types';
 import { useSession } from './auth/session';
@@ -30,6 +30,10 @@ export type CampaignFilters = {
   organizationId?: string; donation?: 'true' | 'any'; volunteer?: 'true'; featured?: 'true';
   sort?: 'newest' | 'starting';
 };
+/** Đánh dấu mọi dữ liệu khác là đã cũ; màn hình nào cần sẽ tự tải lại khi được mở hoặc quay về. */
+const markOutdated = (cache: QueryClient, except: readonly (readonly unknown[])[]) =>
+  cache.invalidateQueries({ refetchType: 'none', predicate: ({ queryKey }) => !except.some((key) => partialMatchKey(queryKey, key)) });
+
 const PAGE_SIZE = 20;
 const nextPage = ({ meta }: { meta: T.PageMeta }) => (meta.page * meta.limit < meta.total ? meta.page + 1 : undefined);
 
@@ -81,7 +85,15 @@ export function useDonation(id: string | undefined) {
   const { signedIn } = useSession();
   return useQuery({
     queryKey: [...keys.donations, id],
-    queryFn: ({ signal }) => requestRaw<T.DonationPayment>(`/donations/${id}`, { signal }),
+    queryFn: async ({ signal, client, queryKey }) => {
+      const before = client.getQueryData<T.DonationPayment>(queryKey);
+      const donation = await requestRaw<T.DonationPayment>(`/donations/${id}`, { signal });
+      // Tiền vừa về: số tiền của chiến dịch, điểm Phước và thống kê đều đã đổi.
+      if (before && before.receivedAmountVnd !== donation.receivedAmountVnd) {
+        void client.invalidateQueries({ predicate: (query) => !partialMatchKey(query.queryKey, keys.donations) });
+      }
+      return donation;
+    },
     enabled: signedIn && !!id,
     refetchInterval: ({ state }) => (state.data && !['PENDING_PAYMENT', 'PARTIALLY_PAID'].includes(state.data.donationStatus) ? false : 5000),
   });
@@ -101,7 +113,15 @@ export function useNotifications() {
   const { signedIn } = useSession();
   return useQuery({
     queryKey: keys.notifications,
-    queryFn: ({ signal }) => requestPage<T.AppNotification[], T.PageMeta & { unread: number }>('/me/notifications', { query: { limit: 50 }, signal }),
+    queryFn: async ({ signal, client }) => {
+      const before = client.getQueryData<{ data: T.AppNotification[] }>(keys.notifications);
+      const page = await requestPage<T.AppNotification[], T.PageMeta & { unread: number }>('/me/notifications', { query: { limit: 50 }, signal });
+      // Có thông báo mới nghĩa là đơn, nhiệm vụ, điểm… của tôi vừa được người khác cập nhật.
+      if (before && page.data[0] && page.data[0].id !== before.data[0]?.id) {
+        void client.invalidateQueries({ queryKey: ['me'], predicate: (query) => !partialMatchKey(query.queryKey, keys.notifications) });
+      }
+      return page;
+    },
     enabled: signedIn,
     refetchInterval: 60_000,
   });
@@ -122,11 +142,14 @@ export function useFavorite(campaignId: string) {
   return { saved: mutation.isPending ? mutation.variables : saved, toggle: () => mutation.mutate(!saved), error: mutation.error };
 }
 
-/** Thao tác ghi: chạy xong thì làm mới các phần dữ liệu liên quan. */
+/** Thao tác ghi: làm mới ngay các phần đang xem, phần còn lại tải lại khi mở tới. */
 export function useAction<V, R>(run: (input: V) => Promise<R>, refresh: readonly (readonly unknown[])[]) {
   const cache = useQueryClient();
   return useMutation({
     mutationFn: run,
-    onSuccess: () => Promise.all(refresh.map((queryKey) => cache.invalidateQueries({ queryKey }))),
+    onSuccess: async () => {
+      void markOutdated(cache, refresh);
+      await Promise.all(refresh.map((queryKey) => cache.invalidateQueries({ queryKey })));
+    },
   });
 }

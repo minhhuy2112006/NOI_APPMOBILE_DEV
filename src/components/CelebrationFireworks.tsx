@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { useReducedMotion } from '../lib/useReducedMotion';
 
 const palette = ['#3F9CDA', '#21B4A0', '#9362DD', '#FFBC53', '#EE78BC'];
 const sparks = Array.from({ length: 48 }, (_, index) => {

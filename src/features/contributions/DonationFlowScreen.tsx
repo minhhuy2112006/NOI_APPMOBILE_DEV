@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
@@ -162,7 +163,7 @@ function BankTransferCard({ donation, amount, showQr }: { donation: DonationPaym
   const [qrFailed, setQrFailed] = useState(false);
   return <View style={s.bankCard}>
     <View style={s.bankHeader}><Ionicons name="business-outline" size={22} color={BLUE} /><Text style={s.bankHeaderTitle}>Thông tin chuyển khoản</Text><Text style={s.vietqr}>VIETQR</Text></View>
-    {showQr && !qrFailed && <View style={s.qrWrap}><Image accessibilityLabel="Mã QR chuyển khoản" source={{ uri: donation.qrUrl }} onError={() => setQrFailed(true)} resizeMode="contain" style={s.qr} /></View>}
+    {showQr && donation.qrUrl && !qrFailed && <View style={s.qrWrap}><Image accessibilityLabel="Mã QR chuyển khoản" source={{ uri: donation.qrUrl }} onError={() => setQrFailed(true)} resizeMode="contain" style={s.qr} /></View>}
     {qrFailed && <Text style={s.qrFallback}>Chưa tải được mã QR. Bạn vẫn có thể chuyển khoản theo thông tin bên dưới.</Text>}
     <View style={s.bankInfo}>
       <CopyRow label="Số tiền" value={formatMoney(amount)} copy={String(amount)} />
@@ -174,11 +175,11 @@ function BankTransferCard({ donation, amount, showQr }: { donation: DonationPaym
   </View>;
 }
 
-function CopyRow({ label, value, copy }: { label: string; value: string; copy?: string }) {
+function CopyRow({ label, value, copy }: { label: string; value: string | null; copy?: string | null }) {
   const [copied, setCopied] = useState(false);
   const run = async () => { await Clipboard.setStringAsync(copy!); setCopied(true); };
   return <View style={s.copyRow}>
-    <View style={s.fill}><Text style={s.bankLabel}>{label}</Text><Text selectable style={copy ? s.accountNumber : s.bankValue}>{value}</Text></View>
+    <View style={s.fill}><Text style={s.bankLabel}>{label}</Text><Text selectable style={copy ? s.accountNumber : s.bankValue}>{value ?? 'Chưa cập nhật'}</Text></View>
     {copy ? <Pressable accessibilityRole="button" accessibilityLabel={`Sao chép ${label.toLowerCase()}`} onPress={() => void run().catch(() => setCopied(false))} style={s.copyButton}><Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={18} color={BLUE} /><Text style={s.transferCodeText}>{copied ? 'Đã chép' : 'Chép'}</Text></Pressable> : null}
   </View>;
 }
@@ -333,7 +334,7 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   categoryText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "700",
     color: PINK,
   },
@@ -546,7 +547,7 @@ const s = StyleSheet.create({
   },
   bankLabel: {
     marginTop: 5,
-    fontSize: 10,
+    fontSize: 11,
     color: MUTED,
   },
   bankValue: {
@@ -580,7 +581,7 @@ const s = StyleSheet.create({
   },
   noteText: {
     marginTop: 4,
-    fontSize: 10.5,
+    fontSize: 11,
     lineHeight: 16,
     color: MUTED,
   },

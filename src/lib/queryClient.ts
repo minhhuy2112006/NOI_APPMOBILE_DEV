@@ -17,3 +17,6 @@ export const queryClient = new QueryClient({
 
 // Làm mới dữ liệu cũ khi người dùng quay lại app.
 if (Platform.OS !== 'web') AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
+
+// Màn hình trong tab và ngăn xếp không bị gỡ khi rời đi, nên lúc quay lại phải tự lấy phần đã cũ.
+export const refreshOutdated = () => void queryClient.refetchQueries({ type: 'active', stale: true }, { cancelRefetch: false });

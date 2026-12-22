@@ -1,9 +1,11 @@
+import { ShortList } from "../../components/ShortList";
 import { ActionBackground as BrandActionBackground } from '../../components/ui';
 import { theme as buttonTheme , theme } from '../../theme/tokens';
 import { useAssistant, useAssistantContext } from '../assistant/Assistant';
 import CampaignTimeline from '../schedule/CampaignTimeline';
 
 import { CampaignRegistration } from "./CampaignRegistration";
+import { useTabScroll } from "../../lib/useTabScroll";
 import { useState, type ComponentProps } from "react";
 import {
   Linking,
@@ -11,10 +13,10 @@ import {
   ScrollView,
   Share,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "../../components/Text";
 import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -135,6 +137,8 @@ export default function CampaignDetailScreen() {
 
 function Detail({ campaign }: { campaign: Campaign }) {
   const [tab, setTab] = useState<Tab>("overview");
+  const { bar, measure, reveal } = useTabScroll();
+  const openTab = (id: Tab) => { setTab(id); reveal(id); };
   const assistant = useAssistant();
   useAssistantContext("Chiến dịch", {
     section: tab,
@@ -326,7 +330,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
             {campaign.title}
           </Text>
           <Text style={s.subtitle}>Cùng NOI lan tỏa những điều tốt đẹp.</Text>
-          <Text style={s.organizer}>{campaign.organizationName}{campaign.organizationVerified ? " ✓" : ""}</Text>
+          <Text style={s.organizer}>{campaign.organizationName}{campaign.organizationVerified ? " " : ""}{campaign.organizationVerified ? <Ionicons name="checkmark-circle" size={14} color="#2475C2" /> : null}</Text>
           <View style={[s.info, wide && s.infoWide]}>
             <InfoRow
               icon="calendar-outline"
@@ -401,6 +405,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            ref={bar}
             style={s.tabScroll}
             contentContainerStyle={s.tabBar}
           >
@@ -409,7 +414,8 @@ function Detail({ campaign }: { campaign: Campaign }) {
                 key={item.id}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: tab === item.id }}
-                onPress={() => setTab(item.id)}
+                onPress={() => openTab(item.id)}
+                onLayout={measure(item.id)}
                 style={[s.tab, tab === item.id && s.activeTab]}
               >
                 <Text style={[s.tabText, tab === item.id && s.activeTabText]}>
@@ -487,7 +493,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
                 {!preparationItems.length && <Text style={s.preparationDescription}>Ban tổ chức chưa công bố danh sách chuẩn bị.</Text>}
                 <View style={s.preparationList}>
                   {visiblePreparationItems.map((item, index) => (
-                    <View key={item} style={s.preparationRow}>
+                    <View key={item} style={[s.preparationRow, index === visiblePreparationItems.length - 1 && s.lastInfoRow]}>
                       <View style={s.numberCircle}>
                         <Text style={s.numberText}>{index + 1}</Text>
                       </View>
@@ -585,7 +591,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
             {tab === "tasks" && (
               <>
                 <Section icon="clipboard-outline" title="Bạn sẽ làm gì?" />
-                {positions.isPending ? <LoadingState /> : !positions.data?.length ? <Text style={s.body}>Ban tổ chức chưa công bố vị trí cần tuyển.</Text> : positions.data.map((task, index) => (
+                {positions.isPending ? <LoadingState /> : !positions.data?.length ? <Text style={s.body}>Ban tổ chức chưa công bố vị trí cần tuyển.</Text> : <ShortList items={positions.data}>{(task, index) => (
                   <View key={task.id} style={s.taskCard}>
                     <View
                       style={[
@@ -613,7 +619,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
                       <Text style={s.body}>{task.description ?? "Điều phối viên sẽ hướng dẫn chi tiết."}</Text>
                     </View>
                   </View>
-                ))}
+                )}</ShortList>}
                 <Section
                   icon="checkmark-circle-outline"
                   title="Yêu cầu tham gia"
@@ -740,7 +746,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
                   title="Câu hỏi thường gặp"
                   color={colors.teal}
                 />
-                {questions.map((item, index) => (
+                <ShortList items={questions}>{(item, index) => (
                   <View key={item.question} style={s.faqCard}>
                     <Pressable
                       accessibilityRole="button"
@@ -766,7 +772,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
                       <Text style={s.faqAnswer}>{item.answer}</Text>
                     )}
                   </View>
-                ))}
+                )}</ShortList>
               </>
             )}
           </View>
@@ -901,7 +907,7 @@ const s = StyleSheet.create({
   stats: { flexDirection: "row", padding: 12, borderRadius: 16, gap: 8 },
   statsStack: { flexDirection: "column" },
   stat: { flex: 1, gap: 6, minWidth: 0 },
-  statLabel: { fontSize: 10, lineHeight: 15, color: colors.muted },
+  statLabel: { fontSize: 11, lineHeight: 15, color: colors.muted },
   statValue: { fontSize: 20, fontWeight: "700", color: colors.ink },
   deadline: {
     fontSize: 13,
@@ -1034,7 +1040,7 @@ const s = StyleSheet.create({
     paddingBottom: 14,
   },
   demo: {
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 16,
     color: colors.muted,
     textAlign: "center",

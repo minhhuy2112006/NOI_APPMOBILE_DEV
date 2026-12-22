@@ -1,15 +1,15 @@
+import { Logo } from "../../components/Logo";
 import { useAboutTypography } from './aboutTypography';
 import { type PropsWithChildren } from "react";
 import {
   Image,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   Pressable,
   useWindowDimensions,
-  Platform,
 } from "react-native";
+import { Text } from "../../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -49,7 +49,7 @@ export default function MissionScreen() {
   const { width } = useWindowDimensions();
   const u = Math.min(width, 520) / 853;
 
-  const s = styles(u, false);
+  const s = styles(u);
   useAssistantContext("Sứ mệnh", { page: "Sứ mệnh", ...copy });
   const back = () =>
     router.canGoBack() ? router.back() : router.replace("/about");
@@ -272,7 +272,7 @@ export default function MissionScreen() {
               <View style={s.footerUnderline} />
             </View>
             <View style={s.logoBlock}>
-              <Text style={s.logo}>NOI</Text>
+              <Logo size={88 * u} decorative />
               <Text style={s.tagline}>Cùng nhau lan tỏa.</Text>
               <View style={s.logoUnderline} />
             </View>
@@ -287,16 +287,9 @@ export default function MissionScreen() {
     </LinearGradient>
   );
 }
-const styles = (u: number, loaded: boolean=false) => {
-  const serif = loaded
-    ? "Lora_400Regular"
-    : Platform.OS === "ios"
-      ? "Georgia"
-      : "serif";
-
-  const italic = loaded
-    ? "Lora_400Regular_Italic"
-    : serif;
+const styles = (u: number) => {
+  const serif = "Lora_400Regular";
+  const italic = "Lora_400Regular_Italic";
 
   return StyleSheet.create({
     fill: { flex: 1 },
@@ -460,8 +453,7 @@ const styles = (u: number, loaded: boolean=false) => {
       color: "#FFFFFF",
       fontSize: 28 * u,
       lineHeight: 35 * u,
-      fontStyle: "italic",
-      fontFamily: Platform.OS === "ios" ? "Georgia" : "serif",
+      fontFamily: italic,
       transform: [{ rotate: "-4deg" }],
     },
     quoteUnderline: {
@@ -516,7 +508,7 @@ const styles = (u: number, loaded: boolean=false) => {
       fontWeight: "700",
       textAlign: "center",
     },
-    body: { color: "#48658C", fontSize: 28 * u, lineHeight: 40 * u, textAlign: "justify" },
+    body: { color: "#48658C", fontSize: 28 * u, lineHeight: 40 * u, textAlign: "left" },
     values: {
       flexDirection: "row",
       gap: 13 * u,
@@ -559,7 +551,7 @@ const styles = (u: number, loaded: boolean=false) => {
       color: "#42618C",
       fontSize: 28 * u,
       lineHeight: 40 * u,
-      textAlign: "justify",
+      textAlign: "left",
     },
     communityFrame: {
       height: 174 * u,
@@ -611,9 +603,8 @@ const styles = (u: number, loaded: boolean=false) => {
     footerQuote: {
       fontSize: 23 * u,
       lineHeight: 31 * u,
-      fontStyle: "italic",
       color: "#163970",
-      fontFamily: Platform.OS === "ios" ? "Georgia" : "serif",
+      fontFamily: italic,
     },
     footerUnderline: {
       width: 103 * u,
@@ -629,12 +620,6 @@ const styles = (u: number, loaded: boolean=false) => {
       borderLeftColor: "#8CB5EF",
       paddingLeft: 36 * u,
       width: 156 * u,
-    },
-    logo: {
-      fontSize: 31 * u,
-      lineHeight: 34 * u,
-      fontWeight: "800",
-      color: "#153A70",
     },
     tagline: { fontSize: 14 * u, lineHeight: 20 * u, color: "#33598B" },
     logoUnderline: {

@@ -1,5 +1,7 @@
+import { ShortList } from '../../components/ShortList';
 import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -7,7 +9,7 @@ import { EmptyState, ErrorState, LoadingState, QueryView } from '../../component
 import { CampaignImage } from '../../components/CampaignImage';
 import { CampaignUpdates, Gallery, Thumbnails } from '../../components/CampaignMedia';
 import { RecoveryScreen } from '../../components/RecoveryScreen';
-import { ActionBackground, Button } from '../../components/ui';
+import { ActionBackground } from '../../components/ui';
 import { ApiError } from '../../lib/api/client';
 import type { CampaignDetail, Post } from '../../lib/api/types';
 import { useRequireSignIn } from '../../lib/auth/session';
@@ -158,7 +160,7 @@ function Transparency({ campaign }: { campaign: CampaignDetail }) {
       <View style={s.fundProgressRow}><View style={s.fundProgress}><View style={[s.fundProgressFill, { width: `${share}%` }]} /></View><Text style={s.fundPercent}>{share}%</Text></View>
       <View style={s.separator} />
       <SectionTitle>Báo cáo sử dụng quỹ</SectionTitle>
-      {reports.length ? reports.map((post, index) => <FundReport key={post.id} post={post} last={index === reports.length - 1} />) : <EmptyState icon="document-text-outline" title="Chưa có báo cáo sử dụng quỹ" copy="Báo cáo chi và chứng từ sẽ được tổ chức công khai tại đây." />}
+      {reports.length ? <ShortList items={reports} initial={2}>{(post, _index, last) => <FundReport key={post.id} post={post} last={last} />}</ShortList> : <EmptyState icon="document-text-outline" title="Chưa có báo cáo sử dụng quỹ" copy="Báo cáo chi và chứng từ sẽ được tổ chức công khai tại đây." />}
     </>;
   }}</QueryView></View>;
 }
@@ -184,11 +186,10 @@ function Donors({ campaign }: { campaign: CampaignDetail }) {
   const query = useDonors(campaign.id);
   return <View style={s.tabContent}><QueryView query={query}>{({ items, total }) => <>
     <View style={s.donorHeading}><SectionTitle>Nhà hảo tâm</SectionTitle>{total > 0 && <Text style={s.donorSubtitle}>{formatNumber(total)} lượt đóng góp đã được xác nhận</Text>}</View>
-    {items.length ? items.map(item => <View key={item.id} style={s.donor}>
+    {items.length ? <ShortList items={items} initial={5} total={total} pages={query}>{item => <View key={item.id} style={s.donor}>
       <View style={s.avatar}><Ionicons name="person" size={20} color="#77829A" /></View>
       <View style={s.donorCopy}><View style={s.donorTop}><Text numberOfLines={1} style={s.donorName}>{item.name}</Text><Text style={s.donorAmount}>{formatMoney(item.amountVnd)}</Text></View><Text style={s.donorTime}>{formatDateTime(item.paidAt ?? item.createdAt)}</Text>{item.message ? <Text style={s.donorMessage}>{item.message}</Text> : null}</View>
-    </View>) : <EmptyState icon="people-outline" title="Hãy là người đóng góp đầu tiên" />}
-    {query.hasNextPage && <Button title="Xem thêm" loading={query.isFetchingNextPage} loadingTitle="Đang tải…" onPress={() => void query.fetchNextPage()} />}
+    </View>}</ShortList> : <EmptyState icon="people-outline" title="Hãy là người đóng góp đầu tiên" />}
   </>}</QueryView></View>;
 }
 
@@ -196,7 +197,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
   return <Text accessibilityRole="header" style={s.sectionTitle}>{children}</Text>;
 }
 function Stat({ icon, value, label }: { icon: IconName; value: string; label: string }) {
-  return <View style={s.stat}><Ionicons name={icon} size={19} color={NAVY} /><View style={s.statCopy}><Text numberOfLines={1} style={s.statValue}>{value}</Text><Text numberOfLines={2} style={s.statLabel}>{label}</Text></View></View>;
+  return <View style={s.stat}><Ionicons name={icon} size={17} color={NAVY} /><View style={s.statCopy}><Text numberOfLines={1} style={s.statValue}>{value}</Text><Text numberOfLines={2} style={s.statLabel}>{label}</Text></View></View>;
 }
 function InfoItem({ icon, title, value }: { icon: IconName; title: string; value: string }) {
   return <View style={s.infoItem}><Ionicons name={icon} size={19} color="#526583" /><View style={s.infoCopy}><Text style={s.infoTitle}>{title}</Text><Text style={s.infoValue}>{value}</Text></View></View>;
@@ -317,7 +318,7 @@ const s = StyleSheet.create({
   },
   organizationType: {
     marginTop: 1,
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 15,
     color: MUTED,
   },
@@ -366,7 +367,7 @@ const s = StyleSheet.create({
   stat: {
     flex: 1,
     flexDirection: "row",
-    gap: 7,
+    gap: 5,
     minWidth: 0,
   },
   statCopy: {
@@ -381,13 +382,13 @@ const s = StyleSheet.create({
   },
   statLabel: {
     marginTop: 1,
-    fontSize: 9,
+    fontSize: 11,
     lineHeight: 13,
     color: MUTED,
   },
   statDivider: {
     width: 1,
-    marginHorizontal: 8,
+    marginHorizontal: 6,
     backgroundColor: BORDER,
   },
   tabs: {
@@ -399,15 +400,14 @@ const s = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   tab: {
-    flex: 1,
-    minWidth: 0,
+    flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
-    paddingHorizontal: 2,
+    paddingHorizontal: 4,
   },
   tabText: {
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 14,
     color: "#59657B",
     textAlign: "center",
@@ -440,7 +440,7 @@ const s = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: MUTED,
-    textAlign: "justify",
+    textAlign: "left",
     justifyContent: "flex-start",
   },
   readMoreButton: {
@@ -585,7 +585,7 @@ const s = StyleSheet.create({
   },
   donorSubtitle: {
     marginTop: -3,
-    fontSize: 10,
+    fontSize: 11,
     color: MUTED,
   },
   donor: {
@@ -624,7 +624,7 @@ const s = StyleSheet.create({
   },
   donorTime: {
     marginTop: 2,
-    fontSize: 9,
+    fontSize: 11,
     color: "#9098A7",
   },
   donorMessage: {
@@ -707,7 +707,7 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
   },
   evidenceCount: {
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 14,
     color: MUTED,
   },

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Image, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { useReducedMotion } from '../../lib/useReducedMotion';
 
 export function KissThanks() {
   const reducedMotion = useReducedMotion();

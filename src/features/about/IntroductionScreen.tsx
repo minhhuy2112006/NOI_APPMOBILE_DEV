@@ -6,10 +6,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "../../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router } from "expo-router";
 import { useAssistantContext } from "../assistant/Assistant";
@@ -223,8 +223,8 @@ const styles = (u: number) =>
       borderRadius: 3 * u,
       backgroundColor: "#F7A1EB",
     },
-    body: { color: "#617A9F", fontSize: 28 * u, lineHeight: 40 * u, textAlign: "justify" },
-    beliefBody: { color: "#617A9F", fontSize: 28 * u, lineHeight: 40 * u, textAlign: "justify" },
+    body: { color: "#617A9F", fontSize: 28 * u, lineHeight: 40 * u, textAlign: "left" },
+    beliefBody: { color: "#617A9F", fontSize: 28 * u, lineHeight: 40 * u, textAlign: "left" },
     bubbles: {
       position: "absolute",
       right: 0,
@@ -277,7 +277,7 @@ const styles = (u: number) =>
     divider: { width: 2 * u, height: 65 * u, marginRight: 34 * u },
     audienceCopy: { flex: 1, gap: 4 * u },
     audienceTitle: { fontSize: 30 * u, lineHeight: 40 * u, fontWeight: "700" },
-    audienceBody: { fontSize: 28 * u, lineHeight: 38 * u, color: "#617A9F", textAlign: "justify" },
+    audienceBody: { fontSize: 28 * u, lineHeight: 38 * u, color: "#617A9F", textAlign: "left" },
     quote: {
       paddingHorizontal: 80 * u,
       paddingTop: 12 * u,

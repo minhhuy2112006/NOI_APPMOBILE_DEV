@@ -1,3 +1,4 @@
+import { ShortList } from '../../components/ShortList';
 import { Sheet, Copy, Action } from '../account/AccountScreenShared';
 import { CampaignImage } from '../../components/CampaignImage';
 import { QueryView } from '../../components/AsyncStates';
@@ -5,7 +6,6 @@ import type { PublicOrganization as Organization } from '../../lib/api/types';
 import { useCampaigns, usePublicOrganizations } from '../../lib/queries';
 import { searchOrganizations } from './content';
 import { useAboutTypography } from './aboutTypography';
-import { ActionBackground as BrandActionBackground } from '../../components/ui';
 import { theme as buttonTheme } from '../../theme/tokens';
 import { useMemo, useState } from "react";
 import {
@@ -13,10 +13,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "../../components/Text";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -174,7 +173,7 @@ function OrganizationCard({
                 opacity: 0.85,
               },
             ])(state), { overflow: 'hidden', borderColor: 'transparent' }]}
-          ><BrandActionBackground radius={0} disabled={false} />
+          >
             <LinearGradient
               colors={buttonTheme.buttons.gradient}
               start={{ x: 0, y: 0.5 }}
@@ -194,7 +193,7 @@ function OrganizationCard({
           </Pressable>
         </View>
       )}
-      <Sheet title={item.name} visible={details} close={() => setDetails(false)}>{item.description ? <Copy>{item.description}</Copy> : null}<QueryView query={related}>{({ items }) => <><Copy>{items.length ? "Chiến dịch đang diễn ra" : "Tổ chức chưa có chiến dịch đang mở."}</Copy>{items.map(c => <Action key={c.id} title={c.title} onPress={() => { setDetails(false); router.push({ pathname: '/campaigns/[id]', params: { id: c.id } }); }}/>)}</>}</QueryView></Sheet>
+      <Sheet title={item.name} visible={details} close={() => setDetails(false)}>{item.description ? <Copy>{item.description}</Copy> : null}<QueryView query={related}>{({ items }) => <><Copy>{items.length ? "Chiến dịch đang diễn ra" : "Tổ chức chưa có chiến dịch đang mở."}</Copy><ShortList items={items} initial={5}>{c => <Action key={c.id} title={c.title} onPress={() => { setDetails(false); router.push({ pathname: '/campaigns/[id]', params: { id: c.id } }); }}/>}</ShortList></>}</QueryView></Sheet>
     </Pressable>
   );
 }
@@ -205,15 +204,11 @@ function OrganizationCard({
 
 export default function OrganizationsScreen() {
   const typography = useAboutTypography();
-  const [page, setPage] = useState(0);
-  const [showAll, setShowAll] = useState(false);
-  const [search, updateSearch] = useState("");
-  const setSearch = (value: string) => { updateSearch(value); setPage(0); setShowAll(false); };
-  const [selectedCategory, updateCategory] = useState("Tất cả");
+  const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("Tất cả");
   const query = usePublicOrganizations();
   const organizations = useMemo(() => query.data ?? [], [query.data]);
   const categories = ["Tất cả", ...new Set(organizations.flatMap((item) => item.categories))];
-  const setSelectedCategory = (value: string) => { updateCategory(value); setPage(0); setShowAll(false); };
 
   /* =======================================================
      SEARCH + FILTER
@@ -223,9 +218,6 @@ export default function OrganizationsScreen() {
     () => searchOrganizations(organizations, search, selectedCategory === "Tất cả" ? "" : selectedCategory),
     [organizations, search, selectedCategory],
   );
-  const pageCount = Math.max(1, Math.ceil(filteredOrganizations.length / 3));
-  const currentPage = Math.min(page, pageCount - 1);
-  const visibleOrganizations = showAll ? filteredOrganizations : filteredOrganizations.slice(currentPage * 3, currentPage * 3 + 3);
 
 
   return (
@@ -370,7 +362,7 @@ export default function OrganizationsScreen() {
                     onPress={() =>
                       setSelectedCategory(item)
                     }
-                  ><BrandActionBackground radius={0} disabled={false} />
+                  >
                     <LinearGradient
                       colors={buttonTheme.buttons.gradient}
                       start={{ x: 0, y: 0.5 }}
@@ -458,18 +450,12 @@ export default function OrganizationsScreen() {
 
           <QueryView query={query} loading="Đang tải tổ chức…">{() => filteredOrganizations.length > 0 ? (
             <View style={styles.organizationList}>
-              {visibleOrganizations.map((item) => (
+              <ShortList items={filteredOrganizations} key={selectedCategory}>{(item) => (
                 <OrganizationCard
                   key={item.id}
                   item={item}
                 />
-              ))}
-              <View style={styles.pagination}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Trang tổ chức trước" accessibilityState={{ disabled: showAll || currentPage === 0 }} disabled={showAll || currentPage === 0} onPress={() => setPage(currentPage - 1)} style={[styles.pageArrow, (showAll || currentPage === 0) && styles.pageDisabled]}><Ionicons name="arrow-back" size={19} color="#63559D" /></Pressable>
-                <Text style={styles.pageLabel}>{showAll ? 'Tất cả' : `${currentPage + 1} / ${pageCount}`}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="Trang tổ chức tiếp theo" accessibilityState={{ disabled: showAll || currentPage >= pageCount - 1 }} disabled={showAll || currentPage >= pageCount - 1} onPress={() => setPage(currentPage + 1)} style={[styles.pageArrow, (showAll || currentPage >= pageCount - 1) && styles.pageDisabled]}><Ionicons name="arrow-forward" size={19} color="#63559D" /></Pressable>
-              </View>
-              {filteredOrganizations.length > 3 && <Pressable accessibilityRole="button" onPress={() => { setShowAll(!showAll); setPage(0); }} style={[styles.viewAll, { overflow: 'hidden', borderColor: 'transparent' }]}><BrandActionBackground radius={0} disabled={false} /><Text style={[styles.pageLabel, { color: buttonTheme.buttons.primaryText }]}>{showAll ? 'Thu gọn' : `Xem tất cả (${filteredOrganizations.length})`}</Text></Pressable>}
+              )}</ShortList>
             </View>
           ) : (
             <View style={styles.emptyState}>
@@ -495,7 +481,7 @@ export default function OrganizationsScreen() {
                   setSearch("");
                   setSelectedCategory("Tất cả");
                 }}
-              ><BrandActionBackground radius={0} disabled={false} />
+              >
                 <LinearGradient
                   colors={buttonTheme.buttons.gradient}
                   start={{ x: 0, y: 0.5 }}

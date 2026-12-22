@@ -1,3 +1,4 @@
+import { ShortList } from '../../components/ShortList';
 import { useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import { Linking } from 'react-native';
@@ -28,7 +29,7 @@ export function TasksTab({ campaign }: { campaign: ManagedCampaign }) {
     {assigning && <ImportTasks campaignId={campaign.id} refresh={key} />}
     <QueryView query={query}>{(items) => {
       const active = items.filter((item) => item.isActive);
-      return active.length ? <>{active.map((item) => <TaskCard key={item.id} task={item} campaign={campaign} path={`${base}/${item.id}`} refresh={key} editable={!closed} />)}</> : <EmptyState icon="clipboard-outline" title="Chưa có công việc" copy="Thêm công việc rồi giao cho tình nguyện viên đã xác nhận tham gia." />;
+      return active.length ? <><ShortList items={active}>{(item) => <TaskCard key={item.id} task={item} campaign={campaign} path={`${base}/${item.id}`} refresh={key} editable={!closed} />}</ShortList></> : <EmptyState icon="clipboard-outline" title="Chưa có công việc" copy="Thêm công việc rồi giao cho tình nguyện viên đã xác nhận tham gia." />;
     }}</QueryView>
   </>;
 }
@@ -125,7 +126,7 @@ function Assignments({ task, campaign }: { task: Task; campaign: ManagedCampaign
   const free = people.data?.filter((item) => item.status === 'CONFIRMED' && !taken.has(item.id) && (!task.positionId || item.positionId === task.positionId)) ?? [];
   return <>
     <Failure error={query.error ?? people.error} />
-    {query.data?.map((item) => <AssignmentCard key={item.id} item={item} base={base} refresh={key} campaignStatus={campaign.status} />)}
+    <ShortList items={query.data ?? []}>{(item) => <AssignmentCard key={item.id} item={item} base={base} refresh={key} campaignStatus={campaign.status} />}</ShortList>
     {!active ? (campaign.status === 'DRAFT' || campaign.status === 'PENDING_REVIEW') && <Copy>Bạn giao việc được sau khi chiến dịch lên NOI.</Copy> : free.length ? <Expand title="Giao cho tình nguyện viên" icon="person-add-outline">
       <Chips label="Tình nguyện viên" options={free.map((item) => [item.id, item.applicantName] as const)} value={picked} onChange={setPicked} />
       <Field label="Bắt đầu ca (không bắt buộc)" hint="31/12/2026 08:00" value={form.start} onChangeText={(value) => setForm({ ...form, start: value })} />

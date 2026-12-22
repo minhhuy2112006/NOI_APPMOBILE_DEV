@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ShortList } from '../../components/ShortList';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { router } from 'expo-router';
 import { EmptyState, QueryView } from '../../components/AsyncStates';
 import { request } from '../../lib/api';
@@ -32,7 +34,7 @@ export default function NotificationsScreen() {
   return <Layout title="Thông báo" refresh={() => query.refetch()}>
     <QueryView query={query}>{({ data, meta }) => data.length ? <>
       {meta.unread > 0 && <Action muted title={`Đánh dấu đã đọc tất cả (${meta.unread})`} icon="checkmark-done-outline" disabled={readAll.isPending} onPress={() => readAll.mutate(undefined)} />}
-      {data.map((item) => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.readAt ? '' : 'Chưa đọc. '}${item.title}`} onPress={() => { if (!item.readAt) read.mutate(item.id); openTarget(item); }} style={({ pressed }) => [s.item, !item.readAt && s.fresh, pressed && { opacity: 0.7 }]}>
+      <ShortList items={data} initial={8}>{(item) => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.readAt ? '' : 'Chưa đọc. '}${item.title}`} onPress={() => { if (!item.readAt) read.mutate(item.id); openTarget(item); }} style={({ pressed }) => [s.item, !item.readAt && s.fresh, pressed && { opacity: 0.7 }]}>
         <View style={s.icon}><Icon name={icons[item.type]} /></View>
         <View style={s.copy}>
           <Text style={[s.title, !item.readAt && { fontWeight: '700' }]}>{item.title}</Text>
@@ -40,7 +42,7 @@ export default function NotificationsScreen() {
           <Text style={s.time}>{formatDateTime(item.createdAt)}</Text>
         </View>
         {!item.readAt && <View style={s.dot} />}
-      </Pressable>)}
+      </Pressable>}</ShortList>
     </> : <EmptyState icon="notifications-outline" title="Chưa có thông báo" copy="Kết quả đăng ký, công việc và đóng góp của bạn sẽ xuất hiện ở đây." />}</QueryView>
   </Layout>;
 }

@@ -22,10 +22,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "../../components/Text";
 import {
   SafeAreaProvider,
   SafeAreaView,
@@ -484,7 +483,7 @@ const chat = StyleSheet.create({
   input: { flex: 1, minWidth: 0, minHeight: 42, maxHeight: 110, paddingHorizontal: 12, paddingVertical: 11, color: '#102050', fontSize: 15, lineHeight: 21 },
   send: { width: 42, height: 42, borderRadius: 21, overflow: 'hidden' },
   sendFill: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  disclaimer: { textAlign: 'center', color: '#8B96AF', fontSize: 10, lineHeight: 15, paddingTop: 6, paddingBottom: 8 },
+  disclaimer: { textAlign: 'center', color: '#8B96AF', fontSize: 11, lineHeight: 15, paddingTop: 6, paddingBottom: 8 },
   connection: { flexDirection: 'row', gap: 6, paddingHorizontal: 8, paddingBottom: 8, alignItems: 'center' },
   connectionText: { flex: 1, fontSize: 11, lineHeight: 16, color: '#7B88A6' },
   sectionTitle: { fontSize: 18, fontWeight: '700', color: '#102050' },

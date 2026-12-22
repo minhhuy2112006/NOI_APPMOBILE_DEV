@@ -1,7 +1,9 @@
+import { ShortList } from "../../components/ShortList";
 import { Sheet, Copy } from '../account/AccountScreenShared';
 import { useAboutTypography } from './aboutTypography';
 import { theme as buttonTheme } from '../../theme/tokens';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "../../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -145,7 +147,7 @@ export default function StoriesScreen() {
             </ScrollView>
 
             <View style={s.articleList}>
-              {filtered.map((article) => (
+              <ShortList items={filtered} key={selected}>{(article) => (
                 <Pressable
                   key={article.id}
                   accessibilityRole="button"
@@ -175,7 +177,7 @@ export default function StoriesScreen() {
 
                   <Ionicons name="chevron-forward" size={21} color="#173D7B" />
                 </Pressable>
-              ))}
+              )}</ShortList>
             </View>
           </ScrollView>
         </SafeAreaView>

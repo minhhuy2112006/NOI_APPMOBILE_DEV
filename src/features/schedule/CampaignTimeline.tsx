@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { router } from 'expo-router';
 import { StatusPill } from '../../components/ActivityPresentation';
 import { QueryView } from '../../components/AsyncStates';
 import { Button, Card, typography } from '../../components/ui';
 import { dayKey, formatDateTime, formatTime } from '../../lib/format';
 import { useMilestones, useMyAssignments } from '../../lib/queries';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { theme } from '../../theme/tokens';
 import { useAssistantContext } from '../assistant/Assistant';
 import { byDay, milestoneStatus, statusLabels } from './model';
@@ -41,7 +43,7 @@ export default function CampaignTimeline({ campaignId }: { campaignId: string })
           <View style={s.track}><View style={[s.dot, { backgroundColor: status === 'ENDED' ? '#43A578' : status === 'ONGOING' ? '#608AFF' : '#B0B8CD' }]} /><View style={s.line} /></View>
           <View style={s.card}><Card>
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setExpandedId(open ? null : item.id)} style={s.summary}>
-              <View style={{ flex: 1, gap: 6 }}><Text style={s.time}>{formatTime(item.startAt)}{item.endAt ? `–${formatTime(item.endAt)}` : ''}</Text><Text style={s.activityTitle}>{item.title}</Text></View><Text style={s.time}>{open ? '⌃' : '⌄'}</Text>
+              <View style={{ flex: 1, gap: 6 }}><Text style={s.time}>{formatTime(item.startAt)}{item.endAt ? `–${formatTime(item.endAt)}` : ''}</Text><Text style={s.activityTitle}>{item.title}</Text></View><Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={theme.colors.muted} />
             </Pressable>
             {open && <>
               <StatusPill label={statusLabels[status]} tone={status === 'ENDED' ? 'success' : 'info'} />

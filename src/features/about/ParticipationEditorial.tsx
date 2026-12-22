@@ -1,12 +1,12 @@
 import { useAboutTypography } from './aboutTypography';
 import { theme as buttonTheme } from '../../theme/tokens';
 import { useMemo } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useFonts, Lora_400Regular, Lora_400Regular_Italic } from '@expo-google-fonts/lora';
 import { ActionBackground } from '../../components/ui';
 import { useAssistantContext } from '../assistant/Assistant';
 import { showMessage } from '../../lib/confirm';
@@ -50,8 +50,7 @@ export default function ParticipationEditorial({ kind }: { kind: 'join' | 'stand
   const { width, fontScale } = useWindowDimensions();
   const u = Math.min(width, 520)/863;
   const large = fontScale > 1.15;
-  const [loaded] = useFonts({ Lora_400Regular, Lora_400Regular_Italic });
-  const s = useMemo(() => styles(u, loaded), [u, loaded]);
+  const s = useMemo(() => styles(u), [u]);
   const items = isJoin ? join : standards;
   const title = isJoin ? 'Tham gia cùng NOI' : 'Tiêu chuẩn cộng đồng';
   useAssistantContext(title, { page:title, sections:items.map(({title,text}) => ({title,text})) });
@@ -60,10 +59,10 @@ export default function ParticipationEditorial({ kind }: { kind: 'join' | 'stand
     <View style={s.header}><Pressable accessibilityRole="button" accessibilityLabel="Quay lại Về NOI" onPress={() => router.canGoBack() ? router.back() : router.replace('/about')} style={s.back}><Ionicons name="chevron-back" size={25} color="#09265F" /></Pressable><Text style={[s.headerTitle, typography.header]}>{title}</Text><View style={s.back}/></View>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
       <LinearGradient colors={isJoin ? ['#FFF8FB','#FFF9FB','#F2F8FF'] : ['#FFF8FB','#FFF8FA','#FFF8FA']}>
-        <View style={[s.hero, {height:large ? undefined : (isJoin?500:345)*u}]}>
+        <View style={[s.hero, {height:large ? undefined : (isJoin?515:380)*u}]}>
           <Image accessible={false} source={isJoin ? require('../../../assets/about/join/join-hero.webp') : require('../../../assets/about/standard/standards-hero.webp')} resizeMode="cover" style={[s.heroImage,{height:(isJoin?400:385)*u, width:(isJoin?370:290)*u,top:(isJoin?-15:-20)*u}]} />
           <Text accessibilityRole="header" style={[s.heroTitle,{fontSize:(isJoin?84:70)*u,lineHeight:(isJoin?94:82)*u},large && s.largeHero]}>{isJoin ? <>Mỗi người{'\n'}đều có thể{'\n'}<Text style={s.pink}>góp sức</Text></> : <>Cùng giữ NOI{'\n'}<Text style={s.pink}>an toàn & tích cực</Text></>}</Text>
-          <Text style={[s.intro,{width:(isJoin?600:520)*u,marginTop:(isJoin?48:28)*u},large && s.fullWidth]}>{isJoin ? 'Bạn có thể tham gia theo nhiều cách phù hợp với khả năng và thời gian của mình.' : 'Để xây dựng một cộng đồng văn minh, thân thiện và tôn trọng lẫn nhau, chúng ta cùng thống nhất những nguyên tắc chung sau đây.'}</Text>
+          <Text style={[s.intro,{width:(isJoin?600:540)*u,marginTop:(isJoin?66:28)*u},large && s.fullWidth]}>{isJoin ? 'Bạn có thể tham gia theo nhiều cách phù hợp với khả năng và thời gian của mình.' : 'Để xây dựng một cộng đồng văn minh, thân thiện và tôn trọng lẫn nhau, chúng ta cùng thống nhất những nguyên tắc chung sau đây.'}</Text>
         </View>
         {items.map((item,index) => {
           const reverse=index%2===1;
@@ -87,11 +86,11 @@ export default function ParticipationEditorial({ kind }: { kind: 'join' | 'stand
     </ScrollView>
   </SafeAreaView>;
 }
-const styles=(u:number,loaded:boolean) => StyleSheet.create({
+const styles=(u:number) => StyleSheet.create({
   screen:{flex:1,backgroundColor:'#FFF8FB'},header:{height:48,flexDirection:'row',alignItems:'center',alignSelf:'center',width:'100%',maxWidth:520},back:{width:44,height:44,alignItems:'center',justifyContent:'center'},headerTitle:{flex:1,textAlign:'center',fontSize:30*u,fontWeight:'700',color:'#09265F'},content:{width:'100%',maxWidth:520,alignSelf:'center'},
-  hero:{paddingTop:40*u,paddingLeft:48*u},heroImage:{position:'absolute',right:-12*u,top:0,borderTopLeftRadius:260*u,borderBottomLeftRadius:190*u,borderBottomRightRadius:80*u},heroTitle:{fontFamily:loaded?'Lora_400Regular':Platform.OS==='ios'?'Georgia':'serif',color:'#081D4B',letterSpacing:-2*u},pink:{color:'#EF4C99',fontFamily:loaded?'Lora_400Regular_Italic':Platform.OS==='ios'?'Georgia':'serif',fontStyle:loaded?'normal':'italic'},intro:{color:'#596F8A',fontSize:25*u,lineHeight:36*u},
-  number:{position:'absolute',top:15*u,width:76*u,height:76*u,borderRadius:38*u,backgroundColor:'#FCE2F0',alignItems:'center',justifyContent:'center'},numberText:{fontFamily:loaded?'Lora_400Regular':'Georgia',fontSize:32*u,color:'#EC3989'},photo:{position:'absolute',top:8*u,borderTopLeftRadius:110*u,borderTopRightRadius:80*u,borderBottomLeftRadius:95*u,borderBottomRightRadius:100*u},copy:{position:'absolute'},rowTitle:{fontFamily:loaded?'Lora_400Regular':'Georgia',fontSize:38*u,lineHeight:48*u,color:'#0B2056',letterSpacing:-1.1*u},pill:{alignSelf:'flex-start',backgroundColor:'#FCE4F2',borderRadius:35*u,paddingHorizontal:22*u,marginLeft:-22*u},body:{fontSize:25*u,lineHeight:34*u,color:'#5C708B',marginTop:9*u},
-  cta:{minHeight:106*u,marginHorizontal:44*u,marginTop:15*u,marginBottom:16*u,flexDirection:'row',gap:22*u,alignItems:'center',justifyContent:'center'},ctaText:{fontSize:34*u,fontWeight:'700',color:'#09265F'},footer:{height:280*u,overflow:'hidden',borderTopLeftRadius:100*u,borderBottomLeftRadius:100*u,marginTop:0,paddingTop:40*u,paddingLeft:60*u},footerText:{fontFamily:loaded?'Lora_400Regular_Italic':'Georgia',fontSize:40*u,lineHeight:48*u,color:'#09265F'},underline:{width:110*u,height:2*u,backgroundColor:'#F052A2',marginTop:16*u,transform:[{rotate:'-7deg'}]},
+  hero:{paddingTop:40*u,paddingLeft:48*u},heroImage:{position:'absolute',right:-12*u,top:0,borderTopLeftRadius:260*u,borderBottomLeftRadius:190*u,borderBottomRightRadius:80*u},heroTitle:{fontFamily:'Lora_400Regular',color:'#081D4B',letterSpacing:-2*u},pink:{color:'#EF4C99',fontFamily:'Lora_400Regular_Italic',fontStyle:'normal'},intro:{color:'#596F8A',fontSize:25*u,lineHeight:36*u},
+  number:{position:'absolute',top:15*u,width:76*u,height:76*u,borderRadius:38*u,backgroundColor:'#FCE2F0',alignItems:'center',justifyContent:'center'},numberText:{fontFamily:'Lora_400Regular',fontSize:32*u,color:'#EC3989'},photo:{position:'absolute',top:8*u,borderTopLeftRadius:110*u,borderTopRightRadius:80*u,borderBottomLeftRadius:95*u,borderBottomRightRadius:100*u},copy:{position:'absolute'},rowTitle:{fontFamily:'Lora_400Regular',fontSize:38*u,lineHeight:48*u,color:'#0B2056',letterSpacing:-1.1*u},pill:{alignSelf:'flex-start',backgroundColor:'#FCE4F2',borderRadius:35*u,paddingHorizontal:22*u,marginLeft:-22*u},body:{fontSize:25*u,lineHeight:34*u,color:'#5C708B',marginTop:9*u},
+  cta:{minHeight:106*u,marginHorizontal:44*u,marginTop:15*u,marginBottom:16*u,flexDirection:'row',gap:22*u,alignItems:'center',justifyContent:'center'},ctaText:{fontSize:34*u,fontWeight:'700',color:'#09265F'},footer:{height:280*u,overflow:'hidden',borderTopLeftRadius:100*u,borderBottomLeftRadius:100*u,marginTop:0,paddingTop:40*u,paddingLeft:60*u},footerText:{fontFamily:'Lora_400Regular_Italic',fontSize:40*u,lineHeight:48*u,color:'#09265F'},underline:{width:110*u,height:2*u,backgroundColor:'#F052A2',marginTop:16*u,transform:[{rotate:'-7deg'}]},
   largeHero:{fontSize:56*u,lineHeight:70*u,paddingRight:24*u},fullWidth:{width:'95%',paddingBottom:20*u},readingRow:{height:undefined,minHeight:230*u,padding:24*u,paddingLeft:150*u,gap:16*u},readingPhoto:{position:'relative',left:0,top:0,alignSelf:'flex-end'},readingCopy:{position:'relative',left:0,top:0,width:'100%'},
 });
 
