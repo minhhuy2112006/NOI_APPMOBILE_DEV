@@ -1,20 +1,24 @@
-import { useCallback } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useReducedMotion } from '../../lib/useReducedMotion';
 
 export function PhuocGlow() {
-  const pulse = useSharedValue(0);
+  const [pulse] = useState(() => new Animated.Value(0));
   const reducedMotion = useReducedMotion();
   useFocusEffect(useCallback(() => {
-    pulse.set(0);
-    if (!reducedMotion) pulse.set(withRepeat(withTiming(1, { duration: 1800 }), -1, true));
-    return () => cancelAnimation(pulse);
+    pulse.setValue(0);
+    if (reducedMotion) return;
+    const step = (toValue: number) => Animated.timing(pulse, { toValue, duration: 1800, easing: Easing.inOut(Easing.quad), useNativeDriver: Platform.OS !== 'web' });
+    const animation = Animated.loop(Animated.sequence([step(1), step(0)]));
+    animation.start();
+    return () => animation.stop();
   }, [pulse, reducedMotion]));
-  const halo = useAnimatedStyle(() => ({ opacity: 0.35 + pulse.value * 0.4, transform: [{ scale: 0.9 + pulse.value * 0.15 }] }));
-  const star = useAnimatedStyle(() => ({ transform: [{ translateY: -4 * pulse.value }, { rotate: `${-6 + pulse.value * 12}deg` }] }));
+  const between = (from: number, to: number) => pulse.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
+  const halo = { opacity: between(0.35, 0.75), transform: [{ scale: between(0.9, 1.05) }] };
+  const star = { transform: [{ translateY: between(0, -4) }, { rotate: pulse.interpolate({ inputRange: [0, 1], outputRange: ['-6deg', '6deg'] }) }] };
   return <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 66, height: 72, alignItems: 'center', justifyContent: 'center' }}><View style={[s.root, { transform: [{ scale: 0.67 }] }]}>
     <Animated.View style={[s.halo, halo]}><LinearGradient colors={['#FFE894', '#F8B4DA', '#D9C6FF']} style={s.disc} /></Animated.View>
     <View style={s.ring} />

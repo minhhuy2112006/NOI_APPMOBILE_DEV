@@ -1,3 +1,4 @@
+import { ShortList } from '../../components/ShortList';
 import { useState } from 'react';
 import { EmptyState, LoadingState, QueryView } from '../../components/AsyncStates';
 import { requestRaw } from '../../lib/api';
@@ -29,7 +30,7 @@ export function DonationTab({ campaign }: { campaign: ManagedCampaign }) {
           : settings.data || missing ? <SettingsForm campaign={campaign} accounts={accounts.data} current={settings.data ?? null} refresh={key} /> : <Failure error={settings.error} />}
     <Heading>Các khoản đóng góp</Heading>
     {received > 0 && <Copy>Tổng đã nhận: {formatMoney(received)}</Copy>}
-    <QueryView query={rows}>{(items) => items.length ? <>{items.map((item) => <Row key={item.donationId} title={`${item.donorName} · ${formatMoney(item.receivedAmountVnd || item.amountVnd)}`} status={statuses[item.donationStatus]} lines={[item.reference, item.message ? `“${item.message}”` : null, formatDateTime(item.paidAt ?? item.createdAt)]} />)}</> : <EmptyState icon="heart-outline" title="Chưa có khoản đóng góp" />}</QueryView>
+    <QueryView query={rows}>{(items) => items.length ? <><ShortList items={items} initial={5}>{(item) => <Row key={item.donationId} title={`${item.donorName} · ${formatMoney(item.receivedAmountVnd || item.amountVnd)}`} status={statuses[item.donationStatus]} lines={[item.reference, item.message ? `“${item.message}”` : null, formatDateTime(item.paidAt ?? item.createdAt)]} />}</ShortList></> : <EmptyState icon="heart-outline" title="Chưa có khoản đóng góp" />}</QueryView>
   </>;
 }
 

@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../Text';
 import type { PropsWithChildren } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '../../theme/tokens';

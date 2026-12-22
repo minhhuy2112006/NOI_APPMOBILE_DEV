@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import { CampaignImage } from './CampaignImage';
 import { theme } from '../theme/tokens';
 export function ActivityPhoto({ value, category, compact = false }: { value?: string | null; category?: string | null; compact?: boolean }) { return <CampaignImage value={value} category={category} style={compact ? s.thumbnail : s.photo} />; }

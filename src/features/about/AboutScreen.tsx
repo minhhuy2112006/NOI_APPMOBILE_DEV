@@ -3,15 +3,15 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "../../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
-import { BrandHeader } from "../../components/BrandHeader";
+import { PageHeader } from "../../components/PageHeader";
 import { topics } from "./content";
 import { theme } from "../../theme/tokens";
 const icons = [
@@ -27,7 +27,7 @@ const icons = [
 ] as const;
 export default function AboutScreen() {
   const { width } = useWindowDimensions();
-  const contentWidth = Math.max(0, Math.min(width, 620) - 24);
+  const contentWidth = Math.max(0, Math.min(width, 680) - 32);
   return (
     <LinearGradient colors={theme.gradients.soft} style={s.fill}>
       <SafeAreaView edges={["top", "left", "right"]} style={s.fill}>
@@ -35,10 +35,9 @@ export default function AboutScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={s.content}
         >
-          <BrandHeader
-            title="Về NOI"
+          <PageHeader
+            title="VỀ NOI"
             subtitle="Kết nối con người vì một cộng đồng tốt đẹp hơn"
-            large
           />
           <Pressable
             accessibilityRole="button"
@@ -124,18 +123,16 @@ export default function AboutScreen() {
 const s = StyleSheet.create({
   fill: { flex: 1 },
   content: {
-    paddingHorizontal: 12,
-    paddingTop: 0,
+    paddingHorizontal: 16,
     paddingBottom: 20,
     width: "100%",
-    maxWidth: 620,
+    maxWidth: 680,
     alignSelf: "center",
   },
   hero: {
     width: "100%",
     borderRadius: 18,
-    marginTop: -13,
-    marginBottom: 8,
+    marginBottom: 6,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",

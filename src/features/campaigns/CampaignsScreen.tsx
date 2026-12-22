@@ -1,3 +1,4 @@
+import { ShortList } from '../../components/ShortList';
 import { ActionBackground as BrandActionBackground , ActionBackground, Button, Chip } from '../../components/ui';
 import { theme as buttonTheme , theme } from '../../theme/tokens';
 import { PageHeader } from "../../components/PageHeader";
@@ -10,32 +11,26 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text, TextInput } from "../../components/Text";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { useReducedMotion } from "react-native-reanimated";
+import { useReducedMotion } from "../../lib/useReducedMotion";
 
 
 import { CampaignImage } from "../../components/CampaignImage";
 import { ErrorState, LoadingState } from "../../components/AsyncStates";
 import type { CampaignCard as Campaign } from "../../lib/api/types";
-import { formatTime, formatDays, percent } from "../../lib/format";
+import { formatTime, formatDays } from "../../lib/format";
 import { useCampaigns, useMyApplication, useProfile } from "../../lib/queries";
 import { useDebounced } from "../../lib/useDebounced";
 import { isActiveApplication, isFull, seatsLabel } from "./model";
 import { emptyFilters, options, toCampaignQuery, type Filters } from "./filters";
-import {
-  Lora_600SemiBold,
-  Lora_700Bold,
-} from "@expo-google-fonts/lora";
 
-import { useFonts } from "expo-font";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 const categoryStyles: Record<
@@ -53,6 +48,7 @@ const categoryStyles: Record<
     background: "#E7EDFF",
   },
   "Cộng đồng": { icon: "people", color: "#BB3595", background: "#FCE4F4" },
+  "Y tế": { icon: "medkit-outline", color: "#2F6FB5", background: "#E2F0FF" },
   "Khẩn cấp": {
     icon: "heart-outline",
     color: "#B54864",
@@ -66,14 +62,37 @@ const fields: { key: keyof typeof options; label: string; all: string }[] = [
   { key: "format", label: "Hình thức", all: "Mọi hình thức" },
   { key: "status", label: "Trạng thái", all: "Mọi trạng thái" },
 ];
-function CampaignCard({
-  item,
-  small = false,
-}: {
-  item: Campaign;
-  small?: boolean;
-}) {
-  const { fontScale } = useWindowDimensions();
+const placeOf = (item: Campaign) => [item.locationName, item.city].filter(Boolean).join(", ") || (item.format === "ONLINE" ? "Trực tuyến" : "Địa điểm sẽ cập nhật");
+const openCampaign = (item: Campaign) => router.push({ pathname: "/campaigns/[id]", params: { id: item.id } });
+
+/** Trạng thái chỉ hiện khi có điều cần nói, nên thẻ không phải chừa chỗ trống. */
+function StateTag({ joined, full }: { joined: boolean; full: boolean }) {
+  if (!joined && !full) return null;
+  return <View style={[s.stateTag, { backgroundColor: joined ? "#2F8A5B" : "#6B5C7D" }]}><Text style={s.stateText}>{joined ? "Đã đăng ký" : "Đã đủ người"}</Text></View>;
+}
+
+/** Dòng gọn cho danh sách đầy đủ: ảnh bên trái, thông tin bên phải, kín bề ngang mọi máy. */
+function CampaignRow({ item }: { item: Campaign }) {
+  const badge = categoryStyles[item.category ?? ""] ?? categoryStyles["Cộng đồng"];
+  const full = isFull(item);
+  const joined = isActiveApplication(useMyApplication(item.id)?.status);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={"Xem " + item.title + (joined ? ", đã đăng ký" : full ? ", đã đủ số lượng" : "")} onPress={() => openCampaign(item)} style={({ pressed }) => [s.row, pressed && { opacity: 0.85 }]}>
+      <View style={s.rowPhoto}><CampaignImage value={item.coverImageUrl} category={item.category} style={StyleSheet.absoluteFill} /></View>
+      <View style={s.rowBody}>
+        <Text numberOfLines={2} style={s.rowTitle}>{item.title}</Text>
+        <View style={s.metaRow}><Ionicons name="calendar-outline" size={14} color="#5C6A80" /><Text numberOfLines={1} style={s.meta}>{formatDays(item.startAt, item.endAt)}</Text></View>
+        <View style={s.metaRow}><Ionicons name="location" size={14} color="#5C6A80" /><Text numberOfLines={1} style={s.meta}>{placeOf(item)}</Text></View>
+        <View style={s.metaRow}><Ionicons name="people" size={14} color="#5C6A80" /><Text numberOfLines={1} style={s.meta}>{seatsLabel(item)} tình nguyện viên</Text></View>
+        <View style={s.rowTags}>
+          <View style={[s.categoryBadge, { backgroundColor: badge.background }]}><Ionicons name={badge.icon} size={12} color={badge.color} /><Text style={[s.categoryLabel, { color: badge.color }]}>{item.category ?? "Cộng đồng"}</Text></View>
+          <StateTag joined={joined} full={full} />
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+function CampaignCard({ item }: { item: Campaign }) {
   const badge = categoryStyles[item.category ?? ""] ?? categoryStyles["Cộng đồng"];
   const full = isFull(item);
   const joined = isActiveApplication(useMyApplication(item.id)?.status);
@@ -83,24 +102,19 @@ function CampaignCard({
       accessibilityLabel={
         "Xem " + item.title + (joined ? ", đã đăng ký" : full ? ", đã đủ số lượng" : "")
       }
-      onPress={() =>
-        router.push({ pathname: "/campaigns/[id]", params: { id: item.id } })
-      }
+      onPress={() => openCampaign(item)}
       style={({ pressed }) => [s.card, pressed && { opacity: 1 }]}
     >
 {({ pressed }) => <>
-<View style={[s.photoFrame, small && s.smallPhotoFrame]}>
+<View style={s.photoFrame}>
         <CampaignImage value={item.coverImageUrl} category={item.category} style={StyleSheet.absoluteFill} />
+        <View style={s.photoTag}><StateTag joined={joined} full={full} /></View>
       </View>
       <View style={s.cardBody}>
         {/* TÊN CHIẾN DỊCH */}
         <Text
           numberOfLines={2}
-          style={[
-            s.cardTitle,
-            small && s.smallTitle,
-            { minHeight: (small ? 16 : 18) * 2 * fontScale },
-          ]}
+          style={s.cardTitle}
         >
           {item.title}
         </Text>
@@ -115,19 +129,19 @@ function CampaignCard({
         </View>
         <Text
           numberOfLines={2}
-          style={[s.description, { minHeight: 32 * fontScale }]}
+          style={s.description}
         >
           {item.summary ?? item.description}
         </Text>
         <View style={s.metaRow}>
           <Ionicons name="calendar-outline" size={14} color="#5C6A80" />
-          <Text style={[s.meta, { minHeight: 16 * fontScale }]}>
+          <Text style={s.meta}>
             {formatDays(item.startAt, item.endAt)}
           </Text>
         </View>
         <View style={s.metaRow}>
           <Ionicons name="time-outline" size={14} color="#5C6A80" />
-          <Text style={[s.meta, { minHeight: 16 * fontScale }]}>
+          <Text style={s.meta}>
             {formatTime(item.startAt)}{item.endAt ? `–${formatTime(item.endAt)}` : ""}
           </Text>
         </View>
@@ -135,9 +149,9 @@ function CampaignCard({
           <Ionicons name="location" size={14} color="#5C6A80" />
           <Text
             numberOfLines={2}
-            style={[s.meta, { minHeight: 30 * fontScale }]}
+            style={s.meta}
           >
-            {[item.locationName, item.city].filter(Boolean).join(", ") || (item.format === "ONLINE" ? "Trực tuyến" : "Địa điểm sẽ cập nhật")}
+            {placeOf(item)}
           </Text>
         </View>
         <View style={s.metaRow}>
@@ -147,42 +161,17 @@ function CampaignCard({
             <Text style={s.meta}>{" tình nguyện viên"}</Text>
           </Text>
         </View>
-        {small ? (
-          <View style={s.progress}>
-            <LinearGradient
-              colors={["#BF2D96", "#E66FB5"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={{
-                height: "100%",
-                borderRadius: 5,
-                width: `${percent(item.registeredCount, item.capacity)}%`,
-              }}
-            />
-          </View>
-        ) : (
           <View style={s.detailButton}>
             <ActionBackground pressed={pressed} radius={18} /><Text style={s.detailText}>Xem chi tiết</Text>
             <Ionicons name="arrow-forward" size={14} color={theme.buttons.primaryText} />
           </View>
-        )}
-        <Text
-          accessibilityElementsHidden={!full && !joined}
-          importantForAccessibility={full || joined ? "auto" : "no-hide-descendants"}
-          style={[s.fullLabel, { minHeight: 14 * fontScale }]}
-        >
-          {joined ? "Đã đăng ký" : full ? "Đã đủ số lượng" : " "}
-        </Text>
       </View>
 </>}
 </Pressable>
   );
 }
+const CAROUSEL_LIMIT = 6;
 export default function CampaignsScreen() {
-  useFonts({
-    Lora_600SemiBold,
-    Lora_700Bold,
-  });
   const [filters, setFilters] = useState<Filters>({ ...emptyFilters });
   const [draft, setDraft] = useState<Filters>({ ...emptyFilters });
   const [open, setOpen] = useState(false);
@@ -206,7 +195,7 @@ export default function CampaignsScreen() {
   const search = useCampaigns(toCampaignQuery({ ...filters, query }));
   const around = useCampaigns(toCampaignQuery({ ...filters, query, city: filters.city || localCity }));
   const results = search.data?.items ?? [];
-  const nearby = around.data?.items ?? [];
+  const nearby = (around.data?.items ?? []).slice(0, CAROUSEL_LIMIT);
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
@@ -216,7 +205,7 @@ export default function CampaignsScreen() {
   // Keep featured records first, then show other discovery cards as in the reference.
   const highlights = [...results].sort(
     (a, b) => Number(b.featured) - Number(a.featured),
-  );
+  ).slice(0, CAROUSEL_LIMIT);
   const activeCount = Object.values(filters).filter(Boolean).length;
   const currentSlide = Math.min(slide, Math.max(0, highlights.length - 1));
   const carouselKey = JSON.stringify(filters) + ":" + cardWidth;
@@ -234,20 +223,6 @@ export default function CampaignsScreen() {
     setFilters({ ...emptyFilters });
     setSlide(0);
   };
-  const grid = (items: Campaign[]) => (
-    <View style={s.grid}>
-      {items.map((item) => (
-        <View
-          key={item.id}
-          style={{
-            width: cardWidth,
-          }}
-        >
-          <CampaignCard item={item} />
-        </View>
-      ))}
-    </View>
-  );
   return (
     <LinearGradient colors={theme.gradients.page} style={s.fill}>
       <SafeAreaView edges={["top", "left", "right"]} style={s.fill}>
@@ -260,16 +235,6 @@ export default function CampaignsScreen() {
           <PageHeader
             title="CHIẾN DỊCH NOI"
             subtitle="Góp một chút sức, lan tỏa yêu thương"
-            brand={
-              <View style={s.brand}>
-                <Text style={s.logo}>
-                  <Text style={{ color: "#BC3F9D" }}>N</Text>
-                  <Text style={{ color: "#8A5BD0" }}>O</Text>
-                  <Text style={{ color: "#4875DA" }}>I</Text>
-                </Text>
-                <Text style={s.brandCaption}>Cùng nhau lan tỏa</Text>
-              </View>
-            }
           />
           <View style={s.searchRow}>
             <View style={s.search}>
@@ -312,6 +277,7 @@ export default function CampaignsScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={s.bleed}
             contentContainerStyle={s.chips}
           >
             {["", ...options.category].map((category) => {
@@ -360,7 +326,7 @@ export default function CampaignsScreen() {
               <Text style={s.moreText}>
                 {showAll ? "Thu gọn" : "Xem tất cả"}
               </Text>
-              <Ionicons name="chevron-forward" size={16} color="#BB3195" />
+              <Ionicons name={showAll ? "chevron-up" : "chevron-forward"} size={16} color="#BB3195" />
             </Pressable>
           </View>
           {activeCount > 0 && (
@@ -388,10 +354,7 @@ export default function CampaignsScreen() {
             </View>
           ) : showAll ? (
             <>
-              {grid(results)}
-              {search.hasNextPage && (
-                <Button title="Xem thêm chiến dịch" loading={search.isFetchingNextPage} loadingTitle="Đang tải…" onPress={() => void search.fetchNextPage()} />
-              )}
+              <ShortList key={carouselKey} items={results} initial={6} total={search.data?.total} pages={search} style={s.list}>{(item) => <CampaignRow key={item.id} item={item} />}</ShortList>
             </>
           ) : (
             <>
@@ -404,7 +367,7 @@ export default function CampaignsScreen() {
                 ref={carouselRef}
                 horizontal
                 snapToInterval={cardWidth + 10}
-                style={s.carouselViewport}
+                style={[s.carouselViewport, s.bleed]}
                 decelerationRate="fast"
                 showsHorizontalScrollIndicator={false}
                 onScroll={(event) => {
@@ -474,10 +437,8 @@ export default function CampaignsScreen() {
               showsHorizontalScrollIndicator={false}
               snapToInterval={cardWidth + 10}
               decelerationRate="fast"
-              contentContainerStyle={{
-                gap: 10,
-                paddingRight: 0,
-              }}
+              style={s.bleed}
+              contentContainerStyle={s.carousel}
             >
               {nearby.map((item) => (
                 <View key={item.id} style={{ width: cardWidth }}>
@@ -610,7 +571,7 @@ export default function CampaignsScreen() {
                   }}
                   style={s.more}
                 >
-                  <Text style={s.moreText}>↻ Đặt lại</Text>
+                  <Text style={s.moreText}>Đặt lại</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -700,34 +661,10 @@ const s = StyleSheet.create({
     maxWidth: 680,
     alignSelf: "center",
   },
-  header: {
-    paddingTop: 14,
-    paddingBottom: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  brand: { width: 62, transform: [{ rotate: "-6deg" }] },
-  logo: { fontSize: 32, fontWeight: "900", letterSpacing: -2 },
-  brandCaption: {
-    fontSize: 8,
-    lineHeight: 11,
-    color: "#5C6A80",
-    fontStyle: "italic",
-  },
-  headerCopy: { flex: 1 },
-  title: { fontSize: 23, lineHeight: 30, fontWeight: "900", color: "#8F2F78" },
-  subtitle: { fontSize: 11, lineHeight: 17, color: "#5C6A80", marginTop: 3 },
-  headerHeart: {
-    position: "absolute",
-    right: 0,
-    top: 3,
-    opacity: 0.4,
-    transform: [{ rotate: "18deg" }],
-  },
   searchRow: { flexDirection: "row", gap: 8 },
   search: {
     flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -756,11 +693,12 @@ const s = StyleSheet.create({
     right: 0,
     backgroundColor: "#BB3195",
     color: "white",
-    fontSize: 10,
+    fontSize: 11,
     paddingHorizontal: 4,
     borderRadius: 8,
   },
-  chips: { gap: 7, paddingVertical: 12 },
+  bleed: { marginHorizontal: -16, flexGrow: 0 },
+  chips: { gap: 7, paddingVertical: 12, paddingHorizontal: 16 },
   categoryChip: {
     minHeight: 44,
     paddingHorizontal: 14,
@@ -796,9 +734,9 @@ const s = StyleSheet.create({
     gap: 3,
   },
   moreText: { fontSize: 12, fontWeight: "600", color: theme.buttons.text },
-  reset: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
+  reset: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: 14, borderRadius: 20, marginBottom: 10 },
   carouselViewport: { flexGrow: 0, flexShrink: 0 },
-  carousel: { gap: 10, alignItems: "stretch" },
+  carousel: { gap: 10, alignItems: "stretch", paddingHorizontal: 16 },
   card: {
     flexGrow: 1,
     backgroundColor: "#FFFFFFE8",
@@ -814,10 +752,19 @@ const s = StyleSheet.create({
     overflow: "hidden",
     flexShrink: 0,
   },
-  smallPhotoFrame: { aspectRatio: 1.6 },
+  photoTag: { position: "absolute", top: 8, left: 8 },
+  stateTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 },
+  stateText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: "#FFFFFF" },
+  list: { gap: 10 },
+  row: { flexDirection: "row", gap: 12, padding: 10, backgroundColor: "#FFFFFFE8", borderRadius: 16 },
+  rowPhoto: { width: 104, minHeight: 116, borderRadius: 12, overflow: "hidden", backgroundColor: "#F0EAF6" },
+  rowBody: { flex: 1, gap: 4 },
+  rowTitle: { fontFamily: "Lora_700Bold", fontSize: 15, lineHeight: 20, color: "#22304A" },
+  rowTags: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 2 },
   cardBody: {
-    padding: 8,
-    gap: 4,
+    flexGrow: 1,
+    padding: 10,
+    gap: 5,
   },
   categoryBadge: {
     alignSelf: "flex-start",
@@ -835,7 +782,7 @@ const s = StyleSheet.create({
   },
 
   categoryLabel: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: "700",
     flexShrink: 1,
   },
@@ -843,15 +790,10 @@ const s = StyleSheet.create({
   cardTitle: {
     fontFamily: "Lora_700Bold",
     fontSize: 16,
-    lineHeight: 18,
+    lineHeight: 21,
     color: "#22304A",
 
     width: "100%",
-  },
-  smallTitle: {
-    fontFamily: "Lora_700Bold",
-    fontSize: 12,
-    lineHeight: 17,
   },
 
   description: {
@@ -863,7 +805,7 @@ const s = StyleSheet.create({
   metaRow: { flexDirection: "row", alignItems: "flex-start", gap: 5 },
 
   meta: {
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 15,
     color: "#5C6A80",
     flexShrink: 1,
@@ -876,14 +818,9 @@ const s = StyleSheet.create({
     color: "#22304A",
     flexShrink: 1,
   },
-  progress: {
-    height: 6,
-    borderRadius: 5,
-    backgroundColor: "#ECEAF8",
-    marginTop: 2,
-  },
   detailButton: {
-    marginTop: 3,
+    marginTop: "auto",
+    overflow: "hidden",
     backgroundColor: theme.buttons.secondaryBackground,
     borderRadius: 18,
 
@@ -902,15 +839,6 @@ const s = StyleSheet.create({
     fontWeight: "700",
     color: theme.buttons.primaryText,
   },
-  fullLabel: {
-    fontSize: 10,
-    lineHeight: 14,
-    color: "#93718A",
-    textAlign: "center",
-    width: "100%",
-    fontWeight: "600",
-  },
-  grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -5 },
   dots: {
     flexDirection: "row",
     justifyContent: "center",
@@ -961,13 +889,6 @@ const s = StyleSheet.create({
     fontWeight: "600",
     color: "#8F2F78",
     textAlign: "center",
-  },
-  disclaimer: {
-    fontSize: 9,
-    lineHeight: 14,
-    color: "#817597",
-    textAlign: "center",
-    paddingTop: 8,
   },
   note: { fontSize: 12, lineHeight: 18, color: "#6F6C87" },
   empty: {

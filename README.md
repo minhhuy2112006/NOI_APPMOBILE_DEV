@@ -27,6 +27,10 @@ npm ci
 npx expo start                # nhấn "w" để mở web, hoặc quét mã bằng bản development build
 ```
 
+Chỉ xem thử hoặc trình diễn, không sửa mã: dùng `npm run start:fast`. App chạy mượt gần như bản phát hành, đổi lại không tự cập nhật khi sửa mã.
+
+Lần đóng gói đầu tiên lâu nhất, các lần sau dùng lại bộ nhớ đệm. Chỉ thêm `--clear` khi app báo lỗi lạ, vì nó xóa bộ nhớ đệm đó.
+
 Bản web chỉ để xem thử khi phát triển (phiên đăng nhập lưu trong trình duyệt), không phải bản phát hành.
 
 App tự gọi cổng 3000 của máy đang chạy Expo. Muốn dùng máy chủ khác, tạo `.env.local` từ `.env.example`.

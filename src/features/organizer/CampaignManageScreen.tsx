@@ -1,3 +1,4 @@
+import { ShortList } from '../../components/ShortList';
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { EmptyState, QueryView, SignedIn } from '../../components/AsyncStates';
@@ -72,7 +73,7 @@ function Positions({ campaign }: { campaign: ManagedCampaign }) {
     <Heading>Vị trí tình nguyện</Heading>
     {query.data && !items.length && <Copy>Thêm ít nhất một vị trí trước khi gửi duyệt.</Copy>}
     <Failure error={query.error} />
-    {items.map((item) => <PositionRow key={item.id} item={item} path={`${base}/${item.id}`} refresh={refresh} editable={editable} />)}
+    <ShortList items={items}>{(item) => <PositionRow key={item.id} item={item} path={`${base}/${item.id}`} refresh={refresh} editable={editable} />}</ShortList>
     {editable && <Expand title="Thêm vị trí"><PositionForm path={base} refresh={refresh} /></Expand>}
   </>;
 }
@@ -115,7 +116,7 @@ function People({ campaign }: { campaign: ManagedCampaign }) {
     const shown = items.filter((item) => (groups[group] as readonly string[]).includes(item.status));
     return <>
       <Tabs options={[['waiting', `Cần xử lý (${count('waiting')})`], ['joined', `Tham gia (${count('joined')})`], ['queue', `Danh sách chờ (${count('queue')})`], ['closed', `Đã đóng (${count('closed')})`]] as const} value={group} onChange={setGroup} />
-      {shown.length ? shown.map((item) => <Person key={item.id} item={item} campaign={campaign} />) : <EmptyState icon="people-outline" title="Chưa có ai trong nhóm này" />}
+      {shown.length ? <ShortList items={shown} key={group}>{(item) => <Person key={item.id} item={item} campaign={campaign} />}</ShortList> : <EmptyState icon="people-outline" title="Chưa có ai trong nhóm này" />}
     </>;
   }}</QueryView>;
 }

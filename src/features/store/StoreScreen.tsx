@@ -1,3 +1,4 @@
+import { ShortList } from '../../components/ShortList';
 import { router } from 'expo-router';
 import { ActionBackground as BrandActionBackground , Button, Chip } from '../../components/ui';
 import { theme as buttonTheme , theme } from '../../theme/tokens';
@@ -9,7 +10,7 @@ import { mediaUrl } from '../../lib/images';
 import { useGifts, usePointHistory, usePoints, useRedemptions } from '../../lib/queries';
 import { openAccount } from '../account/navigation';
 import { PageHeader } from '../../components/PageHeader';
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   Image,
   Modal,
@@ -17,10 +18,10 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "../../components/Text";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -36,10 +37,6 @@ export function ProductImage({ gift }: { gift: Pick<Gift, "imageKey" | "imageUrl
   return <View style={s.photo}><Image accessible={false} source={source} onError={() => setFailed(true)} resizeMode="cover" style={{ width: "100%", height: "100%" }} /></View>;
 }
 export default function StoreScreen() {
-  const scroll = useRef<import('react').ComponentRef<typeof ScrollView>>(null);
-  const [catalogY, setCatalogY] = useState(0);
-  const [page, setPage] = useState(0);
-  const pageSize = 4;
   const { signedIn } = useSession();
   const requireSignIn = useRequireSignIn();
   const query = useGifts();
@@ -58,18 +55,12 @@ export default function StoreScreen() {
   const progress = level?.next ? percent(earned, level.next.minPoints) : level ? 100 : 0;
   const [category, setCategory] = useState("Tất cả");
   const gifts = (query.data ?? []).filter((gift) => category === "Tất cả" || gift.isPartner === (category === "Quà đối tác"));
-  const pageCount = Math.max(1, Math.ceil(gifts.length / pageSize));
-  const visibleGifts = gifts.slice(page * pageSize, (page + 1) * pageSize);
-  const goToPage = (next: number) => {
-    setPage(next);
-    scroll.current?.scrollTo({ y: catalogY, animated: true });
-  };
   const [panel, setPanel] = useState<"badges" | "history" | "gift" | null>(
     null,
   );
   const [selected, setSelected] = useState<Gift | null>(null);
-  const { width, fontScale } = useWindowDimensions();
-  const compact = width < 350 || fontScale > 1.3;
+  const { width } = useWindowDimensions();
+  const compact = width < 300;
   const close = () => {
     setPanel(null);
     setSelected(null);
@@ -79,12 +70,11 @@ export default function StoreScreen() {
     <LinearGradient colors={["#FCE6F5", "#E5E8FC", "#FFF0F8"]} style={s.fill}>
       <SafeAreaView edges={["top", "left", "right"]} style={s.fill}>
         <ScrollView
-          ref={scroll}
           contentContainerStyle={s.content}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={theme.colors.primary} />}
           showsVerticalScrollIndicator={false}
         >
-          <PageHeader title="CỬA HÀNG NOI" subtitle="Việc tốt mỗi ngày, niềm vui trao tay ✨" />
+          <PageHeader title="CỬA HÀNG NOI" subtitle="Việc tốt mỗi ngày, niềm vui trao tay" />
           <LinearGradient
             colors={["#DED5FF", "#FAD6ED", "#F8E9FF"]}
             start={{ x: 0, y: 0 }}
@@ -130,7 +120,7 @@ export default function StoreScreen() {
               </View>
               <View style={s.levelTop}>
                 <Text style={s.levelNumbers}>{format(earned)}{level?.next ? ` / ${format(level.next.minPoints)}` : ""} Phước</Text>
-                <Text style={s.levelNumbers}>{level?.next ? `Còn ${format(level.next.minPoints - earned)} là lên hạng 🌷` : level ? "Hạng cao nhất 🌷" : ""}</Text>
+                <Text style={s.levelNumbers}>{level?.next ? `Còn ${format(level.next.minPoints - earned)} là lên hạng` : level ? "Hạng cao nhất" : ""}</Text>
               </View>
             </View>
             <View style={s.links}>
@@ -154,13 +144,13 @@ export default function StoreScreen() {
               </Pressable>
             </View>
             <Text style={s.caption}>
-              ⓘ Điểm Phước không có giá trị tiền tệ.
+              Điểm Phước không có giá trị tiền tệ.
             </Text>
           </LinearGradient>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={s.filters}
+            style={s.bleed} contentContainerStyle={s.filters}
           >
             {["Tất cả", "Quà NOI", "Quà đối tác"].map((label) => (
               <Chip
@@ -169,17 +159,14 @@ export default function StoreScreen() {
                 selected={category === label}
                 onPress={() => {
                   setCategory(label);
-                  setPage(0);
                 }}
               />
             ))}
           </ScrollView>
-          <View onLayout={(event) => setCatalogY(event.nativeEvent.layout.y)} />
           <QueryView query={query} loading="Đang tải quà…">{() => gifts.length === 0 ? (
             <EmptyState icon="gift-outline" title={category === "Quà đối tác" ? "Quà đối tác đang được chuẩn bị" : "Chưa có quà nào"} copy="Bạn vẫn có thể tích điểm và quay lại sau." />
           ) : (
-            <View style={s.grid}>
-              {visibleGifts.map((gift) => {
+            <ShortList items={gifts} key={category} initial={6} style={s.grid}>{(gift) => {
                 const unavailable = giftBlock(gift, balance);
                 return (
                   <View
@@ -231,26 +218,8 @@ export default function StoreScreen() {
                     </View>
                   </View>
                 );
-              })}
-            </View>
+              }}</ShortList>
           )}</QueryView>
-          {pageCount > 1 && (
-            <View style={s.pagination}>
-              <Button
-                title="‹ Trước"
-                disabled={page === 0}
-                onPress={() => goToPage(page - 1)}
-              />
-              <Text accessibilityLiveRegion="polite" style={s.caption}>
-                Trang {page + 1}/{pageCount}
-              </Text>
-              <Button
-                title="Tiếp ›"
-                disabled={page + 1 === pageCount}
-                onPress={() => goToPage(page + 1)}
-              />
-            </View>
-          )}
         </ScrollView>
         <Modal
           visible={panel !== null}
@@ -305,17 +274,17 @@ export default function StoreScreen() {
                 )}
                 {panel === "history" && (
                   <>
-                    {redemptions.data?.map((item) => (
+                    <ShortList items={redemptions.data ?? []} initial={3}>{(item) => (
                         <View key={item.id} style={s.historyRow}>
                           <View style={{ flex: 1 }}><Text style={s.productTitle}>{item.giftTitle}</Text><Text style={s.caption}>{item.code} · {redemptionLabels[item.status]} · {formatDate(item.createdAt)}</Text></View>
                         </View>
-                      ))}
-                      <QueryView query={history}>{(entries) => entries.length ? entries.slice(0, 20).map((item) => (
+                      )}</ShortList>
+                      <QueryView query={history}>{(entries) => entries.length ? <ShortList items={entries} initial={5}>{(item) => (
                         <View key={item.id} style={s.historyRow}>
                           <Text style={[s.caption, { flex: 1 }]}>{item.description}</Text>
                           <Text style={s.price}>{item.delta > 0 ? "+" : "−"}{format(Math.abs(item.delta))}</Text>
                         </View>
-                      )) : <Text style={s.caption}>Bạn chưa có điểm nào. Tham gia chiến dịch để bắt đầu tích điểm.</Text>}</QueryView>
+                      )}</ShortList> : <Text style={s.caption}>Bạn chưa có điểm nào. Tham gia chiến dịch để bắt đầu tích điểm.</Text>}</QueryView>
                       <Button title="Xem đầy đủ lịch sử điểm" onPress={() => { close(); openAccount("points"); }} />
                   </>
                 )}
@@ -514,7 +483,8 @@ const s = StyleSheet.create({
     flexGrow: 1,
   },
   linkText: { color: "#514378", fontSize: 13, fontWeight: "500" },
-  filters: { gap: 6, paddingVertical: 6 },
+  bleed: { marginHorizontal: -16, flexGrow: 0 },
+  filters: { gap: 6, paddingVertical: 6, paddingHorizontal: 16 },
   heading: {
     fontSize: 18,
     lineHeight: 24,
@@ -526,7 +496,6 @@ const s = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     marginHorizontal: -5,
-    marginTop: 10,
   },
   product: {
     backgroundColor: "#FFFFFFED",
@@ -558,7 +527,7 @@ const s = StyleSheet.create({
   },
   redeemText: { fontSize: 14, fontWeight: "600", color: theme.buttons.primaryText },
   demo: {
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 16,
     textAlign: "center",
     color: theme.colors.muted,

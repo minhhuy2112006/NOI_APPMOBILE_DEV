@@ -1,4 +1,5 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import { useQuery } from '@tanstack/react-query';
 import { client } from '../lib/api';
 import { errorMessage } from '../lib/api/client';

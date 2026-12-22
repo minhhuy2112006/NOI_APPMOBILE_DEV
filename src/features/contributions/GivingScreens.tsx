@@ -1,17 +1,18 @@
-import { useFonts, Lora_400Regular, Lora_400Regular_Italic } from '@expo-google-fonts/lora';
+import { ShortList } from '../../components/ShortList';
 import { useEffect, useState, type PropsWithChildren } from 'react';
-import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useReducedMotion } from 'react-native-reanimated';
+import { useReducedMotion } from '../../lib/useReducedMotion';
 import { ActionBackground } from '../../components/ui';
 import { CampaignImage } from '../../components/CampaignImage';
 import { QueryView, SignedIn } from '../../components/AsyncStates';
 import { request } from '../../lib/api';
 import { errorMessage } from '../../lib/api/client';
-import { formatMoney as money } from '../../lib/format';
+import { formatMoney as money, formatNumber } from '../../lib/format';
 import { keys, useAction, useCampaigns } from '../../lib/queries';
 import { useDebounced } from '../../lib/useDebounced';
 import { openAccount } from '../account/navigation';
@@ -20,33 +21,10 @@ import { medicalFilters, medicalFormValid, medicalState, medicalTicket, type Med
 
 const pink = '#DF438D';
 const navy = '#142955';
-
-function useGivingStyles() {
-  const [loaded] = useFonts({ Lora_400Regular, Lora_400Regular_Italic });
-  const family = loaded ? 'Lora_400Regular' : Platform.OS === 'ios' ? 'Georgia' : 'serif';
-  const regular = { fontFamily: family, fontWeight: '400' as const };
-  return {
-    ...s,
-    title: { ...s.title, ...regular },
-    heading: { ...s.heading, ...regular },
-    headerText: { ...s.headerText, ...regular },
-    entryTitle: { ...s.entryTitle, ...regular },
-    body: { ...s.body, ...regular },
-    centerBody: { ...s.centerBody, ...regular },
-    small: { ...s.small, ...regular },
-    label: { ...s.label, ...regular },
-    input: { ...s.input, ...regular },
-    searchInput: { ...s.searchInput, ...regular },
-    amountText: { ...s.amountText, ...regular },
-    compactButtonText: { ...s.compactButtonText, ...regular },
-    purposeTitle: { ...s.purposeTitle, ...regular },
-    purposeCopy: { ...s.purposeCopy, ...regular },
-    accent: { color: pink, fontFamily: loaded ? 'Lora_400Regular_Italic' : family, fontWeight: '400' as const },
-  };
-}
+const digits = (text: string) => text.replace(/\D/g, '').replace(/^0+/, '');
+const grouped = (text: string) => text ? formatNumber(Number(text)) : '';
 
 function Frame({ title, children, onBack }: PropsWithChildren<{ title: string; onBack?: () => void }>) {
-  const s = useGivingStyles();
   return <LinearGradient colors={['#FFF3F9', '#F6F4FF', '#EAF5FF']} style={s.fill}>
     <Stack.Screen options={{ headerShown: false }} />
     <SafeAreaView style={s.fill}>
@@ -63,7 +41,6 @@ function Frame({ title, children, onBack }: PropsWithChildren<{ title: string; o
 }
 
 function Button({ title, onPress, disabled = false }: { title: string; onPress: () => void; disabled?: boolean }) {
-  const s = useGivingStyles();
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={s.compactButton}>
     {({ pressed }) => <><ActionBackground radius={14} pressed={pressed} disabled={disabled} /><Text style={s.compactButtonText}>{title}</Text></>}
   </Pressable>;
@@ -99,12 +76,11 @@ function PiggyBank({ animate = false }: { animate?: boolean }) {
     <Animated.View style={[s.coin, { opacity: progress.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1, 0] }), transform: [
       { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 75] }) },
       { rotateY: progress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) },
-    ] }]}><Text style={{ color: '#AE7415', fontSize: 19, fontWeight: '800' }}>N</Text></Animated.View>
+    ] }]}><Ionicons name="heart" size={20} color="#AE7415" /></Animated.View>
   </View>;
 }
 
 export function CompanionScreen() {
-  const s = useGivingStyles();
   const [amount, setAmount] = useState('50000');
   // Quỹ vận hành là một chiến dịch riêng do NOI mở, nên tiền không lẫn với quyên góp cho hoàn cảnh.
   const query = useCampaigns({ donation: 'true', category: 'Vận hành NOI' });
@@ -121,8 +97,8 @@ export function CompanionScreen() {
     </LinearGradient>
     <View style={s.fundPanel}>
       <View style={s.row}><Text style={[s.heading, s.flex]}>Bạn muốn góp bao nhiêu?</Text><Ionicons name="heart-outline" size={23} color={pink} /></View>
-      <View style={s.amounts}>{[20000, 50000, 100000, 200000].map(n => <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: value === n }} onPress={() => setAmount(String(n))} style={[s.amount, value === n && s.selected]}><Text style={[s.amountText, value === n && { color: pink }]}>{money(n)}</Text></Pressable>)}</View>
-      <View style={s.search}><TextInput accessibilityLabel="Số tiền ủng hộ" keyboardType="number-pad" value={amount} onChangeText={setAmount} maxLength={10} style={s.searchInput} placeholder="Số tiền khác" /><Text style={s.small}>VNĐ</Text></View>
+      <View style={s.amounts}>{[20000, 50000, 100000, 200000].map(n => <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: value === n }} onPress={() => setAmount(String(n))} style={[s.amount, s.amountChoice, value === n && s.selected]}><Text style={[s.amountText, value === n && { color: pink }]}>{money(n)}</Text></Pressable>)}</View>
+      <View style={[s.search, s.amountField]}><TextInput accessibilityLabel="Số tiền ủng hộ" keyboardType="number-pad" value={grouped(amount)} onChangeText={text => setAmount(digits(text))} maxLength={13} style={s.searchInput} placeholder="Số tiền khác" /><Text style={s.small}>VNĐ</Text></View>
       {!valid && <Text accessibilityRole="alert" style={s.error}>Nhập từ 10.000đ đến 100.000.000đ.</Text>}
       {fund ? <Button title="Tiếp tục ủng hộ" disabled={!valid} onPress={() => router.push({ pathname: '/contributions/donate/[id]', params: { id: fund.id, amount } })} /> : <Text style={s.centerBody}>{query.isPending ? 'Đang kiểm tra quỹ vận hành…' : query.error ? errorMessage(query.error) : 'NOI chưa mở nhận ủng hộ vận hành. Bạn có thể đóng góp cho các chiến dịch đang gây quỹ.'}</Text>}
       {!fund && !query.isPending && <Button title="Xem chiến dịch đang gây quỹ" onPress={() => router.replace('/contributions')} />}
@@ -142,7 +118,6 @@ export function CompanionScreen() {
 
 
 export function EmergencyMedicalScreen() {
-  const s = useGivingStyles();
   const [filter, setFilter] = useState<MedicalFilter>('Cần hỗ trợ');
   const [search, setSearch] = useState('');
   const [showProcess, setShowProcess] = useState(false);
@@ -157,12 +132,12 @@ export function EmergencyMedicalScreen() {
     <View style={s.search}><Ionicons name="search-outline" size={20} color="#7185A3" /><TextInput accessibilityLabel="Tìm hồ sơ y tế" value={search} onChangeText={setSearch} placeholder="Tên hồ sơ hoặc bệnh viện…" style={s.searchInput} /></View>
     <ScrollView horizontal style={{ flexGrow: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>{medicalFilters.map(label => <Pressable accessibilityRole="button" accessibilityState={{ selected: filter === label }} key={label} onPress={() => setFilter(label)} style={[s.amount, filter === label && s.selected]}><Text style={s.amountText}>{label}</Text></Pressable>)}</ScrollView>
     <View style={s.row}><Text style={[s.heading, s.flex]}>Hồ sơ hỗ trợ</Text><Text style={s.small}>{cases.length} hồ sơ</Text></View>
-    <QueryView query={query}>{() => cases.length ? cases.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Xem hồ sơ ${item.title}`} onPress={() => router.push({ pathname: '/contributions/[id]', params: { id: item.id } })}><Card>
+    <QueryView query={query}>{() => cases.length ? <ShortList items={cases} key={filter} pages={query}>{item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Xem hồ sơ ${item.title}`} onPress={() => router.push({ pathname: '/contributions/[id]', params: { id: item.id } })}><Card>
       <CampaignImage value={item.coverImageUrl} category={item.category} style={{ width: '100%', aspectRatio: 2.2, borderRadius: 12 }} />
       <Text style={s.entryTitle}>{item.title}</Text>
       <Text numberOfLines={3} style={s.body}>{item.summary}</Text>
       <Text style={[s.entryTitle, { color: pink }]}>{money(item.donation.raisedAmountVnd)}{item.donation.goalAmountVnd ? ` / ${money(item.donation.goalAmountVnd)}` : ''}</Text>
-    </Card></Pressable>) : <Card>
+    </Card></Pressable>}</ShortList> : <Card>
       <View style={s.emptyArt}><Ionicons name="folder-open-outline" size={32} color="#839BC0" /></View>
       <Text style={[s.entryTitle, { textAlign: 'center' }]}>{search.trim() ? 'Chưa tìm thấy hồ sơ phù hợp' : filter === 'Cần hỗ trợ' ? 'Chưa có hồ sơ được xác minh' : filter === 'Đủ kinh phí' ? 'Chưa có hồ sơ đủ kinh phí' : 'Chưa có hồ sơ đã giải ngân'}</Text>
       <Text style={s.centerBody}>Hồ sơ sẽ hiển thị sau khi minh chứng và xác nhận bệnh viện được kiểm tra.</Text>
@@ -184,7 +159,6 @@ export function MedicalRequestScreen() {
   return <Frame title="Gửi hồ sơ"><SignedIn copy="Đăng nhập để gửi hồ sơ và theo dõi phản hồi của NOI."><MedicalForm /></SignedIn></Frame>;
 }
 function MedicalForm() {
-  const s = useGivingStyles();
   const [form, setForm] = useState({ contact: '', phone: '', relationship: '', hospital: '', cost: '', summary: '' });
   const [checked, setChecked] = useState<string[]>([]);
   const [review, setReview] = useState(false);
@@ -205,7 +179,7 @@ function MedicalForm() {
     <Card>
       {fields.map(([key, label, placeholder]) => <View key={key} style={{ gap: 7 }}>
         <Text style={s.label}>{label}</Text>
-        <TextInput accessibilityLabel={label} placeholder={placeholder} placeholderTextColor="#8A97AA" value={form[key]} onChangeText={text => { setReview(false); setForm(previous => ({ ...previous, [key]: text })); }} keyboardType={key === 'phone' ? 'phone-pad' : key === 'cost' ? 'number-pad' : 'default'} multiline={key === 'summary'} maxLength={key === 'summary' ? 500 : key === 'cost' ? 12 : 100} style={[s.input, key === 'summary' && { minHeight: 96, textAlignVertical: 'top' }]} />
+        <TextInput accessibilityLabel={label} placeholder={placeholder} placeholderTextColor="#8A97AA" value={key === 'cost' ? grouped(form.cost) : form[key]} onChangeText={text => { setReview(false); setForm(previous => ({ ...previous, [key]: key === 'cost' ? digits(text) : text })); }} keyboardType={key === 'phone' ? 'phone-pad' : key === 'cost' ? 'number-pad' : 'default'} multiline={key === 'summary'} maxLength={key === 'summary' ? 500 : key === 'cost' ? 15 : 100} style={[s.input, key === 'summary' && { minHeight: 96, textAlignVertical: 'top' }]} />
       </View>)}
     </Card>
     <Card>
@@ -228,7 +202,7 @@ const s = StyleSheet.create({
   purposeTitle: { fontSize: 13, fontWeight: '700', color: navy, textAlign: 'center' },
   purposeCopy: { fontSize: 11, lineHeight: 16, color: '#697C97', textAlign: 'center' },
   medicalIntro: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  medicalEyebrow: { color: '#6B86A8', fontSize: 9, fontWeight: '700', letterSpacing: 0.4, marginBottom: 9 },
+  medicalEyebrow: { color: '#6B86A8', fontSize: 11, fontWeight: '700', letterSpacing: 0.4, marginBottom: 9 },
   medicalBadge: { width: 50, height: 62, borderRadius: 20, backgroundColor: '#E4F0FF', alignItems: 'center', justifyContent: 'center' },
   requestBanner: { padding: 16, borderRadius: 22, gap: 14 },
   processToggle: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 },
@@ -239,7 +213,8 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 18, paddingTop: 6, paddingBottom: 12, gap: 12, maxWidth: 640, width: '100%', alignSelf: 'center' },
   hero: { alignItems: 'center', gap: 8, paddingVertical: 4 },
   eyebrow: { color: '#8E6190', fontSize: 11, fontWeight: '700', letterSpacing: 1.3, textAlign: 'center' },
-  title: { color: navy, fontSize: 26, lineHeight: 34, fontWeight: '800' },
+  title: { color: navy, fontSize: 26, lineHeight: 34, fontFamily: 'Lora_400Regular' },
+  accent: { color: pink, fontFamily: 'Lora_400Regular_Italic' },
   heading: { color: navy, fontSize: 20, lineHeight: 27, fontWeight: '700' },
   body: { color: '#607392', fontSize: 15, lineHeight: 23 },
   centerBody: { color: '#607392', fontSize: 15, lineHeight: 23, textAlign: 'center' },
@@ -251,6 +226,8 @@ const s = StyleSheet.create({
   entryIcon: { width: 52, height: 52, borderRadius: 18, justifyContent: 'center', alignItems: 'center' },
   entryTitle: { fontSize: 16, lineHeight: 23, fontWeight: '700', color: navy },
   amounts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  amountField: { borderWidth: 1, borderColor: '#E3E5F3', backgroundColor: '#F8F9FF' },
+  amountChoice: { flexGrow: 1, flexBasis: '40%', alignItems: 'center' },
   amount: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E3E5F3' },
   amountText: { fontSize: 14, color: navy, fontWeight: '600' },
   selected: { borderColor: '#EC93C0', backgroundColor: '#FFEAF5' },

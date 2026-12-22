@@ -1,4 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { ShortList } from '../../components/ShortList';
+import { Pressable, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { router } from 'expo-router';
 import { CampaignImage } from '../../components/CampaignImage';
 import { EmptyState, QueryView } from '../../components/AsyncStates';
@@ -25,6 +27,6 @@ function Row({ item }: { item: CampaignCard }) {
 export default function FavoritesScreen() {
   const query = useFavorites();
   return <Layout title="Chiến dịch đã lưu" refresh={() => query.refetch()}>
-    <QueryView query={query}>{(items) => items.length ? items.map((item) => <Row key={item.id} item={item} />) : <EmptyState icon="heart-outline" title="Chưa lưu chiến dịch nào" copy="Bấm biểu tượng trái tim ở trang chiến dịch để lưu lại." action={<Action title="Khám phá chiến dịch" onPress={() => router.navigate('/')} />} />}</QueryView>
+    <QueryView query={query}>{(items) => items.length ? <ShortList items={items} initial={5}>{(item) => <Row key={item.id} item={item} />}</ShortList> : <EmptyState icon="heart-outline" title="Chưa lưu chiến dịch nào" copy="Bấm biểu tượng trái tim ở trang chiến dịch để lưu lại." action={<Action title="Khám phá chiến dịch" onPress={() => router.navigate('/')} />} />}</QueryView>
   </Layout>;
 }

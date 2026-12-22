@@ -1,5 +1,7 @@
+import { ShortList } from '../../components/ShortList';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ActivityPhoto, CaptureSteps, StatusPill } from '../../components/ActivityPresentation';
@@ -9,6 +11,7 @@ import { ApiError, errorMessage } from '../../lib/api/client';
 import type { MyAttendance } from '../../lib/api/types';
 import { dayKey, formatDateTime, formatDuration, formatRange, formatTime } from '../../lib/format';
 import { keys, useAction, useMyApplications, useMyAttendance } from '../../lib/queries';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { theme } from '../../theme/tokens';
 import { useAssistantContext } from '../assistant/Assistant';
 import { sendAttendance } from './api';
@@ -129,7 +132,7 @@ function Attendance() {
       {sections.every(([, list]) => !list.length) && <EmptyState icon="calendar-outline" title="Chưa có hoạt động phù hợp" copy="Chỉ đăng ký đã được xác nhận tham gia mới xuất hiện ở đây." action={items.length ? undefined : <Button title="Tìm chiến dịch" onPress={() => router.replace('/')} />} />}
       {sections.map(([heading, list]) => list.length ? <View key={heading} style={s.section}>
         <Text style={typography.heading}>{heading}</Text>
-        {list.map((item) => {
+        <ShortList items={list} initial={3}>{(item) => {
           const state = attendanceState(item, now);
           const record = item.attendance;
           const blocked = blockReason(item, now, formatDateTime);
@@ -141,9 +144,9 @@ function Attendance() {
             <Text style={s.body}>{item.locationName ?? 'Địa điểm sẽ cập nhật'}</Text>
             <StatusPill label={labels[state]} tone={state === 'DONE' ? 'success' : state === 'ABSENT' ? 'error' : record ? 'info' : 'warning'} />
             {record?.checkInAt && <View style={s.attendanceTrack}>
-              <View style={s.attendanceStep}><Text style={s.stepDone}>✓</Text><Text style={s.stepLabel}>Check-in</Text><Text style={s.stepLabel}>{formatTime(record.checkInAt)}</Text></View>
-              <View style={s.stepLine} /><View style={s.attendanceStep}><Text style={record.checkOutAt ? s.stepDone : s.stepActive}>●</Text><Text style={s.stepLabel}>{record.checkOutAt ? 'Hoàn tất' : 'Đang tham gia'}</Text></View><View style={s.stepLine} />
-              <View style={s.attendanceStep}><Text style={record.checkOutAt ? s.stepDone : s.stepIdle}>{record.checkOutAt ? '✓' : '○'}</Text><Text style={s.stepLabel}>Check-out</Text>{record.checkOutAt && <Text style={s.stepLabel}>{formatTime(record.checkOutAt)}</Text>}</View>
+              <View style={s.attendanceStep}><Ionicons name="checkmark-circle" size={18} color="#2F8A5B" /><Text style={s.stepLabel}>Check-in</Text><Text style={s.stepLabel}>{formatTime(record.checkInAt)}</Text></View>
+              <View style={s.stepLine} /><View style={s.attendanceStep}><Ionicons name="ellipse" size={18} color={record.checkOutAt ? '#2F8A5B' : theme.colors.primary} /><Text style={s.stepLabel}>{record.checkOutAt ? 'Hoàn tất' : 'Đang tham gia'}</Text></View><View style={s.stepLine} />
+              <View style={s.attendanceStep}><Ionicons name={record.checkOutAt ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={record.checkOutAt ? '#2F8A5B' : '#9AA6B8'} /><Text style={s.stepLabel}>Check-out</Text>{record.checkOutAt && <Text style={s.stepLabel}>{formatTime(record.checkOutAt)}</Text>}</View>
             </View>}
             {state === 'DONE' && <Text style={s.success}>Tổng thời gian: {formatDuration(servedMinutes(item))}</Text>}
             {!blocked ? <><Button title={`${item.settings?.requiresPhoto === false ? 'Lấy vị trí' : 'Chụp ảnh'} ${record ? 'check-out' : 'check-in'}`} disabled={busy} onPress={() => begin(item)} />{item.settings?.requiresLocation && <Text style={s.stepLabel}>{item.settings.requiresPhoto ? 'Ảnh mới và GPS' : 'GPS'} trong bán kính {item.settings.radiusMeters} m</Text>}</> : state !== 'DONE' && <Text style={s.body}>{blocked}</Text>}
@@ -155,7 +158,7 @@ function Attendance() {
               <Button title="Mở trang chiến dịch" onPress={() => router.push({ pathname: '/campaigns/[id]', params: { id: item.campaignId } })} />
             </>}
           </Card>;
-        })}
+        }}</ShortList>
       </View> : null)}
     </ScrollView>
     <Modal visible={!!pending || !!result} animationType="slide" onRequestClose={() => { if (!busy) { setPending(null); setResultId(null); } }}>

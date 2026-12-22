@@ -1,3 +1,4 @@
+import { ShortList } from '../../components/ShortList';
 import { useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { View } from 'react-native';
@@ -26,7 +27,7 @@ function Milestones({ campaign }: { campaign: ManagedCampaign }) {
   return <>
     <Heading>Lịch trình</Heading>
     <Failure error={query.error} />
-    {query.data?.map((item) => <MilestoneRow key={item.id} item={item} path={`${base}/${item.id}`} refresh={refresh} editable={!closed} />)}
+    <ShortList items={query.data ?? []}>{(item) => <MilestoneRow key={item.id} item={item} path={`${base}/${item.id}`} refresh={refresh} editable={!closed} />}</ShortList>
     {!closed && <Expand title="Thêm mốc lịch trình"><MilestoneForm path={base} refresh={refresh} /></Expand>}
   </>;
 }
@@ -93,6 +94,6 @@ function Posts({ campaign }: { campaign: ManagedCampaign }) {
       <Action title={add.isPending ? 'Đang đăng…' : 'Đăng tin'} icon="send-outline" disabled={!ready || add.isPending || pick.isPending} onPress={() => add.mutate(undefined, { onSuccess: () => setForm(emptyPost) })} />
     </Expand>
     <Failure error={query.error ?? remove.error} />
-    {query.data?.map((item) => <Row key={item.id} title={item.title} lines={[formatDateTime(item.createdAt), item.type === 'EXPENSE_REPORT' && item.amountVnd ? `Đã chi ${formatMoney(item.amountVnd)}` : null, item.body]}>{item.type !== 'EXPENSE_REPORT' && <Action muted title="Gỡ tin" icon="trash-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: 'Gỡ tin này?', message: item.title, action: 'Gỡ tin', onConfirm: () => remove.mutate(item.id) })} />}</Row>)}
+    <ShortList items={query.data ?? []}>{(item) => <Row key={item.id} title={item.title} lines={[formatDateTime(item.createdAt), item.type === 'EXPENSE_REPORT' && item.amountVnd ? `Đã chi ${formatMoney(item.amountVnd)}` : null, item.body]}>{item.type !== 'EXPENSE_REPORT' && <Action muted title="Gỡ tin" icon="trash-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: 'Gỡ tin này?', message: item.title, action: 'Gỡ tin', onConfirm: () => remove.mutate(item.id) })} />}</Row>}</ShortList>
   </>;
 }

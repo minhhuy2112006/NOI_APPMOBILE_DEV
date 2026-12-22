@@ -1,3 +1,4 @@
+import { ShortList } from '../../components/ShortList';
 import { theme as buttonTheme , theme } from '../../theme/tokens';
 import { PageHeader } from "../../components/PageHeader";
 import { useState, type ComponentProps } from "react";
@@ -7,10 +8,10 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "../../components/Text";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -21,7 +22,7 @@ import { useRequireSignIn } from "../../lib/auth/session";
 import { formatMoney as money, percent as percentOf, timeLeft } from "../../lib/format";
 import { useCampaigns, useFavorite, useFavorites } from "../../lib/queries";
 import { openAccount } from "../account/navigation";
-import { ActionBackground, Button } from "../../components/ui";
+import { ActionBackground } from "../../components/ui";
 
 import { router } from "expo-router";
 
@@ -104,8 +105,8 @@ function Progress({ item }: { item: Campaign }) {
         <Text style={[s.percent, { color: colorFor(item) }]}>{percent}%</Text>
       </View>
       <View style={s.facts}>
-        <Text style={s.fact}>♧ {donorCount} người đóng góp</Text>
-        {left ? <Text style={s.fact}>◷ <Text style={s.days}>{left}</Text></Text> : null}
+        <View style={s.factItem}><Ionicons name="people-outline" size={12} color="#5C6A80" /><Text style={s.fact}>{donorCount} người đóng góp</Text></View>
+        {left ? <View style={s.factItem}><Ionicons name="time-outline" size={12} color="#BB3195" /><Text style={[s.fact, s.days]}>{left}</Text></View> : null}
       </View>
     </View>
   );
@@ -170,18 +171,18 @@ export default function ContributionsScreen() {
       </View>
     );
   };
-  const heading = (title: string, group: string) => (
+  const heading = (title: string, group?: string) => (
     <View style={s.section}>
       <Text accessibilityRole="header" style={s.sectionTitle}>
         {title}
       </Text>
-      <Pressable
+      {group ? <Pressable
         accessibilityRole="button"
         onPress={() => setAllGroup(group)}
         style={s.link}
       >
         <Text style={s.linkText}>Xem tất cả ›</Text>
-      </Pressable>
+      </Pressable> : null}
     </View>
   );
   const row = (item: Campaign, hideArrow = false) => (
@@ -206,10 +207,9 @@ export default function ContributionsScreen() {
       <View
         style={{
           width: compact ? 76 : 92,
-          alignSelf: "flex-start",
         }}
       >
-        <Photo item={item} />
+        <CampaignImage value={item.coverImageUrl} category={item.category} style={s.rowPhoto} />
 
         <View style={s.rowBadge}>{badge(item)}</View>
       </View>
@@ -239,7 +239,7 @@ export default function ContributionsScreen() {
             title="ĐÓNG GÓP"
             subtitle="Góp chút yêu thương, nối dài hy vọng"
           />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.actionRow} contentContainerStyle={{ paddingHorizontal: 2, paddingVertical: 4, gap: 0, alignItems: "flex-start" }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.actionRow} contentContainerStyle={{ flexGrow: 1, justifyContent: "space-around", paddingHorizontal: 4, paddingVertical: 8, alignItems: "flex-start" }}>
             {contributionActions.map((item) => (
               <Pressable
                 key={item.mode}
@@ -279,6 +279,7 @@ export default function ContributionsScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={s.bleed}
             contentContainerStyle={s.categories}
           >
             {categories.map((cat) => (
@@ -360,12 +361,9 @@ export default function ContributionsScreen() {
           }}
           contentContainerStyle={{
             gap: 10,
-            paddingRight: Math.max(
-              0,
-              contentWidth - cardWidth,
-            ),
+            paddingHorizontal: 16,
           }}
-          style={{ flexGrow: 0 }}
+          style={s.bleed}
         >
           {featured.map((item) => (
             <View
@@ -404,9 +402,6 @@ export default function ContributionsScreen() {
                   numberOfLines={2}
                   style={[
                     s.description,
-                    {
-                      minHeight: 34 * fontScale,
-                    },
                   ]}
                 >
                   {item.description}
@@ -451,10 +446,9 @@ export default function ContributionsScreen() {
       </Text>
     )}
 
-        {heading("Chiến dịch tổ chức", "organization")}
-        {filtered.map((item) => row(item, true))}
+        {heading("Chiến dịch tổ chức")}
+        <ShortList key={`${category}-${savedOnly}`} items={filtered} total={savedOnly ? filtered.length : query.data?.total} pages={query} style={s.list}>{(item) => row(item, true)}</ShortList>
         {!filtered.length && <EmptyState icon="heart-outline" title={savedOnly ? "Bạn chưa lưu chiến dịch gây quỹ nào" : "Chưa có chiến dịch phù hợp"} />}
-        {query.hasNextPage && <Button title="Xem thêm chiến dịch" loading={query.isFetchingNextPage} loadingTitle="Đang tải…" onPress={() => void query.fetchNextPage()} />}
     </>
 )}</QueryView>
         </ScrollView>
@@ -477,7 +471,7 @@ export default function ContributionsScreen() {
             />
             <SafeAreaView edges={["bottom"]} style={s.sheet}>
             <View style={s.sheetHeader}>
-                  <Text style={s.sectionTitle}>
+                  <Text style={s.sheetTitle}>
                   {allGroup === "categories"
     ? "Danh mục thiện nguyện"
     : allGroup === "organization"
@@ -500,7 +494,7 @@ export default function ContributionsScreen() {
                 </View>
               <ScrollView
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ gap: 12, paddingBottom: 16 }}
+                contentContainerStyle={s.sheetContent}
               >
                 
                 {allGroup === "categories" ? (
@@ -539,14 +533,14 @@ const s = StyleSheet.create({
     marginTop: 0, marginBottom: 8,
   },
   actionCard: {
-    width: 76, flexShrink: 0, alignItems: "center",
-    paddingHorizontal: 2, paddingVertical: 4, gap: 4, borderRadius: 12,
+    flex: 1, minWidth: 64, alignItems: "center",
+    paddingHorizontal: 0, paddingVertical: 4, gap: 4, borderRadius: 12,
   },
   actionIcon: {
     width: 34, height: 34, borderRadius: 17, backgroundColor: "#F8EDF6",
     alignItems: "center", justifyContent: "center",
   },
-  actionLabel: { fontSize: 10, lineHeight: 14, fontWeight: "600", color: "#36323B", textAlign: "center" },
+  actionLabel: { fontSize: 11, lineHeight: 14, fontWeight: "600", color: "#36323B", textAlign: "center" },
   detailButton: {
     width: "100%",
     minHeight: 36,
@@ -619,6 +613,7 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     gap: 8,
+    minHeight: 44,
   },
   sectionTitle: {
     fontSize: 18,
@@ -629,7 +624,7 @@ const s = StyleSheet.create({
   },
   link: { minHeight: 44, justifyContent: "center" },
   linkText: { fontSize: 11, color: theme.buttons.text, fontWeight: "600" },
-  categories: { gap: 7, paddingTop: 3, paddingBottom: 9 },
+  categories: { gap: 7, paddingTop: 3, paddingBottom: 9, paddingHorizontal: 16 },
   category: {
     flexDirection: "row",
     alignItems: "center",
@@ -642,6 +637,8 @@ const s = StyleSheet.create({
     borderBottomWidth: 3,
   },
   categoryText: { fontSize: 11, fontWeight: "700" },
+  list: { gap: 10 },
+  bleed: { marginHorizontal: -16, flexGrow: 0 },
   photo: {
     width: "100%",
     aspectRatio: 1,
@@ -660,7 +657,7 @@ const s = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 12,
   },
-  badgeText: { fontSize: 10, fontWeight: "600" },
+  badgeText: { fontSize: 11, fontWeight: "600" },
   favorite: {
     position: "absolute",
     right: 0,
@@ -682,17 +679,20 @@ const s = StyleSheet.create({
   description: { fontSize: 11, lineHeight: 17, color: "#5C6A80" },
   progressBlock: { gap: 4, marginTop: 3 },
   amount: { fontSize: 11, lineHeight: 16, fontWeight: "700", color: "#22304A" },
-  target: { fontSize: 10, fontWeight: "400", color: "#5C6A80" },
+  target: { fontSize: 11, fontWeight: "400", color: "#5C6A80" },
   progressRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   track: { flex: 1, height: 5, borderRadius: 5, backgroundColor: "#EDEEF5" },
-  percent: { fontSize: 10, fontWeight: "700" },
+  percent: { fontSize: 11, fontWeight: "700" },
   facts: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
+    columnGap: 8,
     width: "100%",
   },
-  fact: { fontSize: 10, lineHeight: 15, color: "#5C6A80" },
+  factItem: { flexDirection: "row", alignItems: "center", gap: 3 },
+  fact: { fontSize: 11, lineHeight: 15, color: "#5C6A80" },
   days: { color: "#BB3195", fontWeight: "600" },
   dots: {
     flexDirection: "row",
@@ -703,19 +703,18 @@ const s = StyleSheet.create({
   dot: { width: 5, height: 5, borderRadius: 4, backgroundColor: "#D3D3E0" },
   row: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "stretch",
     backgroundColor: "#FFFFFFE8",
-    borderRadius: 12,
-    overflow: "hidden",
-    marginBottom: 7,
-    paddingRight: 6,
-    gap: 8,
+    borderRadius: 16,
+    padding: 10,
+    gap: 12,
   },
-  rowBody: { flex: 1, paddingVertical: 7, gap: 3 },
-  rowBadge: { position: "absolute", left: 3, top: 4 },
+  rowPhoto: { flex: 1, minHeight: 92, borderRadius: 12 },
+  rowBody: { flex: 1, gap: 3 },
+  rowBadge: { position: "absolute", left: 5, top: 5 },
   empty: { fontSize: 12, color: "#868399", paddingVertical: 15 },
   disclaimer: {
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 16,
     textAlign: "center",
     color: "#8E829B",

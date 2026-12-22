@@ -1,3 +1,4 @@
+import { ShortList } from '../../components/ShortList';
 import { useState } from 'react';
 import { Linking } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -40,7 +41,7 @@ function Campaigns({ organization }: { organization: Organization }) {
   const query = useManaged<ManagedCampaign[]>(manageKey('organization', organization.id, 'campaigns'), `/organizations/${organization.id}/campaigns`);
   return <>
     {manager && <Action title="Tạo chiến dịch mới" icon="add" onPress={() => router.push({ pathname: '/organizer/campaign/form', params: { organizationId: organization.id } })} />}
-    <QueryView query={query}>{(items) => items.length ? items.map((item) => <Row key={item.id} title={item.title} status={campaignLabels[item.status]} lines={[formatRange(item.startAt, item.endAt), item.locationName, item.status === 'DRAFT' && item.reviewNote ? `NOI yêu cầu sửa: ${item.reviewNote}` : null]} onPress={manager ? () => router.push({ pathname: '/organizer/campaign/[id]', params: { id: item.id } }) : undefined} />)
+    <QueryView query={query}>{(items) => items.length ? <ShortList items={items} initial={5}>{(item) => <Row key={item.id} title={item.title} status={campaignLabels[item.status]} lines={[formatRange(item.startAt, item.endAt), item.locationName, item.status === 'DRAFT' && item.reviewNote ? `NOI yêu cầu sửa: ${item.reviewNote}` : null]} onPress={manager ? () => router.push({ pathname: '/organizer/campaign/[id]', params: { id: item.id } }) : undefined} />}</ShortList>
       : <EmptyState icon="megaphone-outline" title="Chưa có chiến dịch" copy="Tạo bản nháp, thêm vị trí tình nguyện rồi gửi NOI duyệt." />}</QueryView>
   </>;
 }
@@ -70,13 +71,13 @@ function Members({ organization }: { organization: Organization }) {
       <Action muted title="Hủy đề nghị" icon="close" disabled={cancelTransfer.isPending} onPress={() => cancelTransfer.mutate(outgoing.id)} />
     </Row>}
     <Failure error={change.error ?? remove.error ?? transfer.error ?? cancelTransfer.error} />
-    <QueryView query={query}>{(items) => <>{items.map((item) => <Row key={item.userId} title={item.name} lines={[item.email, roleLabels[item.role] ?? item.role]}>
+    <QueryView query={query}>{(items) => <><ShortList items={items} initial={6}>{(item) => <Row key={item.userId} title={item.name} lines={[item.email, roleLabels[item.role] ?? item.role]}>
       {owner && item.role !== 'PRIMARY_REPRESENTATIVE' && <>
         <Chips label="Vai trò" options={[['STAFF', 'Thành viên'], ['CAMPAIGN_MANAGER', 'Phụ trách chiến dịch'], ['MANAGER', 'Quản lý']] as const} value={item.role as 'STAFF'} onChange={(role) => { if (role !== item.role) change.mutate({ userId: item.userId, role }); }} />
         {!outgoing && item.identityVerificationStatus === 'VERIFIED' && <Action muted title="Chuyển quyền đại diện" icon="swap-horizontal-outline" disabled={transfer.isPending} onPress={() => confirmAction({ title: `Chuyển quyền đại diện cho ${item.name}?`, message: 'Khi người này đồng ý, bạn trở thành thành viên thường và không tự lấy lại quyền được.', action: 'Gửi đề nghị', onConfirm: () => transfer.mutate(item.userId) })} />}
         <Action muted title="Xóa khỏi tổ chức" icon="person-remove-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: `Xóa ${item.name} khỏi tổ chức?`, message: 'Người này sẽ không còn quản lý được chiến dịch của tổ chức.', action: 'Xóa', onConfirm: () => remove.mutate(item.userId) })} />
       </>}
-    </Row>)}</>}</QueryView>
+    </Row>}</ShortList></>}</QueryView>
   </>;
 }
 
@@ -95,8 +96,8 @@ function Bank({ organization }: { organization: Organization }) {
       <Failure error={link.error ?? sync.error} />
       <Action title={link.isPending ? 'Đang mở…' : 'Liên kết tài khoản'} icon="link-outline" disabled={link.isPending} onPress={() => link.mutate(undefined)} />
       <Action muted title={sync.isPending ? 'Đang cập nhật…' : 'Cập nhật sau khi liên kết'} icon="refresh-outline" disabled={sync.isPending} onPress={() => sync.mutate(undefined)} /></Panel>
-    <QueryView query={accounts}>{(items) => items.length ? <>{items.map((item) => <Row key={item.id} title={`${item.brandName} · ${item.accountNumber}`} status={item.qrReady ? { label: 'Sẵn sàng nhận tiền', tone: 'success' } : { label: 'Chưa sẵn sàng tạo QR', tone: 'warning' }} lines={[item.accountHolderName]} />)}</> : <EmptyState icon="card-outline" title="Chưa có tài khoản" copy="Liên kết tài khoản trước khi mở quyên góp cho chiến dịch." />}</QueryView>
-    {unmatched.data?.length ? <><Heading>Giao dịch chưa khớp</Heading><Copy>Tiền đã vào tài khoản nhưng nội dung chuyển khoản thiếu mã quyên góp. Nhập mã NOI… người gửi cung cấp để ghi nhận.</Copy>{unmatched.data.map((item) => <Unmatched key={item.id} item={item} base={base} refresh={key} />)}</> : null}
+    <QueryView query={accounts}>{(items) => items.length ? <><ShortList items={items}>{(item) => <Row key={item.id} title={`${item.brandName} · ${item.accountNumber}`} status={item.qrReady ? { label: 'Sẵn sàng nhận tiền', tone: 'success' } : { label: 'Chưa sẵn sàng tạo QR', tone: 'warning' }} lines={[item.accountHolderName]} />}</ShortList></> : <EmptyState icon="card-outline" title="Chưa có tài khoản" copy="Liên kết tài khoản trước khi mở quyên góp cho chiến dịch." />}</QueryView>
+    {unmatched.data?.length ? <><Heading>Giao dịch chưa khớp</Heading><Copy>Tiền đã vào tài khoản nhưng nội dung chuyển khoản thiếu mã quyên góp. Nhập mã NOI… người gửi cung cấp để ghi nhận.</Copy><ShortList items={unmatched.data}>{(item) => <Unmatched key={item.id} item={item} base={base} refresh={key} />}</ShortList></> : null}
   </>;
 }
 

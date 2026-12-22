@@ -1,3 +1,4 @@
+import { ShortList } from '../../components/ShortList';
 import { useState } from 'react';
 import * as Location from 'expo-location';
 import { EmptyState, LoadingState, QueryView } from '../../components/AsyncStates';
@@ -32,7 +33,7 @@ export function AttendanceTab({ campaign }: { campaign: ManagedCampaign }) {
   return <>
     {closed ? null : settings.data || missing ? <SettingsForm campaign={campaign} current={settings.data ?? null} refresh={key} /> : settings.error ? <Failure error={settings.error} /> : <LoadingState />}
     <Failure error={absent.error} />
-    <QueryView query={rows}>{(items) => items.length ? <>{items.map((item) => <Person key={item.applicationId} item={item} campaignId={campaign.id} canMark={canMark} markAbsent={() => confirmAction({ title: `Đánh dấu ${item.applicantName} vắng mặt?`, action: 'Đánh dấu vắng', onConfirm: () => absent.mutate(item.applicationId) })} busy={absent.isPending} />)}</> : <EmptyState icon="people-outline" title="Chưa có tình nguyện viên" copy="Danh sách hiện ra khi có người xác nhận tham gia." />}</QueryView>
+    <QueryView query={rows}>{(items) => items.length ? <><ShortList items={items} initial={6}>{(item) => <Person key={item.applicationId} item={item} campaignId={campaign.id} canMark={canMark} markAbsent={() => confirmAction({ title: `Đánh dấu ${item.applicantName} vắng mặt?`, action: 'Đánh dấu vắng', onConfirm: () => absent.mutate(item.applicationId) })} busy={absent.isPending} />}</ShortList></> : <EmptyState icon="people-outline" title="Chưa có tình nguyện viên" copy="Danh sách hiện ra khi có người xác nhận tham gia." />}</QueryView>
   </>;
 }
 

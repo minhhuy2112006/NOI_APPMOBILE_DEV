@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from './Text';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { EmptyState, QueryView } from './AsyncStates';
@@ -138,7 +139,7 @@ const s = StyleSheet.create({
   },
   updateGalleryCount: {
     marginTop: 1,
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 13,
     color: MUTED,
     textAlign: "center",
@@ -256,7 +257,7 @@ const s = StyleSheet.create({
     paddingBottom: 22,
   },
   timelineDate: {
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 14,
     color: MUTED,
   },
@@ -272,7 +273,7 @@ const s = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: MUTED,
-    textAlign: "justify",
+    textAlign: "left",
     justifyContent: "flex-start",
   },
   updateGallery: {

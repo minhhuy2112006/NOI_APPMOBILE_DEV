@@ -1,3 +1,4 @@
+import { ShortList } from '../../components/ShortList';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { EmptyState, QueryView, SignedIn } from '../../components/AsyncStates';
@@ -22,7 +23,7 @@ function Home() {
     {profile.data?.role === 'ADMIN' && <Row title="Quản trị NOI" lines={['Duyệt chiến dịch, xác minh, đổi quà và hỗ trợ người dùng']} onPress={() => router.push('/organizer/admin')} />}
     <Invitations />
     <Transfers />
-    <QueryView query={organizations}>{(items) => items.length ? items.map((item) => <Row key={item.id} title={item.name} status={verificationLabels[item.verificationStatus]} lines={[`Vai trò: ${roleLabels[item.membershipRole] ?? item.membershipRole}`]} onPress={() => router.push({ pathname: '/organizer/organization/[id]', params: { id: item.id } })} />)
+    <QueryView query={organizations}>{(items) => items.length ? <ShortList items={items}>{(item) => <Row key={item.id} title={item.name} status={verificationLabels[item.verificationStatus]} lines={[`Vai trò: ${roleLabels[item.membershipRole] ?? item.membershipRole}`]} onPress={() => router.push({ pathname: '/organizer/organization/[id]', params: { id: item.id } })} />}</ShortList>
       : <EmptyState icon="business-outline" title="Bạn chưa thuộc tổ chức nào" copy="Tạo tổ chức để mở chiến dịch, hoặc nhờ người đại diện mời bạn bằng email tài khoản." />}</QueryView>
     <QueryView query={profile}>{(me) => me.identityVerificationStatus === 'VERIFIED' ? <CreateOrganization /> : <Panel>
       <Heading>Tạo tổ chức</Heading>

@@ -1,5 +1,7 @@
+import { ShortList } from "../../components/ShortList";
 import { useRef, useState } from "react";
-import { Image, Pressable, Text, TextInput, View } from "react-native";
+import { Image, Pressable, View } from "react-native";
+import { Text, TextInput } from "../../components/Text";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { useAssistant } from "../assistant/Assistant";
@@ -43,14 +45,14 @@ function Feedback() {
       {sent ? <Copy>Đã gửi yêu cầu. Cảm ơn bạn!</Copy> : null}
       <Action title={send.isPending ? "Đang gửi…" : "Gửi yêu cầu"} icon="send-outline" disabled={!ready || send.isPending} onPress={() => send.mutate(undefined, { onSuccess: () => { setDraft({ subject: "", message: "" }); setSent(true); } })} />
       <Heading>Yêu cầu của bạn</Heading>
-      <QueryView query={tickets}>{(items) => items.length ? items.map((ticket) => (
+      <QueryView query={tickets}>{(items) => items.length ? <ShortList items={items} initial={3}>{(ticket) => (
         <View key={ticket.id} style={s.answer}>
           <Text style={s.faqTitle}>{ticket.subject}</Text>
           <Copy>{ticketLabels[ticket.status]} · {formatDateTime(ticket.createdAt)}</Copy>
           <Copy>{ticket.message}</Copy>
           {ticket.reply ? <Copy>NOI trả lời: {ticket.reply}</Copy> : null}
         </View>
-      )) : <Copy>Bạn chưa gửi yêu cầu nào.</Copy>}</QueryView>
+      )}</ShortList> : <Copy>Bạn chưa gửi yêu cầu nào.</Copy>}</QueryView>
     </>
   );
 }

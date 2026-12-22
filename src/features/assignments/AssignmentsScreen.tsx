@@ -1,5 +1,7 @@
+import { ShortList } from '../../components/ShortList';
 import { useState } from 'react';
-import { Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -55,7 +57,7 @@ function Assignments() {
       {campaignId ? <Card><Text style={s.label}>{all[0]?.campaignTitle ?? 'Công việc theo chiến dịch'}</Text><Button title="Xem tất cả chiến dịch" onPress={() => router.setParams({ campaignId: '' })} /></Card> : null}
       <View style={s.row}><Chip label="Chưa hoàn thành" selected={filter === 'open'} onPress={() => setFilter('open')} /><Chip label="Tất cả" selected={filter === 'all'} onPress={() => setFilter('all')} /></View>
       <QueryView query={query}>{() => visible.length
-        ? visible.map((item) => <TaskCard key={item.assignmentId} assignment={item} open={() => setSelectedId(item.assignmentId)} />)
+        ? <ShortList items={visible} key={`${filter}-${campaignId ?? ''}`}>{(item) => <TaskCard key={item.assignmentId} assignment={item} open={() => setSelectedId(item.assignmentId)} />}</ShortList>
         : <EmptyState icon="checkmark-done-outline" title={all.length ? 'Bạn đã hoàn thành mọi công việc' : 'Chưa có công việc nào'} copy="Công việc sẽ xuất hiện khi ban tổ chức phân công cho bạn." />}</QueryView>
     </ScrollView>
     <Modal visible={selectedId !== null} animationType="slide" onRequestClose={closeDetail}><SafeAreaProvider><LinearGradient colors={['#FFF0F8', '#F3EEFF', '#EBF2FF']} style={{ flex: 1 }}><SafeAreaView style={{ flex: 1 }}>

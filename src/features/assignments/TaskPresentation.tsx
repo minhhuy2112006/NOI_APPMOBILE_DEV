@@ -2,7 +2,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ActionBackground as BrandActionBackground } from '../../components/ui';
 import { theme as buttonTheme } from '../../theme/tokens';
 import { type ComponentProps, type PropsWithChildren } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { MyAssignment } from '../../lib/api/types';
 import { formatDateTime } from '../../lib/format';
@@ -23,7 +24,7 @@ const tones = {
 function Badge({ assignment, compact = false }: { assignment: MyAssignment; compact?: boolean }) {
   const status = displayStatus(assignment);
   const tone = tones[status];
-  return <View style={[s.badge, compact && { paddingVertical: 5, paddingHorizontal: 7 }, { backgroundColor: tone[0] }]}><Ionicons name={tone[2]} size={compact ? 14 : 17} color={tone[1]}/><Text style={[s.badgeText, compact && { fontSize: 10 }, { color: tone[1] }]}>{labels[status]}</Text></View>;
+  return <View style={[s.badge, compact && { paddingVertical: 5, paddingHorizontal: 7 }, { backgroundColor: tone[0] }]}><Ionicons name={tone[2]} size={compact ? 14 : 17} color={tone[1]}/><Text style={[s.badgeText, compact && { fontSize: 11 }, { color: tone[1] }]}>{labels[status]}</Text></View>;
 }
 function Campaign({ assignment, compact = false }: { assignment: MyAssignment; compact?: boolean }) {
   const color = '#ED178E';

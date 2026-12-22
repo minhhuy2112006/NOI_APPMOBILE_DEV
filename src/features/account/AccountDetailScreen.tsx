@@ -5,10 +5,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "../../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -165,7 +164,7 @@ export default function AccountDetailScreen() {
 
 const s = StyleSheet.create({
   editHero: { padding: 20, borderRadius: 22, gap: 9, borderWidth: 1, borderColor: '#FFFFFF' },
-  eyebrow: { color: '#AD6699', fontSize: 10, fontWeight: '700', letterSpacing: 1.5 },
+  eyebrow: { color: '#AD6699', fontSize: 11, fontWeight: '700', letterSpacing: 1.5 },
   editPanel: { padding: 14, borderRadius: 22, gap: 10, backgroundColor: '#FFFFFFDD', borderWidth: 1, borderColor: '#FFFFFF' },
   segment: {
     flexDirection: "row",

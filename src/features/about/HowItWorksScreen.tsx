@@ -3,7 +3,8 @@ import { theme as buttonTheme } from '../../theme/tokens';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionBackground } from '../../components/ui';
 import { useAssistantContext } from '../assistant/Assistant';
@@ -95,7 +96,7 @@ const styles = (u: number) => StyleSheet.create({
   blue: { color: '#176DF2' },
   artFrame: { width: 76, height: 76, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   communityMark: { width: 66, height: 66, borderRadius: 22, borderWidth: 1, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  body: { fontSize: 28 * u, lineHeight: 40 * u, color: '#48658C' , textAlign: 'justify'},
+  body: { fontSize: 28 * u, lineHeight: 40 * u, color: '#48658C' , textAlign: 'left'},
   sections: { paddingHorizontal: 35 * u, gap: 10 },
   timeline: { gap: 0 },
   stepRow: { flexDirection: 'row', alignItems: 'stretch', gap: 5 },

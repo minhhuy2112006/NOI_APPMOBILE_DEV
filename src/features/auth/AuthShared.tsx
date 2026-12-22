@@ -1,9 +1,11 @@
 import { useState, type ComponentProps, type PropsWithChildren } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, router } from 'expo-router';
+import { Logo } from '../../components/Logo';
 import { theme } from '../../theme/tokens';
 
 export function AuthLayout({ title, subtitle, children }: PropsWithChildren<{ title: string; subtitle: string }>) {
@@ -13,7 +15,7 @@ export function AuthLayout({ title, subtitle, children }: PropsWithChildren<{ ti
       <KeyboardAvoidingView style={s.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
           <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.back}><Ionicons name="chevron-back" size={26} color={theme.colors.primary} /></Pressable>
-          <Text style={s.logo}><Text style={{ color: '#BC3F9D' }}>N</Text><Text style={{ color: '#8A5BD0' }}>O</Text><Text style={{ color: '#4875DA' }}>I</Text></Text>
+          <Logo size={76} style={{ alignSelf: 'center' }} />
           <Text accessibilityRole="header" style={s.title}>{title}</Text>
           <Text style={s.subtitle}>{subtitle}</Text>
           <View style={s.card}>{children}</View>
@@ -49,7 +51,6 @@ const s = StyleSheet.create({
   fill: { flex: 1 },
   content: { flexGrow: 1, width: '100%', maxWidth: 480, alignSelf: 'center', padding: 20, paddingBottom: 40, gap: 8 },
   back: { width: 44, height: 44, justifyContent: 'center', marginLeft: -8 },
-  logo: { fontSize: 44, fontWeight: '900', letterSpacing: -2 },
   title: { fontSize: 25, lineHeight: 33, fontWeight: '800', color: theme.colors.primaryInk },
   subtitle: { fontSize: 14, lineHeight: 21, color: theme.colors.muted, marginBottom: 10 },
   card: { backgroundColor: '#FFFFFFE8', borderRadius: 22, padding: 18, gap: 14 },

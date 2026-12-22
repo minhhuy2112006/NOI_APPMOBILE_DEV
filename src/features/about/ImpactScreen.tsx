@@ -1,8 +1,8 @@
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
-import { useFonts, Lora_400Regular, Lora_400Regular_Italic } from '@expo-google-fonts/lora';
 import { useAssistantContext } from '../assistant/Assistant';
 import { formatNumber } from '../../lib/format';
 import { usePublicStats } from '../../lib/queries';
@@ -18,8 +18,7 @@ const slots = [
 export default function ImpactScreen() {
   const { width, fontScale } = useWindowDimensions();
   const u = Math.min(width, 520) / 853;
-  const [fontsLoaded] = useFonts({ Lora_400Regular, Lora_400Regular_Italic });
-  const s = styles(u, fontsLoaded);
+  const s = styles(u);
   const largeText = fontScale > 1.05;
   const stats = usePublicStats().data;
   const metrics = slots.map(slot => ({ ...slot, value: stats ? formatNumber(stats[slot.key]) : '—' }));
@@ -57,9 +56,9 @@ export default function ImpactScreen() {
     </SafeAreaView>
   </View>;
 }
-const styles = (u: number, loaded: boolean) => {
-  const serif = loaded ? 'Lora_400Regular' : Platform.OS === 'ios' ? 'Georgia' : 'serif';
-  const italic = loaded ? 'Lora_400Regular_Italic' : serif;
+const styles = (u: number) => {
+  const serif = 'Lora_400Regular';
+  const italic = 'Lora_400Regular_Italic';
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: '#FFF8F9' },
     header: { minHeight: 44, flexDirection: 'row', alignItems: 'center', width: '100%', maxWidth: 520, alignSelf: 'center' },
@@ -89,7 +88,7 @@ const styles = (u: number, loaded: boolean) => {
     footerTitle: { fontFamily: serif, fontSize: 36 * u, lineHeight: 44 * u, color: '#0C2D67', letterSpacing: -1.2 * u },
     underline: { width: 76 * u, height: 3 * u, backgroundColor: '#EF6DAD', marginVertical: 17 * u, transform: [{ rotate: '-4deg' }] },
     footerDescription: { fontSize: 21 * u, lineHeight: 29 * u, color: '#728199' },
-    disclosure: { fontSize: 10, lineHeight: 15, color: '#7E7181', textAlign: 'center', paddingHorizontal: 24, paddingTop: 5 },
+    disclosure: { fontSize: 11, lineHeight: 15, color: '#7E7181', textAlign: 'center', paddingHorizontal: 24, paddingTop: 5 },
     readingLayout: { padding: 20, gap: 24 },
     readingBlock: { gap: 8 },
   });
