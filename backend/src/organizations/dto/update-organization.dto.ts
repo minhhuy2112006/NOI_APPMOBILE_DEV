@@ -3,9 +3,15 @@ import {
   IsEmail,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
+
+import {
+  IMAGE_REFERENCE_MESSAGE,
+  IMAGE_REFERENCE_PATTERN,
+} from '../../common/transforms';
 
 export class UpdateOrganizationDto {
   @IsOptional()
@@ -48,4 +54,10 @@ export class UpdateOrganizationDto {
   @IsString()
   @MaxLength(32)
   contactPhone?: string;
+
+  /** Gửi null hoặc chuỗi rỗng để gỡ ảnh đại diện. */
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? null : value))
+  @Matches(IMAGE_REFERENCE_PATTERN, { message: IMAGE_REFERENCE_MESSAGE })
+  logoUrl?: string | null;
 }

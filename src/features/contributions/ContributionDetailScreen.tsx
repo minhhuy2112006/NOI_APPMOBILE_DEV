@@ -1,10 +1,11 @@
 import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { EmptyState, ErrorState, LoadingState, QueryView } from '../../components/AsyncStates';
 import { CampaignImage } from '../../components/CampaignImage';
+import { CampaignUpdates, Gallery, Thumbnails } from '../../components/CampaignMedia';
 import { RecoveryScreen } from '../../components/RecoveryScreen';
 import { ActionBackground, Button } from '../../components/ui';
 import { ApiError } from '../../lib/api/client';
@@ -59,7 +60,7 @@ function Detail({ campaign, refreshing, refresh }: { campaign: CampaignDetail; r
       <CampaignSummary campaign={campaign} />
       <Tabs active={tab} donors={donorCount} onChange={next => { setTab(next); requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false })); }} />
       {tab === 'intro' && <Introduction campaign={campaign} />}
-      {tab === 'updates' && <Updates campaignId={campaign.id} />}
+      {tab === 'updates' && <View style={s.tabContent}><CampaignUpdates campaignId={campaign.id} /></View>}
       {tab === 'transparent' && <Transparency campaign={campaign} />}
       {tab === 'donors' && <Donors campaign={campaign} />}
     </ScrollView>
@@ -139,54 +140,6 @@ function Introduction({ campaign }: { campaign: CampaignDetail }) {
     <SectionTitle>Hình ảnh thực tế</SectionTitle>
     {campaign.galleryUrls.length ? <Thumbnails title="Hình ảnh thực tế" images={campaign.galleryUrls} /> : <EmptyState icon="images-outline" title="Chưa có hình ảnh" />}
   </View>;
-}
-
-/** Tối đa ba ảnh xem trước; phần còn lại mở trong thư viện toàn màn hình. */
-function Thumbnails({ title, images }: { title: string; images: string[] }) {
-  const [open, setOpen] = useState(false);
-  const { width } = useWindowDimensions();
-  const preview = images.slice(0, 3);
-  const size = (Math.min(width, 680) - 44) / Math.max(1, preview.length);
-  return <>
-    <View style={s.gallery}>{preview.map((image, index) => <Pressable key={image + index} accessibilityRole="button" accessibilityLabel={`${title}: xem ảnh ${index + 1} trên ${images.length}`} onPress={() => setOpen(true)} style={[s.galleryItem, { flex: 1, height: Math.min(180, size * 0.78) }]}>
-      <CampaignImage value={image} style={s.absoluteImage} />
-      {index === 2 && images.length > 3 && <View style={s.galleryCount}><Text style={s.galleryCountText}>+{images.length - 3}</Text></View>}
-    </Pressable>)}</View>
-    <Gallery title={title} images={images} visible={open} close={() => setOpen(false)} />
-  </>;
-}
-
-function Gallery({ title, images, visible, close }: { title: string; images: string[]; visible: boolean; close: () => void }) {
-  const [index, setIndex] = useState<number | null>(null);
-  const step = (by: number) => setIndex(current => current === null ? null : (current + by + images.length) % images.length);
-  return <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => index === null ? close() : setIndex(null)}>
-    <SafeAreaProvider>{index === null ? <SafeAreaView style={s.updateGalleryScreen}>
-      <View style={s.updateGalleryHeader}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" style={s.updateGalleryBack} onPress={close}><Ionicons name="chevron-back" size={26} color={NAVY} /></Pressable>
-        <View style={s.updateGalleryHeaderCenter}><Text numberOfLines={1} style={s.updateGalleryTitle}>{title}</Text><Text style={s.updateGalleryCount}>{images.length} ảnh</Text></View>
-        <View style={s.updateGalleryBack} />
-      </View>
-      <ScrollView contentContainerStyle={s.updateGalleryContent}><View style={s.updateGalleryGrid}>{images.map((image, position) => <Pressable key={image + position} accessibilityRole="button" accessibilityLabel={`Xem ảnh ${position + 1}`} style={s.updateGalleryGridItem} onPress={() => setIndex(position)}><CampaignImage value={image} style={s.updateGalleryGridImage} /></Pressable>)}</View></ScrollView>
-    </SafeAreaView> : <SafeAreaView style={s.viewer}>
-      <View style={s.viewerHeader}><Pressable accessibilityRole="button" accessibilityLabel="Đóng ảnh" onPress={() => setIndex(null)} hitSlop={12} style={s.viewerButton}><Ionicons name="close" size={28} color="#FFFFFF" /></Pressable><Text style={s.viewerCounter}>{index + 1}/{images.length}</Text><View style={s.viewerButton} /></View>
-      <View style={s.viewerBody}>
-        <CampaignImage value={images[index]} fit="contain" label={`${title} ${index + 1}`} style={s.viewerImage} />
-        {images.length > 1 && <><Pressable accessibilityRole="button" accessibilityLabel="Ảnh trước" onPress={() => step(-1)} style={[s.viewerArrow, s.viewerArrowLeft]}><Ionicons name="chevron-back" size={28} color="#FFFFFF" /></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Ảnh sau" onPress={() => step(1)} style={[s.viewerArrow, s.viewerArrowRight]}><Ionicons name="chevron-forward" size={28} color="#FFFFFF" /></Pressable></>}
-      </View>
-    </SafeAreaView>}</SafeAreaProvider>
-  </Modal>;
-}
-
-function Updates({ campaignId }: { campaignId: string }) {
-  const query = usePosts(campaignId);
-  return <View style={s.tabContent}><QueryView query={query}>{posts => {
-    const updates = posts.filter(post => post.type === 'UPDATE');
-    if (!updates.length) return <EmptyState icon="newspaper-outline" title="Chưa có cập nhật" copy="Tổ chức sẽ đăng tiến độ tại đây." />;
-    return updates.map((post, index) => <View key={post.id} style={s.timelineRow}>
-      <View style={s.timelineRail}><View style={s.timelineDot}><View style={s.timelineDotInner} /></View>{index < updates.length - 1 && <View style={s.timelineLine} />}</View>
-      <View style={s.timelineContent}><Text style={s.timelineDate}>{formatDateTime(post.createdAt)}</Text><Text style={s.timelineTitle}>{post.title}</Text>{post.body ? <Text style={s.paragraph}>{post.body}</Text> : null}{post.imageUrls.length > 0 && <View style={s.updateGallery}><Thumbnails title="Hình ảnh cập nhật" images={post.imageUrls} /></View>}</View>
-    </View>);
-  }}</QueryView></View>;
 }
 
 function Transparency({ campaign }: { campaign: CampaignDetail }) {
@@ -542,150 +495,6 @@ const s = StyleSheet.create({
     backgroundColor: BORDER,
     marginVertical: 18,
   },
-  gallery: {
-    flexDirection: "row",
-    gap: 6,
-    width: "100%",
-  },
-  galleryItem: {
-    borderRadius: 8,
-    overflow: "hidden",
-    backgroundColor: "#F2F3F5",
-    position: "relative",
-  },
-  galleryCount: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#00000055",
-  },
-  galleryCountText: {
-    fontSize: 20,
-    fontWeight: "800",
-    color: "#FFFFFF",
-  },
-  timelineRow: {
-    flexDirection: "row",
-  },
-  timelineRail: {
-    width: 24,
-    alignItems: "center",
-  },
-  timelineDot: {
-    marginTop: 4,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: PINK,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  timelineDotInner: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "#FFFFFF",
-  },
-  timelineLine: {
-    flex: 1,
-    width: 1,
-    backgroundColor: "#E3E5EB",
-  },
-  timelineContent: {
-    flex: 1,
-    paddingLeft: 7,
-    paddingBottom: 22,
-  },
-  timelineDate: {
-    fontSize: 10,
-    lineHeight: 14,
-    color: MUTED,
-  },
-  timelineTitle: {
-    marginTop: 2,
-    marginBottom: 3,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "800",
-    color: NAVY,
-  },
-  updateGallery: {
-    marginTop: 10,
-    flexDirection: "row",
-    gap: 6,
-  },
-  updateGalleryScreen: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  updateGalleryHeader: {
-    height: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 8,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "#EEF0F4",
-    position: "relative",
-    zIndex: 20,
-    elevation: 4,
-  },
-  updateGalleryBack: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 30,
-    elevation: 5,
-  },
-  updateGalleryHeaderCenter: {
-    flex: 1,
-    minWidth: 0,
-    height: 52,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  updateGalleryTitle: {
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: "800",
-    color: NAVY,
-    textAlign: "center",
-  },
-  updateGalleryCount: {
-    marginTop: 1,
-    fontSize: 10,
-    lineHeight: 13,
-    color: MUTED,
-    textAlign: "center",
-  },
-  updateGalleryContent: {
-    paddingHorizontal: 10,
-    paddingTop: 10,
-    paddingBottom: 30,
-  },
-  updateGalleryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  updateGalleryGridItem: {
-    width: "49%",
-    aspectRatio: 1,
-    borderRadius: 10,
-    overflow: "hidden",
-    backgroundColor: "#F2F3F5",
-  },
-  updateGalleryGridImage: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 10,
-    backgroundColor: "#F2F3F5",
-  },
   fundCards: {
     flexDirection: "row",
     gap: 10,
@@ -847,70 +656,6 @@ const s = StyleSheet.create({
     fontSize: 13,
     fontWeight: "800",
     color: theme.buttons.primaryText,
-  },
-  viewer: {
-    flex: 1,
-    backgroundColor: "#000000",
-  },
-  viewerHeader: {
-    height: 54,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 8,
-    zIndex: 100,
-    elevation: 10,
-    backgroundColor: "#000000",
-  },
-  viewerButton: {
-    width: 48,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 101,
-    elevation: 11,
-  },
-  viewerCounter: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  viewerBody: {
-    flex: 1,
-    justifyContent: "center",
-    position: "relative",
-    zIndex: 1,
-  },
-  viewerImage: {
-    width: "100%",
-    height: "100%",
-  },
-  viewerArrow: {
-    position: "absolute",
-    top: "50%",
-    width: 44,
-    height: 52,
-    marginTop: -26,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#00000055",
-  },
-  viewerArrowLeft: {
-    left: 0,
-    borderTopRightRadius: 22,
-    borderBottomRightRadius: 22,
-  },
-  viewerArrowRight: {
-    right: 0,
-    borderTopLeftRadius: 22,
-    borderBottomLeftRadius: 22,
-  },
-  absoluteImage: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
   },
   sectionDivider: {
     height: 1,

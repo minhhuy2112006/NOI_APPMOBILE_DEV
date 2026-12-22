@@ -7,7 +7,6 @@ import { CampaignRegistration } from "./CampaignRegistration";
 import { useState, type ComponentProps } from "react";
 import {
   Linking,
-  Modal,
   Pressable,
   ScrollView,
   Share,
@@ -21,11 +20,12 @@ import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { CampaignImage } from "../../components/CampaignImage";
+import { CampaignUpdates, Gallery, Thumbnails } from "../../components/CampaignMedia";
 import { ErrorState, LoadingState } from "../../components/AsyncStates";
 import { ApiError } from "../../lib/api/client";
 import type { CampaignDetail as Campaign } from "../../lib/api/types";
 import { useRequireSignIn } from "../../lib/auth/session";
-import { formatDate, formatRange, formatTime, formatWeekday, percent } from "../../lib/format";
+import { formatDate, formatRange, formatTime, formatDays, percent } from "../../lib/format";
 import { useCampaign, useFavorite, useMyApplication, usePositions } from "../../lib/queries";
 import { applicationLabels, isActiveApplication, isFull, registrationBlock, seatsLabel } from "./model";
 import { showMessage } from '../../lib/confirm';
@@ -46,6 +46,7 @@ const tabs = [
   { id: "tasks", label: "Công việc" },
   { id: "benefits", label: "Quyền lợi" },
   { id: "timeline", label: "Lịch trình" },
+  { id: "updates", label: "Cập nhật" },
   { id: "faq", label: "Câu hỏi thường gặp" },
 ] as const;
 type Tab = (typeof tabs)[number]["id"];
@@ -222,6 +223,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
     ? preparationItems
     : preparationItems.slice(0, 5);
 
+  const photos = [campaign.coverImageUrl ?? "", ...campaign.galleryUrls];
   const hiddenPreparationCount =
     preparationItems.length - visiblePreparationItems.length;
 
@@ -291,7 +293,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
             style={s.photoCount}
           >
             <Ionicons name="images-outline" size={16} color="white" />
-            <Text style={s.white}>1/1</Text>
+            <Text style={s.white}>{photos.length} ảnh</Text>
           </Pressable>
         </View>
         <View style={s.sheet}>
@@ -328,7 +330,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
           <View style={[s.info, wide && s.infoWide]}>
             <InfoRow
               icon="calendar-outline"
-              text={formatWeekday(campaign.startAt)}
+              text={formatDays(campaign.startAt, campaign.endAt)}
               color={colors.blue}
             />
             <InfoRow
@@ -441,6 +443,12 @@ function Detail({ campaign }: { campaign: Campaign }) {
                     color={colors.blue}
                   />
                 </Pressable>
+                {campaign.galleryUrls.length > 0 && (
+                  <>
+                    <Section icon="images-outline" title="Hình ảnh hoạt động" color={colors.violet} />
+                    <Thumbnails title="Hình ảnh hoạt động" images={campaign.galleryUrls} />
+                  </>
+                )}
                 <Section
                   icon="people-circle-outline"
                   title="Đối tượng tham gia"
@@ -702,7 +710,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
                 <View style={s.softCard}>
                   <InfoRow
                     icon="calendar-outline"
-                    text={formatWeekday(campaign.startAt)}
+                    text={formatDays(campaign.startAt, campaign.endAt)}
                     color={colors.blue}
                   />
                 </View>
@@ -717,6 +725,12 @@ function Detail({ campaign }: { campaign: Campaign }) {
                     Lịch trình có thể điều chỉnh theo tình hình thực tế.
                   </Text>
                 </View>
+              </>
+            )}
+            {tab === "updates" && (
+              <>
+                <Section icon="newspaper-outline" title="Tin từ ban tổ chức" color={colors.violet} />
+                <CampaignUpdates campaignId={campaign.id} />
               </>
             )}
             {tab === "faq" && (
@@ -810,25 +824,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
 </Pressable>
         </View>
       </SafeAreaView>
-      <Modal
-        visible={imageOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setImageOpen(false)}
-      >
-        <SafeAreaView style={s.viewer}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Đóng ảnh"
-            onPress={() => setImageOpen(false)}
-            style={s.viewerClose}
-          >
-            <Ionicons name="close" size={27} color="white" />
-          </Pressable>
-          <CampaignImage value={campaign.coverImageUrl} category={campaign.category} style={s.fullImage} label={campaign.title} />
-          <Text style={s.viewerCaption}>{campaign.title}</Text>
-        </SafeAreaView>
-      </Modal>
+      <Gallery title={campaign.title} images={photos} category={campaign.category} visible={imageOpen} close={() => setImageOpen(false)} />
       {registrationOpen && (
         <CampaignRegistration campaign={campaign} positions={positions.data ?? []} place={place} onClose={() => setRegistrationOpen(false)} />
       )}
@@ -840,7 +836,6 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#FFFFFF" },
   scroll: { paddingBottom:8, width: "100%", maxWidth: 760, alignSelf: "center" },
   hero: { width: "100%", aspectRatio: 1.9, backgroundColor: "#E3EAF3" },
-  heroImage: { width: "100%", height: "100%" },
   heroToolbar: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -1094,21 +1089,6 @@ const s = StyleSheet.create({
     flexShrink: 1,
   },
   white: { color: "white", fontSize: 12, fontWeight: "600" },
-  viewer: { flex: 1, backgroundColor: "#0C1426", padding: 16 },
-  viewerClose: {
-    alignSelf: "flex-end",
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  fullImage: { flex: 1, width: "100%" },
-  viewerCaption: {
-    color: "white",
-    textAlign: "center",
-    paddingVertical: 16,
-    fontSize: 13,
-  },
   overlay: {
     flex: 1,
     justifyContent: "flex-end",

@@ -13,7 +13,7 @@ import { LoadingState } from '../../components/AsyncStates';
 import { request } from '../../lib/api';
 import { errorMessage } from '../../lib/api/client';
 import type { CampaignDetail, Position } from '../../lib/api/types';
-import { formatTime, formatWeekday } from '../../lib/format';
+import { formatTime, formatDays } from '../../lib/format';
 import { keys, useAction, useProfile } from '../../lib/queries';
 import { isFull, seatsLabel } from './model';
 import { emptyRegistration, normalizePhone, validatePhone, validateRegistration, type RegistrationErrors, type RegistrationForm } from './registration';
@@ -94,7 +94,7 @@ export function CampaignRegistration({ campaign, positions, place, onClose }: { 
   const summary = <View style={[s.summary, compact && { flexDirection: 'column' }]}>
     <View style={[s.photoFrame, compact && { width: '100%', aspectRatio: 2.3 }]}><CampaignImage value={campaign.coverImageUrl} category={campaign.category} style={StyleSheet.absoluteFill} /></View>
     <View style={s.summaryCopy}><Text style={s.badge}>Tình nguyện viên</Text><Text style={s.campaignTitle}>{campaign.title}</Text>
-      <View style={s.detailRow}><Ionicons name="calendar-outline" size={15} color={accents[0]} /><Text style={s.detailText}>{formatWeekday(campaign.startAt)}</Text></View>
+      <View style={s.detailRow}><Ionicons name="calendar-outline" size={15} color={accents[0]} /><Text style={s.detailText}>{formatDays(campaign.startAt, campaign.endAt)}</Text></View>
       <View style={s.detailRow}><Ionicons name="time-outline" size={15} color={accents[2]} /><Text style={s.detailText}>{formatTime(campaign.startAt)}{campaign.endAt ? `–${formatTime(campaign.endAt)}` : ''}</Text></View>
       <View style={s.detailRow}><Ionicons name="location-outline" size={15} color={accents[1]} /><Text style={s.detailText}>{place}</Text></View>
     </View>

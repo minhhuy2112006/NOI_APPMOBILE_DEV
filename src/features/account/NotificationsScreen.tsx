@@ -18,6 +18,7 @@ function openTarget({ type, data }: AppNotification) {
   else if (data?.screen === 'attendance') router.push({ pathname: '/attendance', params: data.campaignId ? { campaignId: data.campaignId } : {} });
   else if (data?.screen === 'registrations') openAccount('registrations');
   else if (data?.screen === 'verification') openAccount('verification');
+  else if (data?.screen === 'organizer') router.push('/organizer');
   else if (data?.organizationId) router.push({ pathname: '/organizer/organization/[id]', params: { id: data.organizationId } });
   else if (data?.ticketId) openAccount('support');
   else if (data?.redemptionId) openAccount('points');

@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { Linking } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { EmptyState, QueryView, SignedIn } from '../../components/AsyncStates';
+import { Avatar } from '../../components/Avatar';
 import { request, requestRaw } from '../../lib/api';
+import { uploadImage } from '../../lib/api/upload';
 import { confirmAction } from '../../lib/confirm';
 import { formatDateTime, formatMoney, formatRange } from '../../lib/format';
 import { keys, useAction, useMyOrganizations } from '../../lib/queries';
 import { Action, Copy, Heading, Layout, Panel } from '../account/AccountScreenShared';
 import { VerificationForm } from '../account/VerificationScreen';
 import { can, campaignLabels, roleLabels, verificationLabels } from './model';
-import { manageKey, useManaged, type BankConnection, type BankTransaction, type ManagedCampaign, type Member, type Organization } from './queries';
+import { manageKey, useManaged, type BankConnection, type BankTransaction, type ManagedCampaign, type Member, type Organization, type Transfer } from './queries';
 import { Chips, Expand, Failure, Field, Row, Success, Tabs } from './ui';
 
 type Tab = 'campaigns' | 'members' | 'bank' | 'profile';
@@ -47,6 +50,12 @@ function Members({ organization }: { organization: Organization }) {
   const query = useManaged<Member[]>(key, `/organizations/${organization.id}/members`);
   const owner = can.manageMembers(organization.membershipRole);
   const [email, setEmail] = useState('');
+  const transferKey = manageKey('transfers');
+  const transfers = useManaged<Transfer[]>(transferKey, '/organization-representative-transfers/mine', { enabled: owner });
+  const [now] = useState(Date.now);
+  const outgoing = transfers.data?.find((item) => item.organizationId === organization.id && item.status === 'PENDING' && Date.parse(item.expiresAt) > now);
+  const transfer = useAction((toUserId: string) => request<unknown>(`/organizations/${organization.id}/representative-transfers`, { method: 'POST', body: { toUserId } }), [transferKey]);
+  const cancelTransfer = useAction((id: string) => request<unknown>(`/organization-representative-transfers/${id}/cancel`, { method: 'POST' }), [transferKey]);
   const invite = useAction((value: string) => request<unknown>(`/organizations/${organization.id}/invitations`, { method: 'POST', body: { email: value } }), [key]);
   const change = useAction(({ userId, role }: { userId: string; role: string }) => request<unknown>(`/organizations/${organization.id}/members/${userId}/role`, { method: 'PATCH', body: { role } }), [key]);
   const remove = useAction((userId: string) => request<unknown>(`/organizations/${organization.id}/members/${userId}`, { method: 'DELETE' }), [key]);
@@ -57,10 +66,14 @@ function Members({ organization }: { organization: Organization }) {
       <Failure error={invite.error} />{invite.isSuccess && <Success>Đã gửi lời mời.</Success>}
       <Action title={invite.isPending ? 'Đang gửi…' : 'Gửi lời mời'} icon="send-outline" disabled={!/^\S+@\S+\.\S+$/.test(email.trim()) || invite.isPending} onPress={() => invite.mutate(email.trim(), { onSuccess: () => setEmail('') })} />
     </Expand>}
-    <Failure error={change.error ?? remove.error} />
+    {owner && outgoing && <Row title="Đang chờ chuyển quyền đại diện" lines={[`Người nhận: ${outgoing.toName}`, `Hết hạn: ${formatDateTime(outgoing.expiresAt)}`]}>
+      <Action muted title="Hủy đề nghị" icon="close" disabled={cancelTransfer.isPending} onPress={() => cancelTransfer.mutate(outgoing.id)} />
+    </Row>}
+    <Failure error={change.error ?? remove.error ?? transfer.error ?? cancelTransfer.error} />
     <QueryView query={query}>{(items) => <>{items.map((item) => <Row key={item.userId} title={item.name} lines={[item.email, roleLabels[item.role] ?? item.role]}>
       {owner && item.role !== 'PRIMARY_REPRESENTATIVE' && <>
         <Chips label="Vai trò" options={[['STAFF', 'Thành viên'], ['CAMPAIGN_MANAGER', 'Phụ trách chiến dịch'], ['MANAGER', 'Quản lý']] as const} value={item.role as 'STAFF'} onChange={(role) => { if (role !== item.role) change.mutate({ userId: item.userId, role }); }} />
+        {!outgoing && item.identityVerificationStatus === 'VERIFIED' && <Action muted title="Chuyển quyền đại diện" icon="swap-horizontal-outline" disabled={transfer.isPending} onPress={() => confirmAction({ title: `Chuyển quyền đại diện cho ${item.name}?`, message: 'Khi người này đồng ý, bạn trở thành thành viên thường và không tự lấy lại quyền được.', action: 'Gửi đề nghị', onConfirm: () => transfer.mutate(item.userId) })} />}
         <Action muted title="Xóa khỏi tổ chức" icon="person-remove-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: `Xóa ${item.name} khỏi tổ chức?`, message: 'Người này sẽ không còn quản lý được chiến dịch của tổ chức.', action: 'Xóa', onConfirm: () => remove.mutate(item.userId) })} />
       </>}
     </Row>)}</>}</QueryView>
@@ -100,11 +113,20 @@ function Unmatched({ item, base, refresh }: { item: BankTransaction; base: strin
 function Profile({ organization }: { organization: Organization }) {
   const [form, setForm] = useState({ name: organization.name, description: organization.description ?? '', contactEmail: organization.contactEmail ?? '', contactPhone: organization.contactPhone ?? '' });
   const save = useAction(() => request<unknown>(`/organizations/${organization.id}`, { method: 'PATCH', body: Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()])) }), [keys.organizations]);
+  const logo = useAction(async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6, exif: false });
+    if (!result.canceled && result.assets[0]) await request<unknown>(`/organizations/${organization.id}`, { method: 'PATCH', body: { logoUrl: await uploadImage(result.assets[0].uri) } });
+  }, [keys.organizations]);
   const status = organization.verificationStatus;
   return <>
     <Row title="Xác minh tổ chức" status={verificationLabels[status]} lines={[status === 'VERIFIED' ? 'Dấu xác minh hiển thị cạnh tên tổ chức trên mọi chiến dịch.' : status === 'PENDING' ? 'NOI đang xem xét hồ sơ. Bạn sẽ nhận thông báo khi có kết quả.' : 'Tổ chức đã xác minh giúp tình nguyện viên và nhà hảo tâm yên tâm hơn.']}>
       {status !== 'VERIFIED' && status !== 'PENDING' && <VerificationForm kind="organization" path={`/organizations/${organization.id}/verification`} refresh={[keys.organizations]} />}
     </Row>
+    <Panel><Heading>Ảnh đại diện</Heading>
+      <Avatar name={organization.name} url={organization.logoUrl} size={88} />
+      <Failure error={logo.error} />
+      <Action muted title={logo.isPending ? 'Đang tải ảnh…' : 'Đổi ảnh đại diện'} icon="image-outline" disabled={logo.isPending} onPress={() => logo.mutate(undefined)} />
+    </Panel>
     <Panel><Heading>Thông tin tổ chức</Heading>
       <Field label="Tên tổ chức" maxLength={180} value={form.name} onChangeText={(name) => setForm({ ...form, name })} />
       <Field label="Giới thiệu" multiline maxLength={5000} value={form.description} onChangeText={(description) => setForm({ ...form, description })} />

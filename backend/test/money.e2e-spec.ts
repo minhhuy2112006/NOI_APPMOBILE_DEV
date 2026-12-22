@@ -241,6 +241,13 @@ describe('Quyên góp và Điểm Phước', () => {
     const publicList = JSON.stringify(
       await donor.get(`/public/campaigns/${campaignId}/donors`),
     );
+    // Ứng dụng dựa vào meta để biết còn trang sau hay không.
+    const donors = await donor.request(
+      'GET',
+      `/public/campaigns/${campaignId}/donors?page=1&limit=1`,
+    );
+    expect(donors.body.meta).toMatchObject({ page: 1, limit: 1 });
+    expect(donors.body.meta.total).toBeGreaterThanOrEqual(1);
     const orgList = JSON.stringify(
       await organizer.get(`/campaigns/${campaignId}/donations`),
     );

@@ -47,8 +47,8 @@ export default function AboutScreen() {
             style={[s.hero, { height: contentWidth / 1.8 }]}
           >
             <Image
-              source={require("../../../assets/about-garden.webp")}
-              accessibilityLabel="Cùng chăm sóc một mầm cây"
+              source={require("../../../assets/about/about-cover.webp")}
+              accessibilityLabel="Đôi tay ghép hình trái tim trước hoàng hôn"
               style={[
                 StyleSheet.absoluteFill,
                 { width: "100%", height: "100%" },

@@ -228,13 +228,11 @@ import {
   }
 
   @Get('public/campaigns/:campaignId/donors')
-  async getDonors(
+  getDonors(
     @Param('campaignId', ParseUUIDPipe) campaignId: string,
     @Query() page: PaginationDto,
   ) {
-    return {
-      data: await this.donationsService.getPublicDonors(campaignId, page),
-    };
+    return this.donationsService.getPublicDonors(campaignId, page);
   }
 
   @Get('organizations/:organizationId/bank-transactions/unmatched')

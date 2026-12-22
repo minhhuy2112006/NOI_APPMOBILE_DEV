@@ -36,6 +36,7 @@ import {
 
   import {
     TaskAssignmentImportController,
+    TaskAssignmentTemplateController,
   } from './task-assignment-import.controller';
 
   import {
@@ -70,6 +71,7 @@ import {
       TaskAssignmentsController,
       MyTasksController,
       TaskAssignmentImportController,
+    TaskAssignmentTemplateController,
       AttendanceController,
       TaskEvidenceController,
     ],

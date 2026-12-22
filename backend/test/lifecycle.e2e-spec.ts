@@ -14,6 +14,7 @@ import {
   JPEG,
   linkBankAccount,
   type TestApp,
+  verifyIdentity,
 } from './support';
 
 describe('Vòng đời chiến dịch khớp với ứng dụng', () => {
@@ -54,6 +55,79 @@ describe('Vòng đời chiến dịch khớp với ứng dụng', () => {
       `/applications/${applicationId}/confirm`,
     );
     expect(data.status).toBe('CONFIRMED');
+  });
+
+  it('sửa công việc đổi được vị trí và xóa được nội dung cũ', async () => {
+    const { organizer, campaignId, positionId } = await createCampaign(test);
+    const base = `/campaigns/${campaignId}/tasks`;
+    const { data: task } = await organizer.post(base, {
+      code: 'HC-01',
+      title: 'Kê bàn ghế',
+      instructions: 'Kê trước 7 giờ',
+      dueAt: inHours(5),
+    });
+    const { data: edited } = await organizer.patch(`${base}/${task.id}`, {
+      positionId,
+      instructions: null,
+      dueAt: null,
+    });
+    expect(edited).toMatchObject({
+      positionId,
+      instructions: null,
+      dueAt: null,
+      title: 'Kê bàn ghế',
+    });
+    const { data: shared } = await organizer.patch(`${base}/${task.id}`, {
+      positionId: null,
+    });
+    expect(shared.positionId).toBeNull();
+  });
+
+  it('đổi ảnh đại diện và chuyển quyền đại diện của tổ chức', async () => {
+    const { organizer, organizationId } = await createCampaign(test);
+    const heir = await test.client().register('Người Kế Nhiệm');
+    await verifyIdentity(test, heir);
+
+    const { data: organization } = await organizer.patch(
+      `/organizations/${organizationId}`,
+      { logoUrl: 'asset:garden' },
+    );
+    expect(organization.logoUrl).toBe('asset:garden');
+
+    await organizer.post(`/organizations/${organizationId}/invitations`, {
+      email: heir.email,
+    });
+    const [invitation] = (await heir.get('/organization-invitations/mine'))
+      .data;
+    await heir.post(`/organization-invitations/${invitation.id}/accept`);
+
+    const { data: transfer } = await organizer.post(
+      `/organizations/${organizationId}/representative-transfers`,
+      { toUserId: heir.userId },
+    );
+    const mine = '/organization-representative-transfers/mine';
+    for (const person of [organizer, heir]) {
+      expect((await person.get(mine)).data).toEqual([
+        expect.objectContaining({ id: transfer.id, toName: 'Người Kế Nhiệm' }),
+      ]);
+    }
+    expect((await notices(heir)).map((item) => item.data.screen)).toEqual([
+      'organizer',
+      'organizer',
+    ]);
+    await heir.post(
+      `/organization-representative-transfers/${transfer.id}/accept`,
+    );
+    const [membership] = (await heir.get('/organizations/mine')).data;
+    expect(membership.membershipRole).toBe('PRIMARY_REPRESENTATIVE');
+  });
+
+  it('tải được tệp Excel mẫu mà không cần đăng nhập', async () => {
+    const response = await test.app.inject(
+      '/public/templates/task-assignments.xlsx',
+    );
+    expect(response.statusCode).toBe(200);
+    expect(response.rawPayload.subarray(0, 2).toString()).toBe('PK');
   });
 
   it('đổi trạng thái tuyển theo mọi chiều khi chưa bắt đầu', async () => {

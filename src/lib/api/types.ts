@@ -254,4 +254,4 @@ export type DeviceSession = { id: string; deviceName: string | null; userAgent: 
 export type Ticket = { id: string; subject: string; message: string; status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED'; reply: string | null; repliedAt?: string | null; createdAt: string };
 export type PublicStats = { campaigns: number; completedCampaigns: number; volunteers: number; serviceHours: number; organizations: number; raisedAmountVnd: number; reportedSpendingVnd: number };
 export type PublicOrganization = { id: string; name: string; description: string | null; logoUrl: string | null; campaignCount: number; categories: string[] };
-export type MyOrganization = { id: string; name: string; description: string | null; status: string; verificationStatus: VerificationStatus; membershipRole: string; contactEmail?: string | null; contactPhone?: string | null };
+export type MyOrganization = { id: string; name: string; description: string | null; logoUrl: string | null; status: string; verificationStatus: VerificationStatus; membershipRole: string; contactEmail?: string | null; contactPhone?: string | null };

@@ -58,13 +58,13 @@ export type CampaignForm = {
   title: string; summary: string; description: string; category: string; city: string; format: 'ONSITE' | 'ONLINE';
   locationName: string; startAt: string; endAt: string; applicationDeadline: string; capacity: string;
   audience: string; preparation: string; skills: string; benefits: string; beneficiary: string;
-  contactName: string; contactPhone: string; coverImageUrl: string;
+  contactName: string; contactPhone: string; coverImageUrl: string; story: string; galleryUrls: string[];
 };
 export const emptyCampaign: CampaignForm = {
   title: '', summary: '', description: '', category: 'Cộng đồng', city: '', format: 'ONSITE',
   locationName: '', startAt: '', endAt: '', applicationDeadline: '', capacity: '',
   audience: '', preparation: '', skills: '', benefits: '', beneficiary: '',
-  contactName: '', contactPhone: '', coverImageUrl: '',
+  contactName: '', contactPhone: '', coverImageUrl: '', story: '', galleryUrls: [],
 };
 const list = (value: string) => value.split(',').map((item) => item.trim()).filter(Boolean);
 const PHONE = /^(?:\+84|0)\d{9}$/;
@@ -79,6 +79,7 @@ export function fromCampaign(campaign: { [K in keyof CampaignForm]?: unknown }):
     applicationDeadline: toLocalInput(text(campaign.applicationDeadline)), capacity: campaign.capacity ? String(campaign.capacity) : '',
     audience: text(campaign.audience), preparation: text(campaign.preparation), skills: names(campaign.skills), benefits: names(campaign.benefits),
     beneficiary: text(campaign.beneficiary), contactName: text(campaign.contactName), contactPhone: text(campaign.contactPhone), coverImageUrl: text(campaign.coverImageUrl),
+    story: text(campaign.story), galleryUrls: Array.isArray(campaign.galleryUrls) ? campaign.galleryUrls : [],
   };
 }
 
@@ -102,7 +103,8 @@ export function campaignFormError(form: CampaignForm) {
 export function campaignBody(form: CampaignForm, editing = false) {
   const body: Record<string, unknown> = { title: form.title.trim(), category: form.category, format: form.format, skills: list(form.skills), benefits: list(form.benefits) };
   const put = (key: keyof CampaignForm, value: string | number | null | undefined) => { if (value) body[key] = value; else if (editing) body[key] = null; };
-  (['summary', 'description', 'city', 'locationName', 'audience', 'preparation', 'beneficiary', 'contactName', 'coverImageUrl'] as const).forEach((key) => { put(key, form[key].trim()); });
+  (['summary', 'description', 'city', 'locationName', 'audience', 'preparation', 'beneficiary', 'contactName', 'coverImageUrl', 'story'] as const).forEach((key) => { put(key, form[key].trim()); });
+  if (editing || form.galleryUrls.length) body.galleryUrls = form.galleryUrls;
   put('contactPhone', form.contactPhone.replace(/[\s.-]/g, ''));
   put('capacity', form.capacity.trim() ? Number(form.capacity) : null);
   (['startAt', 'endAt', 'applicationDeadline'] as const).forEach((key) => { put(key, parseLocalDateTime(form[key])); });
