@@ -58,7 +58,7 @@ export default function IntroductionScreen() {
         >
           <View style={s.hero}>
             <Image
-              source={require("../../../assets/about/introduction-hero.png")}
+              source={require("../../../assets/about/introduction-hero.webp")}
               style={s.heroImage}
               resizeMode="cover"
               accessibilityLabel="Kết nối con người. Vì một cộng đồng tốt đẹp hơn. Bàn tay tạo trái tim dưới ánh hoàng hôn."

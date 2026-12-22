@@ -1,39 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { campaigns } from '../src/features/campaigns/data.ts';
-import { campaignDetails, participationState } from '../src/features/campaigns/details.ts';
+import { isFull, seatsLabel, registrationBlock, isActiveApplication, needsConfirmation, canWithdraw, applicationLabels } from '../src/features/campaigns/model.ts';
 
-test('every campaign has its own complete detail content and a timeline matching its hours', () => {
-  for (const campaign of campaigns) {
-    const detail = campaignDetails[campaign.id];
-    assert.ok(detail, campaign.id);
-    assert.ok(detail.tasks.length > 0);
-    assert.ok(detail.timeline.length > 0);
-    const [start, end] = campaign.timeLabel.split('–').map(value => value.trim());
-    assert.equal(detail.timeline[0].time.split('–')[0].trim(), start);
-    assert.equal(detail.timeline.at(-1).time.split('–')[1].trim(), end);
-    for (let i = 1; i < detail.timeline.length; i++) {
-      assert.equal(detail.timeline[i - 1].time.split('–')[1].trim(), detail.timeline[i].time.split('–')[0].trim());
-    }
-  }
+const now = Date.parse('2026-12-20T00:00:00Z');
+const open = { status: 'PUBLISHED', recruitmentStatus: 'OPEN', applicationDeadline: null, capacity: 40, registeredCount: 39 };
+test('the final seat closes registration, unlimited campaigns never fill', () => {
+  assert.equal(isFull(open), false);
+  assert.equal(isFull({ ...open, registeredCount: 40 }), true);
+  assert.equal(isFull({ capacity: null, registeredCount: 9999 }), false);
+  assert.equal(seatsLabel(open), '39/40');
+  assert.equal(seatsLabel({ capacity: null, registeredCount: 7 }), '7');
 });
-
-test('demo registration fills the final seat and cancellation restores availability', () => {
-  assert.deepEqual(participationState(39, 40, true), { count: 40, remaining: 0, full: true, progress: 1 });
-  assert.equal(participationState(39, 40, false).remaining, 1);
-  assert.equal(participationState(39, 40, false).full, false);
+test('registration is blocked with the right reason', () => {
+  assert.equal(registrationBlock(open, now), null);
+  assert.match(registrationBlock({ ...open, registeredCount: 45 }, now), /đủ số lượng/);
+  assert.equal(registrationBlock({ ...open, registeredCount: 45, recruitmentStatus: 'WAITLIST_ONLY' }, now), null);
+  assert.match(registrationBlock({ ...open, recruitmentStatus: 'CLOSED' }, now), /ngừng nhận/);
+  assert.match(registrationBlock({ ...open, applicationDeadline: '2026-12-19T00:00:00Z' }, now), /hết hạn/);
+  assert.match(registrationBlock({ ...open, status: 'CANCELLED' }, now), /hủy/);
+  assert.match(registrationBlock({ ...open, status: 'COMPLETED' }, now), /hoàn thành/);
 });
-
-test('full and over-capacity campaigns stay closed with bounded progress', () => {
-  for (const count of [20, 25]) {
-    const state = participationState(count, 20, false);
-    assert.equal(state.full, true);
-    assert.equal(state.remaining, 0);
-    assert.equal(state.progress, 1);
-  }
-});
-
-test('zero capacity never produces an invalid progress value', () => {
-  assert.equal(participationState(0, 0, false).progress, 0);
-  assert.equal(participationState(0, 0, false).full, true);
+test('closed applications allow a new registration, active ones do not', () => {
+  for (const status of ['REJECTED', 'DECLINED', 'CONFIRMATION_EXPIRED', 'WITHDRAWN', undefined]) assert.equal(isActiveApplication(status), false);
+  for (const status of ['PENDING_REVIEW', 'CONFIRMED', 'WAITLISTED', 'WITHDRAW_REQUESTED']) assert.equal(isActiveApplication(status), true);
+  assert.deepEqual(Object.keys(applicationLabels).filter(needsConfirmation), ['SELECTED_PENDING_CONFIRMATION', 'WAITLIST_INVITED']);
+  assert.equal(canWithdraw('PARTICIPATION_COMPLETED'), false);
+  assert.equal(canWithdraw('CONFIRMED'), true);
 });

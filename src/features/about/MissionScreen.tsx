@@ -19,10 +19,10 @@ import { useAssistantContext } from "../assistant/Assistant";
 
 
 const images = {
-  seed: require("../../../assets/about/mission/mission-seed.png"),
-  landscape: require("../../../assets/about/mission/mission-landscape.png"),
-  community: require("../../../assets/about/mission/mission-community.png"),
-  hands: require("../../../assets/about/mission/mission-hands.png"),
+  seed: require("../../../assets/about/mission/mission-seed.webp"),
+  landscape: require("../../../assets/about/mission/mission-landscape.webp"),
+  community: require("../../../assets/about/mission/mission-community.webp"),
+  hands: require("../../../assets/about/mission/mission-hands.webp"),
 };
 const copy = {
   hero: "NOI tồn tại để trao cơ hội cho mọi người được đóng góp, kết nối và cùng hành động vì những giá trị nhân văn và phát triển bền vững.",
@@ -50,14 +50,6 @@ export default function MissionScreen() {
   const u = Math.min(width, 520) / 853;
 
   const s = styles(u, false);
-  const communitySize = Image.resolveAssetSource(images.community);
-  const handsSize = Image.resolveAssetSource(images.hands);
-
-  const communityRatio =
-    communitySize.width / communitySize.height;
-
-  const handsRatio =
-    handsSize.width / handsSize.height;
   useAssistantContext("Sứ mệnh", { page: "Sứ mệnh", ...copy });
   const back = () =>
     router.canGoBack() ? router.back() : router.replace("/about");

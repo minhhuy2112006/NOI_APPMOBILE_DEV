@@ -1,17 +1,18 @@
 import { ActionBackground as BrandActionBackground } from '../../components/ui';
 import { theme as buttonTheme } from '../../theme/tokens';
-import { type ComponentProps, type PropsWithChildren } from "react";
+import { useState, type ComponentProps, type PropsWithChildren } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -73,21 +74,25 @@ export function Action({
   onPress,
   filled = false,
   muted = false,
+  disabled = false,
 }: {
   title: string;
   icon?: IconName;
   onPress: () => void;
   filled?: boolean;
   muted?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={(state) => [(({ pressed }) => [
         s.action,
         filled && s.filled,
-        { opacity: pressed ? 0.65 : 1 },
+        { opacity: disabled ? 0.5 : pressed ? 0.65 : 1 },
       ])(state), { overflow: 'hidden', borderColor: 'transparent' }]}
     >{muted ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#E7EFFC", borderWidth: 1, borderColor: "#BED0EE", borderRadius: 12 }]} /> : <BrandActionBackground radius={0} disabled={false} />}
       {icon && (
@@ -123,11 +128,18 @@ export function Layout({
   children,
   rose = false,
   help,
+  refresh,
 }: PropsWithChildren<{
   title: string;
   rose?: boolean;
   help?: () => void;
+  refresh?: () => Promise<unknown>;
 }>) {
+  const [refreshing, setRefreshing] = useState(false);
+  const pull = async () => {
+    setRefreshing(true);
+    try { await refresh?.(); } finally { setRefreshing(false); }
+  };
   return (
     <LinearGradient
       colors={
@@ -146,7 +158,7 @@ export function Layout({
         <View style={s.header}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Quay lại Tài khoản"
+            accessibilityLabel="Quay lại"
             onPress={() =>
               router.canGoBack()
                 ? router.back()
@@ -182,6 +194,7 @@ export function Layout({
         </View>
 
         <ScrollView
+          refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={() => void pull()} tintColor={pink} /> : undefined}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={s.content}
@@ -203,6 +216,7 @@ export function Sheet({
   visible: boolean;
   close: () => void;
 }>) {
+  const insets = useSafeAreaInsets();
   return (
     <Modal
       visible={visible}
@@ -218,7 +232,7 @@ export function Sheet({
         }
         style={s.scrim}
       >
-        <View style={s.sheet}>
+        <View accessibilityViewIsModal style={[s.sheet, { paddingBottom: Math.max(12, insets.bottom) }]}>
           <View style={s.sectionHead}>
             <Heading>{title}</Heading>
 
@@ -306,6 +320,7 @@ export function Quick({
   );
 }
 export const s = StyleSheet.create({
+  formError: { color: '#B12E46', fontSize: 14, lineHeight: 21 },
     fill: { flex: 1 },
     header: { flexDirection: "row", alignItems: "center", minHeight: 58 },
     headerAction: {
@@ -354,6 +369,7 @@ export const s = StyleSheet.create({
     linkText: { color: pink, fontSize: 12 },
     action: {
       flex: 1,
+      minWidth: 86,
       minHeight: 42,
       paddingHorizontal: 7,
       paddingVertical: 8,
@@ -500,9 +516,9 @@ export const s = StyleSheet.create({
       borderTopLeftRadius: 24,
       borderTopRightRadius: 24,
       padding: 18,
-      paddingBottom: 28,
+      paddingBottom: 12,
     },
-    sheetContent: { gap: 14, paddingBottom: 16 },
+    sheetContent: { gap: 14, paddingBottom: 8 },
     input: {
       borderWidth: 1,
       borderColor: "#E3D9EE",
@@ -570,9 +586,10 @@ export const s = StyleSheet.create({
     badgeText: { color: "#4373AD", fontSize: 11, fontWeight: "600" },
     meta: { flexDirection: "row", gap: 7 },
     metaText: { flex: 1, color: "#7986A9", fontSize: 12, lineHeight: 17 },
-    registrationActions: { flexDirection: "row", gap: 7 },
+    registrationActions: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
     registrationStatus: {
       flex: 1,
+      minWidth: 86,
       minHeight: 40,
       borderRadius: 11,
       borderWidth: 1,

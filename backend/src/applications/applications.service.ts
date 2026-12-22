@@ -1,3 +1,8 @@
+import { PointsService } from '../rewards/points.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import {
+  isSerializationFailure,
+} from '../database/database-error';
 import {
     ConflictException,
     Injectable,
@@ -21,6 +26,7 @@ import {
     campaignApplications,
     campaignPositions,
     campaigns,
+    organizations,
     users,
   } from '../database/schema';
   import {
@@ -38,245 +44,171 @@ import {
     CreateCampaignApplicationDto,
   } from './dto/create-campaign-application.dto';
   
-  @Injectable()
+  const APPLICATION_MESSAGES: Partial<
+  Record<
+    (typeof campaignApplications.$inferSelect)['status'],
+    { title: string; body: string }
+  >
+> = {
+  SELECTED_PENDING_CONFIRMATION: {
+    title: 'Bạn đã được chọn',
+    body: 'hãy xác nhận tham gia trong 48 giờ để giữ suất.',
+  },
+  WAITLISTED: {
+    title: 'Bạn đang ở danh sách chờ',
+    body: 'ban tổ chức sẽ mời bạn khi có suất trống.',
+  },
+  WAITLIST_INVITED: {
+    title: 'Có suất dành cho bạn',
+    body: 'hãy phản hồi lời mời trong 24 giờ.',
+  },
+  REJECTED: {
+    title: 'Đơn đăng ký chưa phù hợp',
+    body: 'cảm ơn bạn đã quan tâm. Hãy thử các chiến dịch khác nhé.',
+  },
+  WITHDRAWN: {
+    title: 'Đã duyệt yêu cầu rút',
+    body: 'bạn không còn trong danh sách tham gia.',
+  },
+  PARTICIPATION_COMPLETED: {
+    title: 'Hoàn thành chiến dịch',
+    body: 'cảm ơn bạn! Điểm Phước đã được cộng vào ví.',
+  },
+};
+
+@Injectable()
   export class ApplicationsService {
     constructor(
       private readonly database:
         DatabaseService,
-      private readonly authorization:
-        OrganizationAuthorizationService,
+      private readonly authorization: OrganizationAuthorizationService,
+    private readonly notifications: NotificationsService,
+    private readonly points: PointsService,
     ) {}
   
-    async apply(
-      applicantUserId: string,
-      campaignId: string,
-      dto: CreateCampaignApplicationDto,
-    ) {
-      const [campaign] =
-        await this.database.db
-          .select({
-            id:
-              campaigns.id,
-  
-            status:
-              campaigns.status,
-  
-            recruitmentStatus:
-              campaigns.recruitmentStatus,
-          })
-          .from(campaigns)
-          .where(
-            eq(
-              campaigns.id,
-              campaignId,
-            ),
-          )
-          .limit(1);
-  
-      if (!campaign) {
-        throw new NotFoundException({
-          code:
-            'CAMPAIGN_NOT_FOUND',
-  
-          message:
-            'Không tìm thấy chiến dịch.',
-        });
-      }
-  
-      /*
-       * Chỉ campaign đã PUBLISHED mới nhận application.
-       *
-       * ONGOING dù còn dữ liệu recruitment cũ
-       * cũng tuyệt đối không được nhận thêm người.
-       */
-      if (
-        campaign.status !== 'PUBLISHED'
-      ) {
-        throw new ConflictException({
-          code:
-            'CAMPAIGN_NOT_ACCEPTING_APPLICATIONS',
-  
-          message:
-            'Chiến dịch hiện không nhận đơn ứng tuyển.',
-        });
-      }
-  
-      // CLOSED = không nhận bất kỳ đơn mới nào.
-      if (
-        campaign.recruitmentStatus
-        === 'CLOSED'
-      ) {
-        throw new ConflictException({
-          code:
-            'CAMPAIGN_RECRUITMENT_CLOSED',
-  
-          message:
-            'Chiến dịch đã đóng tuyển.',
-        });
-      }
-  
-      const [position] =
-        await this.database.db
-          .select({
-            id:
-              campaignPositions.id,
-  
-            campaignId:
-              campaignPositions.campaignId,
-  
-            isActive:
-              campaignPositions.isActive,
-          })
-          .from(campaignPositions)
-          .where(
-            and(
-              eq(
-                campaignPositions.id,
-                dto.positionId,
-              ),
-  
-              /*
-               * Không cho user gửi positionId
-               * thuộc một campaign khác.
-               */
-              eq(
-                campaignPositions.campaignId,
-                campaignId,
-              ),
-  
-              eq(
-                campaignPositions.isActive,
-                true,
-              ),
-            ),
-          )
-          .limit(1);
-  
-      if (!position) {
-        throw new NotFoundException({
-          code:
-            'CAMPAIGN_POSITION_NOT_AVAILABLE',
-  
-          message:
-            'Vị trí ứng tuyển không tồn tại hoặc không còn hoạt động.',
-        });
-      }
-  
-      /*
-       * Một user chỉ được có một application
-       * trong một campaign.
-       */
-      const [existingApplication] =
-        await this.database.db
-          .select({
-            id:
-              campaignApplications.id,
-  
-            status:
-              campaignApplications.status,
-          })
-          .from(campaignApplications)
-          .where(
-            and(
-              eq(
-                campaignApplications.campaignId,
-                campaignId,
-              ),
-  
-              eq(
-                campaignApplications.applicantUserId,
-                applicantUserId,
-              ),
-            ),
-          )
-          .limit(1);
-  
-      if (existingApplication) {
-        throw new ConflictException({
-          code:
-            'CAMPAIGN_APPLICATION_ALREADY_EXISTS',
-  
-          message:
-            'Bạn đã có đơn ứng tuyển cho chiến dịch này.',
-        });
-      }
-  
-      /*
-       * Không tự động waitlist vì hết capacity.
-       *
-       * OPEN:
-       * user chủ động apply bình thường
-       * → PENDING_REVIEW.
-       *
-       * WAITLIST_ONLY:
-       * user biết chiến dịch chỉ nhận danh sách chờ
-       * → WAITLISTED.
-       */
-      const initialStatus =
-        campaign.recruitmentStatus
-        === 'WAITLIST_ONLY'
-          ? 'WAITLISTED'
-          : 'PENDING_REVIEW';
-  
-      const now =
-        new Date();
-  
-      try {
-        const [application] =
-          await this.database.db
-            .insert(
-              campaignApplications,
-            )
-            .values({
-              campaignId,
-  
-              positionId:
-                dto.positionId,
-  
-              applicantUserId,
-  
-              motivation:
-                dto.motivation ?? null,
-  
-              status:
-                initialStatus,
-  
-              waitlistedAt:
-                initialStatus ===
-                'WAITLISTED'
-                  ? now
-                  : null,
-            })
-            .returning();
-  
-        return application;
-      } catch (error: unknown) {
-        /*
-         * Database unique constraint là lớp bảo vệ cuối
-         * nếu 2 request Apply chạy gần như đồng thời.
-         */
-        if (
-          typeof error === 'object'
-          && error !== null
-          && 'code' in error
-          && (
-            error as {
-              code?: string;
-            }
-          ).code === '23505'
-        ) {
-          throw new ConflictException({
-            code:
-              'CAMPAIGN_APPLICATION_ALREADY_EXISTS',
-  
-            message:
-              'Bạn đã có đơn ứng tuyển cho chiến dịch này.',
-          });
-        }
-  
-        throw error;
-      }
+  async apply(
+    applicantUserId: string,
+    campaignId: string,
+    dto: CreateCampaignApplicationDto,
+  ) {
+    const [campaign] = await this.database.db
+      .select({
+        id: campaigns.id,
+        title: campaigns.title,
+        createdByUserId: campaigns.createdByUserId,
+        status: campaigns.status,
+        recruitmentStatus: campaigns.recruitmentStatus,
+        applicationDeadline: campaigns.applicationDeadline,
+      })
+      .from(campaigns)
+      .where(eq(campaigns.id, campaignId))
+      .limit(1);
+
+    if (!campaign) {
+      throw new NotFoundException({
+        code: 'CAMPAIGN_NOT_FOUND',
+        message: 'Không tìm thấy chiến dịch.',
+      });
     }
+
+    if (campaign.status !== 'PUBLISHED') {
+      throw new ConflictException({
+        code: 'CAMPAIGN_NOT_ACCEPTING_APPLICATIONS',
+        message: 'Chiến dịch hiện không nhận đơn ứng tuyển.',
+      });
+    }
+
+    if (
+      campaign.recruitmentStatus === 'CLOSED' ||
+      (campaign.applicationDeadline &&
+        campaign.applicationDeadline.getTime() <= Date.now())
+    ) {
+      throw new ConflictException({
+        code: 'CAMPAIGN_RECRUITMENT_CLOSED',
+        message: 'Chiến dịch đã đóng tuyển.',
+      });
+    }
+
+    const [position] = await this.database.db
+      .select({ id: campaignPositions.id })
+      .from(campaignPositions)
+      .where(
+        and(
+          eq(campaignPositions.id, dto.positionId),
+          eq(campaignPositions.campaignId, campaignId),
+          eq(campaignPositions.isActive, true),
+        ),
+      )
+      .limit(1);
+
+    if (!position) {
+      throw new NotFoundException({
+        code: 'CAMPAIGN_POSITION_NOT_AVAILABLE',
+        message: 'Vị trí ứng tuyển không tồn tại hoặc không còn hoạt động.',
+      });
+    }
+
+    const now = new Date();
+    const waitlisted = campaign.recruitmentStatus === 'WAITLIST_ONLY';
+    const values = {
+      positionId: dto.positionId,
+      motivation: dto.motivation ?? null,
+      contactPhone: dto.contactPhone ?? null,
+      skills: dto.skills ?? [],
+      status: waitlisted ? ('WAITLISTED' as const) : ('PENDING_REVIEW' as const),
+      waitlistedAt: waitlisted ? now : null,
+    };
+
+    /*
+     * Mỗi người có một đơn cho mỗi chiến dịch. Đơn đã tự rút, từ chối lời mời
+     * hoặc quá hạn xác nhận được mở lại; đơn đang xử lý hoặc bị loại thì không.
+     */
+    const [application] = await this.database.db
+      .insert(campaignApplications)
+      .values({ campaignId, applicantUserId, ...values })
+      .onConflictDoUpdate({
+        target: [
+          campaignApplications.campaignId,
+          campaignApplications.applicantUserId,
+        ],
+        set: {
+          ...values,
+          reviewNote: null,
+          confirmationExpiresAt: null,
+          selectedAt: null,
+          confirmedAt: null,
+          waitlistInvitedAt: null,
+          declinedAt: null,
+          confirmationExpiredAt: null,
+          withdrawRequestedAt: null,
+          withdrawnAt: null,
+          createdAt: now,
+          updatedAt: now,
+        },
+        setWhere: inArray(campaignApplications.status, [
+          'WITHDRAWN',
+          'DECLINED',
+          'CONFIRMATION_EXPIRED',
+        ]),
+      })
+      .returning();
+
+    if (!application) {
+      throw new ConflictException({
+        code: 'CAMPAIGN_APPLICATION_ALREADY_EXISTS',
+        message: 'Bạn đã có đơn ứng tuyển cho chiến dịch này.',
+      });
+    }
+
+    await this.notifications.notify(campaign.createdByUserId, {
+      type: 'SYSTEM',
+      title: 'Có đơn đăng ký mới',
+      body: `"${campaign.title}" vừa nhận thêm một đơn đăng ký tình nguyện.`,
+      data: { managedCampaignId: campaignId },
+    });
+
+    return application;
+  }
   
     async getMine(
       applicantUserId: string,
@@ -289,8 +221,21 @@ import {
           campaignId:
             campaignApplications.campaignId,
   
-          campaignTitle:
-            campaigns.title,
+          campaignTitle: campaigns.title,
+        campaignCategory: campaigns.category,
+        campaignCoverImageUrl: campaigns.coverImageUrl,
+        campaignCity: campaigns.city,
+        campaignLocationName: campaigns.locationName,
+        campaignStartAt: campaigns.startAt,
+        campaignEndAt: campaigns.endAt,
+        campaignStatus: campaigns.status,
+        organizationName: organizations.name,
+        contactName: campaigns.contactName,
+        contactPhone: campaigns.contactPhone,
+        reviewNote: campaignApplications.reviewNote,
+        rejectedAt: campaignApplications.rejectedAt,
+        withdrawnAt: campaignApplications.withdrawnAt,
+        participationCompletedAt: campaignApplications.participationCompletedAt,
   
           positionId:
             campaignApplications.positionId,
@@ -340,7 +285,8 @@ import {
             campaignPositions.id,
           ),
         )
-        .where(
+        .innerJoin(organizations, eq(campaigns.organizationId, organizations.id))
+      .where(
           eq(
             campaignApplications.applicantUserId,
             applicantUserId,
@@ -392,8 +338,13 @@ import {
             applicantName:
               users.name,
       
-            applicantEmail:
-              users.email,
+            applicantEmail: users.email,
+        applicantAvatarUrl: users.avatarUrl,
+        applicantCity: users.city,
+        contactPhone: campaignApplications.contactPhone,
+        skills: campaignApplications.skills,
+        reviewNote: campaignApplications.reviewNote,
+        withdrawRequestedAt: campaignApplications.withdrawRequestedAt,
       
             motivation:
               campaignApplications.motivation,
@@ -580,8 +531,8 @@ import {
       
                 confirmationExpiresAt,
       
-                updatedAt:
-                  now,
+                reviewNote: dto.reviewNote ?? null,
+            updatedAt: now,
               })
               .where(
                 and(
@@ -612,7 +563,7 @@ import {
             });
           }
       
-          return updated;
+          return this.announce(updated);
         }
       
         if (
@@ -630,8 +581,8 @@ import {
                 waitlistedAt:
                   now,
       
-                updatedAt:
-                  now,
+                reviewNote: dto.reviewNote ?? null,
+            updatedAt: now,
               })
               .where(
                 and(
@@ -658,7 +609,7 @@ import {
             });
           }
       
-          return updated;
+          return this.announce(updated);
         }
       
         /*
@@ -676,8 +627,8 @@ import {
               rejectedAt:
                 now,
       
-              updatedAt:
-                now,
+              reviewNote: dto.reviewNote ?? null,
+            updatedAt: now,
             })
             .where(
               and(
@@ -704,7 +655,7 @@ import {
           });
         }
       
-        return updated;
+        return this.announce(updated);
     
     }
 
@@ -1007,9 +958,12 @@ import {
                           application.campaignId,
                         ),
       
-                        eq(
+                        inArray(
                           campaignApplications.status,
-                          'CONFIRMED',
+                          [
+                            'CONFIRMED',
+                            'WITHDRAW_REQUESTED',
+                          ],
                         ),
                       ),
                     );
@@ -1048,9 +1002,12 @@ import {
                           application.positionId,
                         ),
       
-                        eq(
+                        inArray(
                           campaignApplications.status,
-                          'CONFIRMED',
+                          [
+                            'CONFIRMED',
+                            'WITHDRAW_REQUESTED',
+                          ],
                         ),
                       ),
                     );
@@ -1191,14 +1148,7 @@ import {
            * 40001 = serialization_failure.
            */
           if (
-            typeof error === 'object'
-            && error !== null
-            && 'code' in error
-            && (
-              error as {
-                code?: string;
-              }
-            ).code === '40001'
+            isSerializationFailure(error)
           ) {
             throw new ConflictException({
               code:
@@ -1463,7 +1413,7 @@ import {
           });
         }
       
-        return updated;
+        return this.announce(updated);
     }
 
     async acceptWaitlistInvite(
@@ -1681,149 +1631,104 @@ import {
           });
     }
 
-    async requestWithdrawal(
-        applicantUserId: string,
-        applicationId: string,
-      ) {
-        const [application] =
-          await this.database.db
-            .select({
-              id:
-                campaignApplications.id,
-      
-              campaignId:
-                campaignApplications.campaignId,
-      
-              status:
-                campaignApplications.status,
-      
-              campaignStatus:
-                campaigns.status,
-            })
-            .from(
-              campaignApplications,
-            )
-            .innerJoin(
-              campaigns,
-              eq(
-                campaignApplications.campaignId,
-                campaigns.id,
-              ),
-            )
-            .where(
-              and(
-                eq(
-                  campaignApplications.id,
-                  applicationId,
-                ),
-      
-                // Chỉ chủ application mới được yêu cầu rút.
-                eq(
-                  campaignApplications.applicantUserId,
-                  applicantUserId,
-                ),
-              ),
-            )
-            .limit(1);
-      
-        if (!application) {
-          throw new NotFoundException({
-            code:
-              'CAMPAIGN_APPLICATION_NOT_FOUND',
-      
-            message:
-              'Không tìm thấy đơn tham gia.',
-          });
-        }
-      
-        /*
-         * Chỉ TNV đã CONFIRMED mới cần luồng withdrawal.
-         *
-         * Các trạng thái chưa confirm không chiếm slot,
-         * nên sẽ dùng decline/cancel flow riêng.
-         */
-        if (
-          application.status !==
-          'CONFIRMED'
-        ) {
-          throw new ConflictException({
-            code:
-              'CAMPAIGN_APPLICATION_NOT_WITHDRAWABLE',
-      
-            message:
-              'Chỉ tình nguyện viên đã xác nhận tham gia mới được gửi yêu cầu rút.',
-          });
-        }
-      
-        /*
-         * Cho phép yêu cầu rút khi campaign:
-         * - đã publish nhưng chưa bắt đầu
-         * - hoặc đang diễn ra
-         *
-         * Campaign đã hoàn thành/hủy thì không còn dùng flow này.
-         */
-        if (
-          application.campaignStatus !==
-            'PUBLISHED'
-          &&
-          application.campaignStatus !==
-            'ONGOING'
-        ) {
-          throw new ConflictException({
-            code:
-              'CAMPAIGN_WITHDRAWAL_CLOSED',
-      
-            message:
-              'Chiến dịch hiện không còn nhận yêu cầu rút.',
-          });
-        }
-      
-        const now =
-          new Date();
-      
-        const [updated] =
-          await this.database.db
-            .update(
-              campaignApplications,
-            )
-            .set({
-              status:
-                'WITHDRAW_REQUESTED',
-      
-              withdrawRequestedAt:
-                now,
-      
-              updatedAt:
-                now,
-            })
-            .where(
-              and(
-                eq(
-                  campaignApplications.id,
-                  applicationId,
-                ),
-      
-                // Conditional update chống xử lý đồng thời.
-                eq(
-                  campaignApplications.status,
-                  'CONFIRMED',
-                ),
-              ),
-            )
-            .returning();
-      
-        if (!updated) {
-          throw new ConflictException({
-            code:
-              'CAMPAIGN_APPLICATION_STATE_CONFLICT',
-      
-            message:
-              'Trạng thái đơn tham gia đã thay đổi.',
-          });
-        }
-      
-        return updated;
+  /**
+   * Chưa giữ suất thì rút được ngay; đã xác nhận tham gia thì cần
+   * ban tổ chức đồng ý để kịp sắp xếp người thay.
+   */
+  async requestWithdrawal(applicantUserId: string, applicationId: string) {
+    const [application] = await this.database.db
+      .select({
+        status: campaignApplications.status,
+        campaignId: campaigns.id,
+        campaignTitle: campaigns.title,
+        campaignStatus: campaigns.status,
+        campaignOwnerId: campaigns.createdByUserId,
+      })
+      .from(campaignApplications)
+      .innerJoin(campaigns, eq(campaignApplications.campaignId, campaigns.id))
+      .where(
+        and(
+          eq(campaignApplications.id, applicationId),
+          eq(campaignApplications.applicantUserId, applicantUserId),
+        ),
+      )
+      .limit(1);
+
+    if (!application) {
+      throw new NotFoundException({
+        code: 'CAMPAIGN_APPLICATION_NOT_FOUND',
+        message: 'Không tìm thấy đơn tham gia.',
+      });
     }
+
+    const immediate = [
+      'PENDING_REVIEW',
+      'WAITLISTED',
+      'WAITLIST_INVITED',
+      'SELECTED_PENDING_CONFIRMATION',
+    ].includes(application.status);
+
+    if (!immediate && application.status !== 'CONFIRMED') {
+      throw new ConflictException({
+        code: 'CAMPAIGN_APPLICATION_NOT_WITHDRAWABLE',
+        message: 'Đơn tham gia hiện không thể rút.',
+      });
+    }
+
+    if (
+      !immediate &&
+      application.campaignStatus !== 'PUBLISHED' &&
+      application.campaignStatus !== 'ONGOING'
+    ) {
+      throw new ConflictException({
+        code: 'CAMPAIGN_WITHDRAWAL_CLOSED',
+        message: 'Chiến dịch hiện không còn nhận yêu cầu rút.',
+      });
+    }
+
+    const now = new Date();
+    const [updated] = await this.database.db
+      .update(campaignApplications)
+      .set(
+        immediate
+          ? {
+              status: 'WITHDRAWN',
+              withdrawnAt: now,
+              confirmationExpiresAt: null,
+              updatedAt: now,
+            }
+          : {
+              status: 'WITHDRAW_REQUESTED',
+              withdrawRequestedAt: now,
+              updatedAt: now,
+            },
+      )
+      .where(
+        and(
+          eq(campaignApplications.id, applicationId),
+          eq(campaignApplications.status, application.status),
+        ),
+      )
+      .returning();
+
+    if (!updated) {
+      throw new ConflictException({
+        code: 'CAMPAIGN_APPLICATION_STATE_CONFLICT',
+        message: 'Trạng thái đơn tham gia đã thay đổi.',
+      });
+    }
+
+    if (!immediate) {
+      await this.notifications.notify(application.campaignOwnerId, {
+        type: 'SYSTEM',
+        title: 'Yêu cầu rút tham gia',
+        body: `Có tình nguyện viên xin rút khỏi "${application.campaignTitle}".`,
+        data: { managedCampaignId: application.campaignId },
+      });
+    }
+
+    return updated;
+  }
 
     async approveWithdrawal(
         requestingUserId: string,
@@ -1956,7 +1861,7 @@ import {
           });
         }
       
-        return updated;
+        return this.announce(updated);
     }
 
     async completeParticipation(
@@ -2114,6 +2019,37 @@ import {
          * Không cộng điểm tại đây.
          * Points sẽ được xử lý bằng ledger ở Phase 9.
          */
-        return updated;
+        await this.points.awardPending(updated.applicantUserId);
+
+    return this.announce(updated);
     }
+
+  /** Báo cho tình nguyện viên khi ban tổ chức thay đổi trạng thái đơn. */
+  private async announce(
+    application: typeof campaignApplications.$inferSelect,
+  ) {
+    const message = APPLICATION_MESSAGES[application.status];
+
+    if (message) {
+      const [campaign] = await this.database.db
+        .select({ title: campaigns.title })
+        .from(campaigns)
+        .where(eq(campaigns.id, application.campaignId))
+        .limit(1);
+
+      await this.notifications.notify(application.applicantUserId, {
+        type: 'CAMPAIGN',
+        title: message.title,
+        body: [`${campaign?.title}: ${message.body}`, application.reviewNote]
+          .filter(Boolean)
+          .join(' '),
+        data: {
+          applicationId: application.id,
+          campaignId: application.campaignId,
+        },
+      });
+    }
+
+    return application;
   }
+}

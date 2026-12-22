@@ -1,3 +1,6 @@
+import { CampaignContentService } from './campaign-content.service';
+import { CampaignCatalogService } from './campaign-catalog.service';
+import { CampaignContentController, FavoritesController } from './campaign-content.controller';
 import {
     Module,
   } from '@nestjs/common';
@@ -42,6 +45,8 @@ import {
     ],
   
     controllers: [
+    CampaignContentController,
+    FavoritesController,
       CampaignsController,
       OrganizationCampaignsController,
       AdminCampaignsController,
@@ -51,6 +56,8 @@ import {
     ],
   
     providers: [
+    CampaignCatalogService,
+    CampaignContentService,
       CampaignsService,
       CampaignPositionsService,
     ],

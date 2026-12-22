@@ -1,3 +1,9 @@
+import { Sheet, Copy, Action } from '../account/AccountScreenShared';
+import { CampaignImage } from '../../components/CampaignImage';
+import { QueryView } from '../../components/AsyncStates';
+import type { PublicOrganization as Organization } from '../../lib/api/types';
+import { useCampaigns, usePublicOrganizations } from '../../lib/queries';
+import { searchOrganizations } from './content';
 import { useAboutTypography } from './aboutTypography';
 import { ActionBackground as BrandActionBackground } from '../../components/ui';
 import { theme as buttonTheme } from '../../theme/tokens';
@@ -18,149 +24,19 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack } from "expo-router";
 
 /* =========================================================
-   ẢNH
-   Nếu project của bạn có đường dẫn khác,
-   chỉ cần sửa 3 dòng require này.
-========================================================= */
-
-const images = {
-  environment: require("../../../assets/campaigns/community.webp"),
-  education: require("../../../assets/campaigns/books.webp"),
-  community: require("../../../assets/campaigns/meals.webp"),
-};
-
-/* =========================================================
-   TYPES
-========================================================= */
-
-type CategoryId =
-  | "all"
-  | "education"
-  | "environment"
-  | "community";
-
-type Organization = {
-  id: string;
-  name: string;
-  description: string;
-  category: Exclude<CategoryId, "all">;
-  campaigns: number;
-  image: any;
-};
-
-/* =========================================================
-   DATA MẪU
-========================================================= */
-
-const organizations: Organization[] = [
-  {
-    id: "mam-xanh",
-    name: "Nhóm Mầm Xanh (mẫu)",
-    description:
-      "Bảo vệ môi trường và phát triển lối sống bền vững.",
-    category: "environment",
-    campaigns: 2,
-    image: images.environment,
-  },
-  {
-    id: "sach-cho-em",
-    name: "Nhóm Sách Cho Em (mẫu)",
-    description:
-      "Hỗ trợ giáo dục và mang cơ hội học tập đến cộng đồng.",
-    category: "education",
-    campaigns: 1,
-    image: images.education,
-  },
-  {
-    id: "bep-chia-se",
-    name: "Bếp Chia Sẻ (mẫu)",
-    description:
-      "Đồng hành và hỗ trợ những hoàn cảnh cần được sẻ chia.",
-    category: "community",
-    campaigns: 2,
-    image: images.community,
-  },
-];
-
-/* =========================================================
    CATEGORY
 ========================================================= */
 
-const categories = [
-    {
-      id: "all" as CategoryId,
-      label: "Tất cả",
-      icon: null,
-    },
-    {
-      id: "education" as CategoryId,
-      label: "Giáo dục",
-      icon: "school",
-    },
-    {
-      id: "environment" as CategoryId,
-      label: "Môi trường",
-      icon: "leaf",
-    },
-    {
-      id: "community" as CategoryId,
-      label: "Cộng đồng",
-      icon: "people",
-    },
-  ];
 
 /* =========================================================
    CATEGORY CONFIG
 ========================================================= */
 
-function getCategoryConfig(
-    category: Organization["category"]
-  ) {
-    switch (category) {
-      case "environment":
-        return {
-          label: "Môi trường",
-          icon: "leaf" as const,
-  
-          color: "#259C69",
-          background: "#E9F8EE",
-        };
-  
-      case "education":
-        return {
-          label: "Giáo dục",
-          icon: "school" as const,
-  
-          color: "#8253C9",
-          background: "#F4E7FC",
-        };
-  
-      case "community":
-        return {
-          label: "Cộng đồng",
-          icon: "people" as const,
-  
-          color: "#D54DA5",
-          background: "#FDE7F5",
-        };
-    }
-  }
-
-function getFilterIconColor(id: CategoryId) {
-    switch (id) {
-      case "education":
-        return "#6656B8";
-  
-      case "environment":
-        return "#2FA56F";
-  
-      case "community":
-        return "#6B63B5";
-  
-      default:
-        return "#68738A";
-    }
-  }
+const categoryStyles: Record<string, { icon: "leaf" | "school" | "people"; color: string; background: string }> = {
+  "Môi trường": { icon: "leaf", color: "#259C69", background: "#E9F8EE" },
+  "Giáo dục": { icon: "school", color: "#8253C9", background: "#F4E7FC" },
+};
+const categoryStyle = (label: string) => categoryStyles[label] ?? { icon: "people" as const, color: "#D54DA5", background: "#FDE7F5" };
 
 /* =========================================================
    ORGANIZATION CARD
@@ -172,8 +48,11 @@ function OrganizationCard({
   item: Organization;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [details, setDetails] = useState(false);
+  const related = useCampaigns({ organizationId: item.id }, details);
 
-  const category = getCategoryConfig(item.category);
+  const label = item.categories[0] ?? "Cộng đồng";
+  const category = categoryStyle(label);
 
   return (
     <Pressable
@@ -193,11 +72,7 @@ function OrganizationCard({
 
       <View style={styles.cardMain}>
         {/* ẢNH */}
-        <Image
-          source={item.image}
-          style={styles.organizationImage}
-          resizeMode="cover"
-        />
+        <CampaignImage value={item.logoUrl} category={label} style={styles.organizationImage} />
 
         {/* NỘI DUNG */}
         <View style={styles.organizationContent}>
@@ -224,7 +99,7 @@ function OrganizationCard({
             style={styles.organizationDescription}
             numberOfLines={expanded ? undefined : 2}
           >
-            {item.description}
+            {item.description ?? "Tổ chức đồng hành cùng NOI."}
           </Text>
 
           <View style={styles.organizationBottom}>
@@ -252,7 +127,7 @@ function OrganizationCard({
                   },
                 ]}
               >
-                {category.label}
+                {label}
               </Text>
             </View>
 
@@ -265,7 +140,7 @@ function OrganizationCard({
               />
 
               <Text style={styles.campaignCountText}>
-                {item.campaigns} chiến dịch
+                {item.campaignCount} chiến dịch
               </Text>
             </View>
           </View>
@@ -291,6 +166,7 @@ function OrganizationCard({
           </View>
 
           <Pressable
+            accessibilityRole="button" onPress={(event) => { event.stopPropagation(); setDetails(true); }}
             style={(state) => [(({ pressed }) => [
               styles.detailButtonWrap,
               pressed && {
@@ -317,6 +193,7 @@ function OrganizationCard({
           </Pressable>
         </View>
       )}
+      <Sheet title={item.name} visible={details} close={() => setDetails(false)}>{item.description ? <Copy>{item.description}</Copy> : null}<QueryView query={related}>{({ items }) => <><Copy>{items.length ? "Chiến dịch đang diễn ra" : "Tổ chức chưa có chiến dịch đang mở."}</Copy>{items.map(c => <Action key={c.id} title={c.title} onPress={() => { setDetails(false); router.push({ pathname: '/campaigns/[id]', params: { id: c.id } }); }}/>)}</>}</QueryView></Sheet>
     </Pressable>
   );
 }
@@ -331,36 +208,20 @@ export default function OrganizationsScreen() {
   const [showAll, setShowAll] = useState(false);
   const [search, updateSearch] = useState("");
   const setSearch = (value: string) => { updateSearch(value); setPage(0); setShowAll(false); };
-  const [selectedCategory, updateCategory] =
-    useState<CategoryId>("all");
-  const setSelectedCategory = (value: CategoryId) => { updateCategory(value); setPage(0); setShowAll(false); };
+  const [selectedCategory, updateCategory] = useState("Tất cả");
+  const query = usePublicOrganizations();
+  const organizations = useMemo(() => query.data ?? [], [query.data]);
+  const categories = ["Tất cả", ...new Set(organizations.flatMap((item) => item.categories))];
+  const setSelectedCategory = (value: string) => { updateCategory(value); setPage(0); setShowAll(false); };
 
   /* =======================================================
      SEARCH + FILTER
   ======================================================= */
 
-  const filteredOrganizations = useMemo(() => {
-    const keyword = search
-      .trim()
-      .toLocaleLowerCase("vi");
-
-    return organizations.filter((item) => {
-      const matchesCategory =
-        selectedCategory === "all" ||
-        item.category === selectedCategory;
-
-      const matchesSearch =
-        !keyword ||
-        item.name
-          .toLocaleLowerCase("vi")
-          .includes(keyword) ||
-        item.description
-          .toLocaleLowerCase("vi")
-          .includes(keyword);
-
-      return matchesCategory && matchesSearch;
-    });
-  }, [search, selectedCategory]);
+  const filteredOrganizations = useMemo(
+    () => searchOrganizations(organizations, search, selectedCategory === "Tất cả" ? "" : selectedCategory),
+    [organizations, search, selectedCategory],
+  );
   const pageCount = Math.max(1, Math.ceil(filteredOrganizations.length / 3));
   const currentPage = Math.min(page, pageCount - 1);
   const visibleOrganizations = showAll ? filteredOrganizations : filteredOrganizations.slice(currentPage * 3, currentPage * 3 + 3);
@@ -398,7 +259,9 @@ export default function OrganizationsScreen() {
 
           <View style={styles.header}>
             <Pressable
-              onPress={() => router.back()}
+              accessibilityRole="button"
+              accessibilityLabel="Quay lại Về NOI"
+              onPress={() => router.canGoBack() ? router.back() : router.replace("/about")}
               hitSlop={12}
               style={({ pressed }) => [
                 styles.backButton,
@@ -436,7 +299,7 @@ export default function OrganizationsScreen() {
               </Text>
             </View>
 
-            <Image source={require('../../../assets/about/mission/mission-hands.png')} style={{ position: 'absolute', right: 0, top: 6, width: '30%', height: 112, borderRadius: 26 }} resizeMode="cover" accessibilityLabel="Các tổ chức chung tay cùng cộng đồng" />
+            <Image source={require('../../../assets/about/mission/mission-hands.webp')} style={{ position: 'absolute', right: 0, top: 6, width: '30%', height: 112, borderRadius: 26 }} resizeMode="cover" accessibilityLabel="Các tổ chức chung tay cùng cộng đồng" />
           </View>
 
           {/* =================================================
@@ -494,15 +357,17 @@ export default function OrganizationsScreen() {
             }
           >
             {categories.map((item) => {
-              const active =
-                selectedCategory === item.id;
+              const active = selectedCategory === item;
+              const icon = item === "Tất cả" ? null : categoryStyle(item).icon;
 
               if (active) {
                 return (
                   <Pressable
-                    key={item.id}
+                    key={item}
+ accessibilityRole="button"
+ accessibilityState={{ selected: active }}
                     onPress={() =>
-                      setSelectedCategory(item.id)
+                      setSelectedCategory(item)
                     }
                   ><BrandActionBackground radius={0} disabled={false} />
                     <LinearGradient
@@ -513,9 +378,9 @@ export default function OrganizationsScreen() {
                         styles.categoryActive
                       }
                     >
-                      {item.icon && (
+                      {icon && (
                         <Ionicons
-                          name={item.icon as any}
+                          name={icon}
                           size={16}
                           color={buttonTheme.buttons.primaryText}
                         />
@@ -524,7 +389,7 @@ export default function OrganizationsScreen() {
                       <Text
                         style={[styles.categoryActiveText, { color: buttonTheme.buttons.primaryText }]}
                       >
-                        {item.label}
+                        {item}
                       </Text>
                     </LinearGradient>
                   </Pressable>
@@ -533,9 +398,11 @@ export default function OrganizationsScreen() {
 
               return (
                 <Pressable
-                  key={item.id}
+                  key={item}
+ accessibilityRole="button"
+ accessibilityState={{ selected: active }}
                   onPress={() =>
-                    setSelectedCategory(item.id)
+                    setSelectedCategory(item)
                   }
                   style={({ pressed }) => [
                     styles.categoryButton,
@@ -544,9 +411,9 @@ export default function OrganizationsScreen() {
                     },
                   ]}
                 >
-                  {item.icon && (
+                  {icon && (
                     <Ionicons
-                      name={item.icon as any}
+                      name={icon}
                       size={16}
                       color="#707B8F"
                     />
@@ -555,7 +422,7 @@ export default function OrganizationsScreen() {
                   <Text
                     style={styles.categoryText}
                   >
-                    {item.label}
+                    {item}
                   </Text>
                 </Pressable>
               );
@@ -575,8 +442,7 @@ export default function OrganizationsScreen() {
               <Text
                 style={styles.sectionDescription}
               >
-                Danh sách từ dữ liệu chiến dịch mẫu
-                hiện có.
+                Các tổ chức đã được NOI xác minh.
               </Text>
             </View>
 
@@ -589,7 +455,7 @@ export default function OrganizationsScreen() {
               ORGANIZATION LIST
           ================================================= */}
 
-          {filteredOrganizations.length > 0 ? (
+          <QueryView query={query} loading="Đang tải tổ chức…">{() => filteredOrganizations.length > 0 ? (
             <View style={styles.organizationList}>
               {visibleOrganizations.map((item) => (
                 <OrganizationCard
@@ -626,7 +492,7 @@ export default function OrganizationsScreen() {
               <Pressable
                 onPress={() => {
                   setSearch("");
-                  setSelectedCategory("all");
+                  setSelectedCategory("Tất cả");
                 }}
               ><BrandActionBackground radius={0} disabled={false} />
                 <LinearGradient
@@ -641,7 +507,7 @@ export default function OrganizationsScreen() {
                 </LinearGradient>
               </Pressable>
             </View>
-          )}
+          )}</QueryView>
         </ScrollView>
       </SafeAreaView>
       </LinearGradient>

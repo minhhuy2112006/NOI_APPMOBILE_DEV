@@ -1,7 +1,11 @@
+import { Throttle } from '@nestjs/throttler';
+import { DeleteAccountDto } from '../auth/dto/password-reset.dto';
 import {
     Body,
     Controller,
     Get,
+    HttpCode,
+    Post,
     Patch,
     Req,
     UseGuards,
@@ -88,4 +92,19 @@ import {
             ),
       };
     }
+
+  @Get('stats')
+  async stats(@Req() request: AuthenticatedRequest) {
+    return { data: await this.usersService.getStats(request.auth.sub) };
   }
+
+  @Post('delete-account')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  deleteAccount(
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: DeleteAccountDto,
+  ) {
+    return this.usersService.deleteAccount(request.auth.sub, dto.password);
+  }
+}

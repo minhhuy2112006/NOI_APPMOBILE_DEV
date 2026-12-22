@@ -1,4 +1,5 @@
 import {
+    boolean,
     check,
     index,
     integer,
@@ -96,6 +97,43 @@ import {
         coverImageUrl:
           text('cover_image_url'),
   
+        // Phân loại hiển thị trên ứng dụng (Giáo dục, Môi trường, Y tế...).
+        category: varchar('category', { length: 60 }),
+
+        city: varchar('city', { length: 120 }),
+
+        format: varchar('format', { length: 20 }).default('ONSITE').notNull(),
+
+        audience: text('audience'),
+
+        preparation: text('preparation'),
+
+        skills: text('skills').array().notNull().default(sql`ARRAY[]::text[]`),
+
+        benefits: text('benefits').array().notNull().default(sql`ARRAY[]::text[]`),
+
+        beneficiary: varchar('beneficiary', { length: 255 }),
+
+        story: text('story'),
+
+        galleryUrls: text('gallery_urls')
+          .array()
+          .notNull()
+          .default(sql`ARRAY[]::text[]`),
+
+        contactName: varchar('contact_name', { length: 120 }),
+
+        contactPhone: varchar('contact_phone', { length: 32 }),
+
+        applicationDeadline: timestamp('application_deadline', {
+          withTimezone: true,
+        }),
+
+        featured: boolean('featured').default(false).notNull(),
+
+        // Lý do NOI trả hồ sơ về để tổ chức chỉnh sửa.
+        reviewNote: text('review_note'),
+
         locationName:
           varchar(
             'location_name',

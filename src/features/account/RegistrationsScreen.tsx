@@ -1,206 +1,102 @@
-import { directAttendance } from '../attendance/directAttendance';
-import { TaskCard } from '../assignments/TaskPresentation';
-import { useCallback, useState } from "react";
-import { Image, Pressable, Text, View, ScrollView } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { router } from "expo-router";
 
-import { campaigns } from "../campaigns/data";
-import { demoSession } from "../assignments/demo";
-import { context } from "../assignments/model";
-import { registrationLabels, registrationMatches } from "./model";
+import { CampaignImage } from "../../components/CampaignImage";
+import { QueryView } from "../../components/AsyncStates";
+import { request } from "../../lib/api";
+import { errorMessage } from "../../lib/api/client";
+import type { MyApplication } from "../../lib/api/types";
+import { formatDateTime, formatTime, formatWeekday } from "../../lib/format";
+import { keys, useAction, useMyApplications, useMyAssignments } from "../../lib/queries";
+import { displayStatus, sortAssignments } from "../assignments/model";
+import { TaskCard } from "../assignments/TaskPresentation";
+import { applicationLabels, canWithdraw, needsConfirmation } from "../campaigns/model";
+import { Action, Copy, Icon, Layout, Panel, pink, s } from "./AccountScreenShared";
+import { registrationFilters, registrationMatches } from "./model";
+import { confirmAction } from '../../lib/confirm';
 
-import {
-  Action,
-  Copy,
-  Icon,
-  Layout,
-  Panel,
-  pink,
-  s,
-} from "./AccountScreenShared";
-
-const photos: Record<string, number> = {
-  "mam-xanh": require("../../../assets/campaigns/garden.webp"),
-  "trang-sach": require("../../../assets/campaigns/books.webp"),
-  "bua-com": require("../../../assets/campaigns/meals.webp"),
-  "bien-xanh": require("../../../assets/campaigns/community.webp"),
-};
+const TABS = ["Đăng ký", "Công việc"];
 
 export default function RegistrationsScreen() {
-  const [tab, setTab] = useState("Đăng ký");
+  const [tab, setTab] = useState(TABS[0]);
   const [filter, setFilter] = useState("Tất cả");
-  const filterTags = [
-    {
-      label: "Tất cả",
-      value: "Tất cả",
-    },
-    {
-      label: "Đã đăng ký",
-      value: "Đã đăng ký/đã xác nhận",
-    },
-    {
-      label: "Đang chờ",
-      value: "Đang chờ",
-    },
-    {
-      label: "Đã tham gia",
-      value: "Đã tham gia",
-    },
-    {
-      label: "Đã hủy",
-      value: "Đã hủy",
-    },
-  ];
-  const [snapshot, setSnapshot] = useState(demoSession.read);
-  const [actor, setActor] = useState(demoSession.actor);
-  useFocusEffect(
-    useCallback(() => {
-      setSnapshot(demoSession.read());
-      setActor(demoSession.actor());
-    }, []),
-  );
-  const tasks = snapshot.assignments.filter((a) => a.member_id === actor);
-  const items = snapshot.applications.filter(
-    (a) => a.user_id === actor && registrationMatches(a.status, filter),
-  );
+  const applications = useMyApplications();
+  const assignments = useMyAssignments();
+  const pendingTasks = (assignments.data ?? []).filter((item) => !["COMPLETED", "PENDING_REVIEW"].includes(displayStatus(item))).length;
   return (
-    <Layout title="Đăng ký của tôi">
+    <Layout title="Đăng ký của tôi" refresh={() => Promise.all([applications.refetch(), assignments.refetch()])}>
       <View style={s.tabs}>
-        {["Đăng ký", "Công việc"].map((t) => (
-          <Pressable
-            key={t}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: tab === t }}
-            onPress={() => setTab(t)}
-            style={[s.tab, tab === t && s.activeTab]}
-          >
-            <Text style={[s.tabText, tab === t && { color: pink }]}>{t}</Text>
+        {TABS.map((label) => (
+          <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: tab === label }} onPress={() => setTab(label)} style={[s.tab, tab === label && s.activeTab]}>
+            <Text style={[s.tabText, tab === label && { color: pink }]}>{label}{label === TABS[1] && pendingTasks ? ` (${pendingTasks})` : ""}</Text>
           </Pressable>
         ))}
       </View>
-      {tab === "Đăng ký" ? (
-        <><ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={s.filterTagsContent}
-          style={s.filterTagsScroll}
-        >
-          {filterTags.map((item) => {
-            const active = filter === item.value;
-
-            return (
-              <Pressable
-                key={item.value}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => setFilter(item.value)}
-                style={({ pressed }) => [
-                  s.filterTag,
-                  active && s.filterTagActive,
-                  pressed && { opacity: 0.7 },
-                ]}
-              >
-                <Text
-                  style={[s.filterTagText, active && s.filterTagTextActive]}
-                >
-                  {item.label}
-                </Text>
+      {tab === TABS[0] ? (
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filterTagsContent} style={s.filterTagsScroll}>
+            {registrationFilters.map(({ label }) => (
+              <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: filter === label }} onPress={() => setFilter(label)} style={({ pressed }) => [s.filterTag, filter === label && s.filterTagActive, pressed && { opacity: 0.7 }]}>
+                <Text style={[s.filterTagText, filter === label && s.filterTagTextActive]}>{label}</Text>
               </Pressable>
+            ))}
+          </ScrollView>
+          <QueryView query={applications}>{(all) => {
+            const items = all.filter((item) => registrationMatches(item.status, filter));
+            return items.length ? items.map((item) => <Registration key={item.id} item={item} />) : (
+              <Panel>
+                <Copy>{all.length ? "Chưa có đăng ký trong mục này." : "Bạn chưa đăng ký chiến dịch nào."}</Copy>
+                {!all.length && <Action title="Khám phá chiến dịch" onPress={() => router.navigate("/")} />}
+              </Panel>
             );
-          })}
-        </ScrollView>
-          {!items.length && (
-            <Panel>
-              <Copy>Chưa có đăng ký trong mục này.</Copy>
-            </Panel>
-          )}
-          {items.map((item) => {
-            const campaign = campaigns.find((c) => c.id === item.campaign_id);
-            const approved = item.status === "confirmed";
-            const completed = item.status === "completed";
-            const detail = () =>
-              campaign &&
-              router.push({
-                pathname: "/campaigns/[id]",
-                params: { id: campaign.id },
-              });
-            return (
-              <View key={item.id} style={s.registration}>
-                <View style={s.registrationTop}>
-                  {Boolean(photos[item.campaign_id]) && (
-                    <Image
-                      source={photos[item.campaign_id]}
-                      style={s.campaignImage}
-                    />
-                  )}
-                  <View style={s.registrationCopy}>
-                    <Text style={s.campaignTitle}>
-                      {campaign?.title ?? "Chiến dịch chưa có thông tin"}
-                    </Text>
-                    <View style={s.meta}>
-                      <Icon name="calendar-outline" size={17} color="#C33B7C" />
-                      <Text style={s.metaText}>
-                        {campaign?.dateLabel ?? "Chưa có lịch"}
-                      </Text>
-                    </View>
-                    <View style={s.meta}>
-                      <Icon name="time-outline" size={17} color="#C33B7C" />
-                      <Text style={s.metaText}>
-                        {campaign?.timeLabel ?? "Chưa có lịch"}
-                      </Text>
-                    </View>
-                    <View style={s.meta}>
-                      <Icon name="location-outline" size={17} color="#C33B7C" />
-                      <Text style={s.metaText}>
-                        {campaign?.location ?? "Chưa có địa điểm"}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-                <View style={s.registrationActions}>
-                  <View style={s.registrationStatus}>
-                    <Icon
-                      name="checkmark-circle"
-                      size={19}
-                      color={completed ? "#62B636" : pink}
-                    />
-                    <Text style={s.statusText}>
-                      {approved || completed
-                        ? "Đã đăng ký"
-                        : registrationLabels[item.status]}
-                    </Text>
-                  </View>
-                  {approved ? (
-                    <Action
-                      title="Điểm danh"
-                      icon="camera-outline"
-                      filled
-                      onPress={() => { void directAttendance(item.campaign_id, actor); }}
-                    />
-                  ) : (
-                    <View style={s.registrationStatus}>
-                      <Icon name="calendar-outline" size={18} color="#65718F" />
-                      <Text style={s.statusText}>
-                        {completed ? "Đã tham gia" : "Chờ xác nhận"}
-                      </Text>
-                    </View>
-                  )}
-                  {campaign && <Action muted title="Xem chi tiết" onPress={detail} />}
-                </View>
-              </View>
-            );
-          })}
+          }}</QueryView>
         </>
       ) : (
-        <>
-          {!tasks.length && (
-            <Panel>
-              <Copy>Bạn chưa được phân công công việc.</Copy>
-            </Panel>
-          )}
-          {tasks.map(a => <TaskCard compact key={a.id} data={snapshot} assignment={a} actor={snapshot.people.find(p => p.id === actor)!} open={() => router.push({ pathname: '/assignments', params: { campaignId: context(snapshot, a).group.campaign_id, assignmentId: a.id } })} />)}
-        </>
+        <QueryView query={assignments}>{(items) => items.length
+          ? sortAssignments(items).map((item) => <TaskCard key={item.assignmentId} assignment={item} open={() => router.push({ pathname: "/assignments", params: { assignmentId: item.assignmentId } })} />)
+          : <Panel><Copy>Bạn chưa được phân công công việc.</Copy></Panel>}</QueryView>
       )}
     </Layout>
+  );
+}
+
+const DONE = ["CONFIRMED", "PARTICIPATION_COMPLETED"];
+const CLOSED = ["REJECTED", "DECLINED", "CONFIRMATION_EXPIRED", "WITHDRAWN"];
+
+function Registration({ item }: { item: MyApplication }) {
+  const refresh = [keys.applications, keys.attendance, keys.stats, keys.campaign(item.campaignId), keys.campaigns];
+  const confirm = useAction(() => request<unknown>(`/applications/${item.id}/confirm`, { method: "POST" }), refresh);
+  const withdraw = useAction(() => request<unknown>(`/applications/${item.id}/withdraw`, { method: "POST" }), refresh);
+  const busy = confirm.isPending || withdraw.isPending;
+  const error = confirm.error ?? withdraw.error;
+  const askWithdraw = () => confirmAction({ title: "Rút đơn đăng ký?", message: item.status === "CONFIRMED" ? "Bạn đã được xác nhận tham gia. Yêu cầu rút sẽ được gửi đến ban tổ chức để duyệt." : "Bạn sẽ không còn trong danh sách xét chọn của chiến dịch này.", action: "Rút đơn", onConfirm: () => withdraw.mutate(undefined) });
+  const done = DONE.includes(item.status);
+  return (
+    <View style={s.registration}>
+      <View style={s.registrationTop}>
+        <CampaignImage value={item.campaignCoverImageUrl} category={item.campaignCategory} style={s.campaignImage} />
+        <View style={s.registrationCopy}>
+          <Text style={s.campaignTitle}>{item.campaignTitle}</Text>
+          <View style={s.meta}><Icon name="calendar-outline" size={17} color="#C33B7C" /><Text style={s.metaText}>{formatWeekday(item.campaignStartAt)}</Text></View>
+          <View style={s.meta}><Icon name="time-outline" size={17} color="#C33B7C" /><Text style={s.metaText}>{formatTime(item.campaignStartAt)}{item.campaignEndAt ? `–${formatTime(item.campaignEndAt)}` : ""}</Text></View>
+          <View style={s.meta}><Icon name="location-outline" size={17} color="#C33B7C" /><Text style={s.metaText}>{[item.campaignLocationName, item.campaignCity].filter(Boolean).join(", ") || "Địa điểm sẽ cập nhật"}</Text></View>
+          <View style={s.meta}><Icon name="people-outline" size={17} color="#C33B7C" /><Text style={s.metaText}>{item.positionName}</Text></View>
+        </View>
+      </View>
+      <View style={[s.registrationStatus, { flex: 0 }]}>
+        <Icon name={done ? "checkmark-circle" : CLOSED.includes(item.status) ? "close-circle-outline" : "time-outline"} size={19} color={done ? "#62B636" : pink} />
+        <Text style={s.statusText}>{applicationLabels[item.status]}{item.campaignStatus === "CANCELLED" ? " · Chiến dịch đã hủy" : ""}</Text>
+      </View>
+      {needsConfirmation(item.status) && item.confirmationExpiresAt && <Copy>Xác nhận trước {formatDateTime(item.confirmationExpiresAt)} để giữ chỗ.</Copy>}
+      {item.reviewNote ? <Copy>Phản hồi từ ban tổ chức: {item.reviewNote}</Copy> : null}
+      {error ? <Text accessibilityRole="alert" style={s.formError}>{errorMessage(error)}</Text> : null}
+      <View style={s.registrationActions}>
+        {needsConfirmation(item.status) && <Action title={confirm.isPending ? "Đang gửi…" : "Xác nhận tham gia"} icon="checkmark" filled disabled={busy} onPress={() => confirm.mutate(undefined)} />}
+        {item.status === "CONFIRMED" && <Action title="Điểm danh" icon="camera-outline" filled onPress={() => router.push({ pathname: "/attendance", params: { campaignId: item.campaignId } })} />}
+        <Action muted title="Xem chi tiết" onPress={() => router.push({ pathname: "/campaigns/[id]", params: { id: item.campaignId } })} />
+        {canWithdraw(item.status) && item.campaignStatus !== "COMPLETED" && <Action muted title={withdraw.isPending ? "Đang gửi…" : "Rút đơn"} icon="exit-outline" disabled={busy} onPress={askWithdraw} />}
+      </View>
+    </View>
   );
 }

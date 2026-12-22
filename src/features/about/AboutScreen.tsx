@@ -1,5 +1,4 @@
 import {
-  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -43,13 +42,8 @@ export default function AboutScreen() {
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Video giới thiệu NOI — đang chuẩn bị"
-            onPress={() =>
-              Alert.alert(
-                "Video giới thiệu NOI",
-                "Video giới thiệu đang được chuẩn bị. Bạn có thể tìm hiểu NOI qua các mục bên dưới.",
-              )
-            }
+            accessibilityLabel="Tìm hiểu về NOI"
+            onPress={() => router.push({ pathname: '/about/[section]', params: { section: 'introduction' } })}
             style={[s.hero, { height: contentWidth / 1.8 }]}
           >
             <Image
@@ -63,7 +57,7 @@ export default function AboutScreen() {
             />
             <View style={s.play}>
               <Ionicons
-                name="play"
+                name="arrow-forward"
                 size={28}
                 color={theme.colors.text}
               />
@@ -131,7 +125,7 @@ const s = StyleSheet.create({
   fill: { flex: 1 },
   content: {
     paddingHorizontal: 12,
-    paddingTop: -30,
+    paddingTop: 0,
     paddingBottom: 20,
     width: "100%",
     maxWidth: 620,

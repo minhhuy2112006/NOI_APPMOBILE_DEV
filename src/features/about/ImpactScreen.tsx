@@ -4,14 +4,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useFonts, Lora_400Regular, Lora_400Regular_Italic } from '@expo-google-fonts/lora';
 import { useAssistantContext } from '../assistant/Assistant';
+import { formatNumber } from '../../lib/format';
+import { usePublicStats } from '../../lib/queries';
 
-// Design-reference figures, not verified platform totals. Replace with aggregate API data when available.
-const sampleMetrics = [
-  { value: '12.000+', label: 'Suất ăn được trao', description: 'Góp phần mang đến\nnhững bữa ăn ấm áp', x: 210, y: 815, width: 260 },
-  { value: '8.500+', label: 'Học sinh được hỗ trợ', description: 'Tiếp thêm cơ hội học tập\nvà phát triển tương lai.', x: 465, y: 992, width: 340 },
-  { value: '15.000+', label: 'Cây xanh được trồng', description: 'Góp phần xây dựng\nmôi trường sống trong lành\nvà bền vững hơn.', x: 175, y: 1150, width: 290 },
-  { value: '30+', label: 'Tỉnh thành có hoạt động', description: 'Lan tỏa những giá trị tốt đẹp\nđến nhiều vùng miền.', x: 500, y: 1355, width: 310 },
-];
+// Vị trí bốn khung số theo ảnh nền; con số lấy từ dữ liệu thật của hệ thống.
+const slots = [
+  { key: 'volunteers', label: 'Tình nguyện viên', description: 'Đã tham gia cùng\ncác chiến dịch', x: 210, y: 815, width: 260 },
+  { key: 'serviceHours', label: 'Giờ phục vụ cộng đồng', description: 'Được ghi nhận qua điểm danh\ntại hoạt động.', x: 465, y: 992, width: 340 },
+  { key: 'campaigns', label: 'Chiến dịch', description: 'Đã được công khai\ntrên NOI.', x: 175, y: 1150, width: 290 },
+  { key: 'organizations', label: 'Tổ chức đã xác minh', description: 'Cùng lan tỏa những giá trị\ntốt đẹp.', x: 500, y: 1355, width: 310 },
+] as const;
 
 export default function ImpactScreen() {
   const { width, fontScale } = useWindowDimensions();
@@ -19,14 +21,16 @@ export default function ImpactScreen() {
   const [fontsLoaded] = useFonts({ Lora_400Regular, Lora_400Regular_Italic });
   const s = styles(u, fontsLoaded);
   const largeText = fontScale > 1.05;
-  useAssistantContext('Tác động cộng đồng', { page: 'Tác động cộng đồng', dataSource: 'Số liệu minh họa theo thiết kế, không phải báo cáo thực tế', metrics: sampleMetrics.map(({ value, label }) => ({ value, label })) });
+  const stats = usePublicStats().data;
+  const metrics = slots.map(slot => ({ ...slot, value: stats ? formatNumber(stats[slot.key]) : '—' }));
+  useAssistantContext('Tác động cộng đồng', { metrics: metrics.map(({ value, label }) => ({ value, label })) });
   return <View style={s.screen}>
     <Stack.Screen options={{ headerShown: false }} />
     <SafeAreaView edges={['top', 'left', 'right']} style={s.screen}>
       <View style={s.header}><Pressable accessibilityRole="button" accessibilityLabel="Quay lại Về NOI" onPress={() => router.canGoBack() ? router.back() : router.replace('/about')} style={s.back}><Ionicons name="chevron-back" size={25} color="#0D2E68" /></Pressable><Text style={s.headerTitle}>Tác động cộng đồng</Text><View style={s.back} /></View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
         <View style={largeText ? s.readingLayout : s.canvas}>
-          {!largeText && <Image source={require('../../../assets/about/impact-editorial-background.png')} style={s.artwork} resizeMode="stretch" accessible={false} />}
+          {!largeText && <Image source={require('../../../assets/about/impact-editorial-background.webp')} style={s.artwork} resizeMode="stretch" accessible={false} />}
           <View style={largeText ? s.readingBlock : s.hero}>
             <Text accessibilityRole="header" style={s.heroTitle}>Những{'\n'}thay đổi từ{'\n'}những <Text style={s.heroPink}>hành động nhỏ</Text></Text>
             <Text style={s.heroDescription}>Mỗi đóng góp, dù nhỏ, đều có thể tạo nên{ '\n' }những thay đổi tích cực cho cộng đồng.</Text>
@@ -40,7 +44,7 @@ export default function ImpactScreen() {
             <Text style={s.eyebrow}>NHỮNG GIÁ TRỊ ĐÃ TẠO RA</Text>
             <Text accessibilityRole="header" style={s.sectionTitle}>Cộng đồng hôm nay <Text style={s.italicPink}>tốt đẹp hơn</Text></Text>
           </View>
-          {sampleMetrics.map(item => <View key={item.label} style={largeText ? s.readingBlock : [s.metric, { left: item.x * u, top: (item.y - 120) * u, width: item.width * u }]}>
+          {metrics.map(item => <View key={item.label} style={largeText ? s.readingBlock : [s.metric, { left: item.x * u, top: (item.y - 120) * u, width: item.width * u }]}>
             <Text style={s.number}>{item.value}</Text><Text style={s.metricLabel}>{item.label}</Text><Text style={s.metricDescription}>{item.description}</Text>
           </View>)}
           <View style={largeText ? s.readingBlock : s.footer}>

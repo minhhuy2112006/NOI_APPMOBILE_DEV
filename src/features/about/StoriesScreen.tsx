@@ -1,3 +1,4 @@
+import { Sheet, Copy } from '../account/AccountScreenShared';
 import { useAboutTypography } from './aboutTypography';
 import { theme as buttonTheme } from '../../theme/tokens';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -44,6 +45,7 @@ const filters = ["Tất cả", "Câu chuyện", "Hoạt động", "Tin tức"];
 
 export default function StoriesScreen() {
   const typography = useAboutTypography();
+  const [reading, setReading] = useState<(typeof articles)[number] | null>(null);
   const [selected, setSelected] = useState("Tất cả");
 
   const filtered =
@@ -65,7 +67,7 @@ export default function StoriesScreen() {
             contentContainerStyle={s.content}
           >
             <View style={s.header}>
-              <Pressable onPress={() => router.back()} hitSlop={12} style={s.back}>
+              <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace("/about")} hitSlop={12} style={s.back}>
                 <Ionicons name="chevron-back" size={26} color="#122453" />
               </Pressable>
 
@@ -86,7 +88,7 @@ export default function StoriesScreen() {
     </Text>
   </View>
 
-  <Image source={require('../../../assets/about/join/join-share.png')} style={{ position: 'absolute', right: 0, top: 0, width: '30%', height: 116, borderRadius: 26 }} resizeMode="cover" accessibilityLabel="Lan tỏa những câu chuyện tích cực" />
+  <Image source={require('../../../assets/about/join/join-share.webp')} style={{ position: 'absolute', right: 0, top: 0, width: '30%', height: 116, borderRadius: 26 }} resizeMode="cover" accessibilityLabel="Lan tỏa những câu chuyện tích cực" />
 </View>
 
             <ScrollView
@@ -122,6 +124,8 @@ export default function StoriesScreen() {
               {filtered.map((article) => (
                 <Pressable
                   key={article.id}
+                  accessibilityRole="button"
+                  onPress={() => setReading(article)}
                   style={({ pressed }) => [
                     s.article,
                     pressed && { opacity: 0.9 },
@@ -152,6 +156,7 @@ export default function StoriesScreen() {
           </ScrollView>
         </SafeAreaView>
       </LinearGradient>
+      <Sheet title={reading?.title ?? 'Câu chuyện'} visible={!!reading} close={() => setReading(null)}>{reading ? <><Image source={reading.image} style={{ width: '100%', aspectRatio: 1.8, borderRadius: 16 }} resizeMode="cover"/><Copy>{reading.description}</Copy><Copy>{reading.id === '1' ? 'Trước khi đăng ký, hãy đọc thời gian, địa điểm, yêu cầu và công việc của chiến dịch. Trao đổi với người phụ trách về những điều bạn chưa rõ, chuẩn bị đồ dùng cá nhân và đến đúng giờ.' : reading.id === '2' ? 'Thống nhất người phụ trách, chia công việc theo khả năng và báo tiến độ khi có thay đổi. Nếu gặp khó khăn, hãy trao đổi sớm để cả nhóm cùng điều chỉnh. Sau hoạt động, kiểm kê vật tư và chia sẻ những điều cần cải thiện.' : 'Tại Chiến dịch, bạn có thể tìm hoạt động phù hợp. Mục Đóng góp tập hợp các chương trình cần hỗ trợ. Về NOI giới thiệu sứ mệnh và cách tham gia; Tài khoản giúp theo dõi đăng ký, công việc và lịch sử của bạn.'}</Copy></> : null}</Sheet>
     </>
   );
 }

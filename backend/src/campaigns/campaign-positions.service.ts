@@ -8,6 +8,7 @@ import {
     and,
     asc,
     eq,
+    sql,
   } from 'drizzle-orm';
   
   import {
@@ -15,6 +16,7 @@ import {
   } from '../database/database.service';
   
   import {
+    campaignApplications,
     campaignPositions,
     campaigns,
   } from '../database/schema';
@@ -401,6 +403,7 @@ import {
         if (
           campaign.status !== 'PUBLISHED'
           && campaign.status !== 'ONGOING'
+      && campaign.status !== 'COMPLETED'
         ) {
           throw new NotFoundException({
             code:
@@ -422,8 +425,12 @@ import {
             description:
               campaignPositions.description,
       
-            capacity:
-              campaignPositions.capacity,
+            capacity: campaignPositions.capacity,
+        registeredCount: sql<number>`(
+          select count(*)::int from ${campaignApplications}
+          where ${campaignApplications}.position_id = ${campaignPositions}.id
+            and ${campaignApplications}.status in ('CONFIRMED', 'WITHDRAW_REQUESTED', 'PARTICIPATION_COMPLETED')
+        )`,
           })
           .from(campaignPositions)
           .where(

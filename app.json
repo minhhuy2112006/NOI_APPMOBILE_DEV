@@ -32,7 +32,6 @@
           "resizeMode": "contain"
         }
       ],
-      "expo-sqlite",
       [
         "expo-image-picker",
         {
@@ -44,9 +43,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "NOI cần vị trí hiện tại để kiểm tra bạn ở trong bán kính 100 m của hoạt động."
+          "locationWhenInUsePermission": "NOI cần vị trí hiện tại để xác nhận bạn đang có mặt tại nơi diễn ra hoạt động."
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-status-bar"
     ]
   }
 }

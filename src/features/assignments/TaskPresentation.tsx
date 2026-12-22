@@ -2,33 +2,34 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ActionBackground as BrandActionBackground } from '../../components/ui';
 import { theme as buttonTheme } from '../../theme/tokens';
 import { type ComponentProps, type PropsWithChildren } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { allowedActions, context, displayStatus, labels, type Assignment, type Snapshot, type Person } from './model';
+import type { MyAssignment } from '../../lib/api/types';
+import { formatDateTime } from '../../lib/format';
+import { displayStatus, labels, nextAction } from './model';
+import { showMessage } from '../../lib/confirm';
 
 type Icon = ComponentProps<typeof Ionicons>['name'];
 const navy = '#081747';
 const pink = '#F0168C';
 const tones = {
-  DA_PHAN_CONG: ['#F4EDFF', '#8724D8', 'hourglass-outline'],
-  DANG_THUC_HIEN: ['#FFF5E9', '#F56A12', 'pulse'],
-  CHO_XAC_NHAN: ['#EAF3FF', '#1685F5', 'people'],
-  HOAN_THANH: ['#E6F6EC', '#299E61', 'checkmark-circle'],
-  CAN_THUC_HIEN_LAI: ['#FFF0F6', '#D82E77', 'refresh'],
-  QUA_HAN: ['#FFF0E7', '#DF661B', 'alarm-outline'],
+  ASSIGNED: ['#F4EDFF', '#8724D8', 'hourglass-outline'],
+  IN_PROGRESS: ['#FFF5E9', '#F56A12', 'pulse'],
+  PENDING_REVIEW: ['#EAF3FF', '#1685F5', 'people'],
+  COMPLETED: ['#E6F6EC', '#299E61', 'checkmark-circle'],
+  NEEDS_REWORK: ['#FFF0F6', '#D82E77', 'refresh'],
+  OVERDUE: ['#FFF0E7', '#DF661B', 'alarm-outline'],
 } as const;
-function Badge({ data, assignment, compact = false }: { data: Snapshot; assignment: Assignment; compact?: boolean }) {
-  const status = displayStatus(assignment, context(data, assignment).task);
+function Badge({ assignment, compact = false }: { assignment: MyAssignment; compact?: boolean }) {
+  const status = displayStatus(assignment);
   const tone = tones[status];
   return <View style={[s.badge, compact && { paddingVertical: 5, paddingHorizontal: 7 }, { backgroundColor: tone[0] }]}><Ionicons name={tone[2]} size={compact ? 14 : 17} color={tone[1]}/><Text style={[s.badgeText, compact && { fontSize: 10 }, { color: tone[1] }]}>{labels[status]}</Text></View>;
 }
-function Campaign({ data, assignment, compact = false }: { data: Snapshot; assignment: Assignment; compact?: boolean }) {
-  const { group } = context(data, assignment);
-  const green = group.campaign_id === 'mam-xanh';
-  const color = green ? '#08756E' : '#ED178E';
-  return <View style={[s.campaign, compact && { minWidth: 130, gap: 7 }]}><View style={[s.campaignIcon, compact && { width: 30, height: 30 }, { backgroundColor: green ? '#E9F7EF' : '#FFF0F7' }]}><Ionicons name={green ? 'leaf' : 'book'} color={green ? '#27813A' : pink} size={compact ? 18 : 23}/></View><Text style={[s.campaignName, compact && { fontSize: 12, lineHeight: 17 }, { color }]}>{data.campaigns.find(c => c.id === group.campaign_id)?.title ?? 'Chiến dịch'}</Text></View>;
+function Campaign({ assignment, compact = false }: { assignment: MyAssignment; compact?: boolean }) {
+  const color = '#ED178E';
+  return <View style={[s.campaign, compact && { minWidth: 130, gap: 7 }]}><View style={[s.campaignIcon, compact && { width: 30, height: 30 }, { backgroundColor: '#FFF0F7' }]}><Ionicons name="leaf" color={pink} size={compact ? 18 : 23}/></View><Text style={[s.campaignName, compact && { fontSize: 12, lineHeight: 17 }, { color }]}>{assignment.campaignTitle}</Text></View>;
 }
-export function TaskAction({ title, onPress, secondary = false, compact = false, disabled = false }: { title: string; onPress: () => void; secondary?: boolean; compact?: boolean; disabled?: boolean }) {
+export function TaskAction({ title, onPress, secondary = false, compact = false, disabled = false }: { title: string; onPress?: () => void; secondary?: boolean; compact?: boolean; disabled?: boolean }) {
   const muted = secondary && compact;
   const color = disabled ? '#7C8290' : muted ? '#39578F' : buttonTheme.buttons.primaryText;
   return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [s.action, compact && { minHeight: 40, borderRadius: 11 }, { opacity: pressed ? 0.7 : 1 }]}>
@@ -40,15 +41,14 @@ export function TaskAction({ title, onPress, secondary = false, compact = false,
     </View>
   </Pressable>;
 }
-export function TaskCard({ data, assignment, actor, open, compact = false }: { data: Snapshot; assignment: Assignment; actor: Person; open: () => void; compact?: boolean }) {
-  const { task } = context(data, assignment);
-  const actions = allowedActions(data, actor, assignment);
-  return <View style={[s.card, compact && { padding: 12, gap: 9, borderRadius: 17 }]}><View style={s.top}><Campaign data={data} assignment={assignment} compact={compact}/><Badge data={data} assignment={assignment} compact={compact}/></View><Text style={[s.taskTitle, compact && { fontSize: 19, lineHeight: 25 }]}>{task.title}</Text><View style={s.location}><Ionicons name="location-outline" size={19} color="#7B8DAF"/><Text style={[s.copy, compact && { fontSize: 12, lineHeight: 18 }]}>{task.location}</Text></View><View style={s.actions}>{compact || actions.includes('start') || actions.includes('submit') ? <TaskAction compact={compact} title={assignment.status === 'CHO_XAC_NHAN' ? 'Chờ xét duyệt' : assignment.status === 'HOAN_THANH' ? 'Đã hoàn thành' : compact || actions.includes('start') ? 'Bắt đầu' : 'Gửi hoàn thành'} disabled={!actions.includes('start') && !actions.includes('submit')} onPress={open}/> : null}<TaskAction compact={compact} title="Xem chi tiết" secondary onPress={open}/></View></View>;
+export function TaskCard({ assignment, open }: { assignment: MyAssignment; open: () => void }) {
+  const action = nextAction(assignment);
+  return <View style={s.card}><View style={s.top}><Campaign assignment={assignment}/><Badge assignment={assignment}/></View><Text style={s.taskTitle}>{assignment.taskTitle}</Text><View style={s.location}><Ionicons name="location-outline" size={19} color="#7B8DAF"/><Text style={s.copy}>{taskLocation(assignment)}</Text></View><View style={s.actions}>{action ? <TaskAction title={action === 'start' ? 'Bắt đầu' : 'Gửi hoàn thành'} onPress={open}/> : null}<TaskAction title="Xem chi tiết" secondary onPress={open}/></View></View>;
 }
+const taskLocation = (item: MyAssignment) => item.workLocation ?? item.campaignLocationName ?? 'Điều phối viên sẽ thông báo';
 function Info({ icon, label, children, tint = '#778CC5' }: PropsWithChildren<{ icon: Icon; label: string; tint?: string }>) {
   return <View style={s.info}><View style={[s.infoIcon, { backgroundColor: tint + '12' }]}><Ionicons name={icon} size={20} color={tint}/></View><Text style={s.infoLabel}>{label}</Text><Text style={s.infoValue}>{children}</Text></View>;
 }
-const date = (v: string) => new Date(v).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
 function DetailPanel({ children, blue = false }: PropsWithChildren<{ blue?: boolean }>) {
   return <View style={[s.card, s.decoratedCard]}>
     <LinearGradient pointerEvents="none" colors={blue ? ['#F0F7FF', '#FFFFFF', '#F7F0FF'] : ['#FFF1F8', '#FFFFFF', '#F0F6FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -59,16 +59,15 @@ function DetailPanel({ children, blue = false }: PropsWithChildren<{ blue?: bool
     {children}
   </View>;
 }
-export function TaskDetail({ data, assignment, children }: PropsWithChildren<{ data: Snapshot; assignment: Assignment }>) {
-  const { task, group } = context(data, assignment);
-  const campaign = data.campaigns.find(c => c.id === group.campaign_id)?.title ?? 'Chiến dịch';
-  const leader = data.people.find(p => p.id === group.leader_id)?.name ?? 'Người phụ trách';
+export function TaskDetail({ assignment, children }: PropsWithChildren<{ assignment: MyAssignment }>) {
+  const steps = [assignment.taskDescription, assignment.taskInstructions].filter(Boolean).join('\n').split(/\n+/).map(line => line.trim()).filter(Boolean);
+  const phone = assignment.contactPhone;
   return <View style={s.detail}>
-    <DetailPanel><View style={s.top}><Text style={s.sectionText}>{campaign}</Text><Badge data={data} assignment={assignment}/></View><Text style={s.taskTitle}>{task.title}</Text><Info icon="document-text-outline" label="Chiến dịch">{campaign}</Info><Info icon="location-outline" label="Địa điểm">{task.location}</Info><Info icon="time-outline" label="Thời gian">{date(task.starts_at)} – {date(task.ends_at)}</Info>{task.deadline && <Info icon="alarm-outline" label="Hạn gửi">{date(task.deadline)}</Info>}{task.requirements ? <Info icon="reader-outline" label="Ghi chú">{task.requirements}</Info> : null}</DetailPanel>
-    <DetailPanel blue><View style={s.sectionTitle}><Text style={s.sectionText}>Công việc cần làm</Text></View>{task.description.split(/\n+/).filter(Boolean).map((line, i) => <View key={i} style={[s.instruction, i > 0 && s.divider]}><Ionicons name="ellipse-outline" size={21} color="#8B9BC2"/><Text style={s.instructionText}>{line}</Text></View>)}</DetailPanel>
-    {assignment.rework_reason && <View style={s.rework}><Text style={s.sectionText}>Yêu cầu thực hiện lại</Text><Text style={s.copy}>{assignment.rework_reason}</Text></View>}
-    {assignment.confirmed_at && <View style={s.notice}><Ionicons name="checkmark-circle" size={22} color="#299E61"/><Text style={s.copy}>Đã xác nhận bởi {data.people.find(p => p.id === assignment.confirmed_by)?.name ?? 'Người phụ trách'} · {date(assignment.confirmed_at)}</Text></View>}
-    <DetailPanel><View style={s.leader}><View style={s.leaderCopy}><Text style={s.sectionText}>Người phụ trách</Text><Text style={s.leaderName}>{leader}</Text><Text style={s.copy}>{group.name}</Text><Text style={s.copy}>0123456789</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Thông tin liên hệ người phụ trách" onPress={() => { void Linking.openURL('tel:0123456789').catch(() => Alert.alert('Liên hệ người phụ trách', 'Vui lòng gọi 0123456789.')); }} style={s.contact}><Ionicons name="call-outline" size={23} color="#5363A6"/></Pressable></View></DetailPanel>
+    <DetailPanel><View style={s.top}><Text style={s.sectionText}>{assignment.campaignTitle}</Text><Badge assignment={assignment}/></View><Text style={s.taskTitle}>{assignment.taskTitle}</Text><Info icon="location-outline" label="Địa điểm">{taskLocation(assignment)}</Info>{assignment.scheduledStartAt && <Info icon="time-outline" label="Thời gian">{formatDateTime(assignment.scheduledStartAt)}{assignment.scheduledEndAt ? ` – ${formatDateTime(assignment.scheduledEndAt)}` : ''}</Info>}{assignment.dueAt && <Info icon="alarm-outline" label="Hạn gửi">{formatDateTime(assignment.dueAt)}</Info>}{assignment.assignmentNote ? <Info icon="reader-outline" label="Ghi chú">{assignment.assignmentNote}</Info> : null}</DetailPanel>
+    <DetailPanel blue><View style={s.sectionTitle}><Text style={s.sectionText}>Công việc cần làm</Text></View>{steps.length ? steps.map((line, i) => <View key={i} style={[s.instruction, i > 0 && s.divider]}><Ionicons name="ellipse-outline" size={21} color="#8B9BC2"/><Text style={s.instructionText}>{line}</Text></View>) : <Text style={s.copy}>Điều phối viên sẽ hướng dẫn chi tiết.</Text>}</DetailPanel>
+    {assignment.reviewNote && <View style={s.rework}><Text style={s.sectionText}>{assignment.assignmentStatus === 'NEEDS_REWORK' ? 'Yêu cầu thực hiện lại' : 'Phản hồi của người duyệt'}</Text><Text style={s.copy}>{assignment.reviewNote}</Text></View>}
+    {assignment.completedAt && <View style={s.notice}><Ionicons name="checkmark-circle" size={22} color="#299E61"/><Text style={s.copy}>Đã xác nhận hoàn thành · {formatDateTime(assignment.completedAt)}</Text></View>}
+    {(assignment.contactName || phone) && <DetailPanel><View style={s.leader}><View style={s.leaderCopy}><Text style={s.sectionText}>Người phụ trách</Text>{assignment.contactName ? <Text style={s.leaderName}>{assignment.contactName}</Text> : null}{phone ? <Text style={s.copy}>{phone}</Text> : null}</View>{phone ? <Pressable accessibilityRole="button" accessibilityLabel="Gọi người phụ trách" onPress={() => { void Linking.openURL(`tel:${phone}`).catch(() => showMessage('Liên hệ người phụ trách', `Vui lòng gọi ${phone}.`)); }} style={s.contact}><Ionicons name="call-outline" size={23} color="#5363A6"/></Pressable> : null}</View></DetailPanel>}
     <View style={s.detailActions}>{children}</View>
   </View>;
 }

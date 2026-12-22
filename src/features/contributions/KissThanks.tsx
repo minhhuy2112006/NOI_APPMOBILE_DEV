@@ -20,7 +20,7 @@ export function KissThanks() {
       {[120, 108, 94, 78].map((size, index) => <View key={size} style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2, backgroundColor: ['#FFE6A51A', '#FFDE8A24', '#FFD16B30', '#FFF1BC55'][index], borderWidth: index === 1 ? 1 : 0, borderColor: '#EFC46B77' }} />)}
       {Array.from({ length: 24 }, (_, index) => <View key={index} style={[StyleSheet.absoluteFill, { transform: [{ rotate: `${index * 15}deg` }] }]}><View style={{ position: 'absolute', left: 59, top: index % 2 ? 8 : 2, width: 2, height: index % 2 ? 7 : 12, borderRadius: 2, backgroundColor: '#E8BC6266' }} /></View>)}
     </Animated.View>
-    <Image source={require('../../../assets/branding/buddha-thanks.png')} style={{ width: 104, height: 116 }} resizeMode="contain" />
+    <Image source={require('../../../assets/branding/buddha-thanks.webp')} style={{ width: 104, height: 116 }} resizeMode="contain" />
 
   </View>;
 }

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
     index,
     pgEnum,
@@ -6,6 +7,7 @@ import {
     timestamp,
     uniqueIndex,
     uuid,
+    varchar,
   } from 'drizzle-orm/pg-core';
   
   import {
@@ -104,6 +106,12 @@ import {
          * Nội dung người dùng gửi khi ứng tuyển.
          * Ví dụ: lý do muốn tham gia, kinh nghiệm liên quan.
          */
+        contactPhone: varchar('contact_phone', { length: 32 }),
+
+        skills: text('skills').array().notNull().default(sql`ARRAY[]::text[]`),
+
+        reviewNote: text('review_note'),
+
         motivation:
           text('motivation'),
   

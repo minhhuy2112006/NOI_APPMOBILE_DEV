@@ -73,4 +73,20 @@ export const envValidationSchema = Joi.object({
 
   JWT_AUDIENCE: Joi.string()
     .default('noi-mobile'),
+
+  // Hạ tầng
+  CORS_ORIGINS: Joi.string().allow('').default(''),
+  TRUST_PROXY: Joi.string().valid('true', 'false').default('false'),
+  UPLOAD_DIR: Joi.string().default('uploads'),
+
+  // Email đặt lại mật khẩu
+  SMTP_URL: Joi.string()
+    .uri({ scheme: ['smtp', 'smtps'] })
+    .empty('')
+    .when('NODE_ENV', { is: 'production', then: Joi.required() }),
+  MAIL_FROM: Joi.string().empty(''),
+
+  // Trợ lý NOI AI (bỏ trống để tắt)
+  ANTHROPIC_API_KEY: Joi.string().empty(''),
+  ASSISTANT_MODEL: Joi.string().empty(''),
 });

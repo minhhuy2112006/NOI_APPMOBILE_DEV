@@ -1,12 +1,3 @@
-import AccountUtilityScreen from './AccountUtilityScreen';
-import { LinearGradient } from 'expo-linear-gradient';
-import DonationsScreen from './DonationsScreen';
-import ProfileScreen from "./ProfileScreen";
-import RegistrationsScreen from "./RegistrationsScreen";
-import PointsScreen from "./PointsScreen";
-import SupportScreen from "./SupportScreen";
-import SettingsScreen from "./SettingsScreen";
-
 import { useState, type PropsWithChildren } from "react";
 import {
   KeyboardAvoidingView,
@@ -19,317 +10,159 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-
-import { Button, Card, Chip } from "../../components/ui";
+import { EmptyState, QueryView, SignedIn } from "../../components/AsyncStates";
+import { Button } from "../../components/ui";
+import { request } from "../../lib/api";
+import { errorMessage } from "../../lib/api/client";
+import type { Profile } from "../../lib/api/types";
+import { useSession } from "../../lib/auth/session";
+import { toDisplayBirthday, toIsoBirthday } from "../../lib/format";
+import { keys, useAction, useProfile } from "../../lib/queries";
 import { theme } from "../../theme/tokens";
 import { useAssistantContext } from "../assistant/Assistant";
-import { donationSession } from "../contributions/session";
-import { accountSession, profileSession } from "./session";
-import {
-  donationLabels,
-  donationMatches,
-  paidTotal,
-  sections,
-  type Section,
-} from "./model";
+import AccountUtilityScreen, { type Utility } from "./AccountUtilityScreen";
+import DonationsScreen from "./DonationsScreen";
+import FavoritesScreen from "./FavoritesScreen";
+import NotificationsScreen from "./NotificationsScreen";
+import PointsScreen from "./PointsScreen";
+import ProfileScreen from "./ProfileScreen";
+import RegistrationsScreen from "./RegistrationsScreen";
+import SettingsScreen from "./SettingsScreen";
+import SupportScreen from "./SupportScreen";
+import VerificationScreen from "./VerificationScreen";
+import { isPublicSection, sections, splitTags, type Section } from "./model";
+import { validateProfile, type ProfileDraft } from "./profileValidation";
 
-const money = (value: number) => value.toLocaleString("vi-VN") + "đ";
 function Copy({ children }: PropsWithChildren) {
   return <Text style={s.body}>{children}</Text>;
 }
 function Heading({ children }: PropsWithChildren) {
-  return (
-    <Text accessibilityRole="header" style={s.heading}>
-      {children}
-    </Text>
-  );
-}
-function Field({
-  label,
-  value,
-  onChangeText,
-  multiline = false,
-  numeric = false,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (text: string) => void;
-  multiline?: boolean;
-  numeric?: boolean;
-}) {
-  return (
-    <View style={s.group}>
-      <Text style={s.label}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={onChangeText}
-        multiline={multiline}
-        keyboardType={numeric ? "number-pad" : "default"}
-        maxLength={multiline ? 1000 : 100}
-        style={[
-          s.input,
-          multiline && { minHeight: 90, textAlignVertical: "top" },
-        ]}
-      />
-    </View>
-  );
-}
-function Filters({
-  values,
-  value,
-  onChange,
-}: {
-  values: string[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <View style={s.filters}>
-      {values.map((label) => (
-        <Chip
-          key={label}
-          label={label}
-          selected={label === value}
-          onPress={() => onChange(label)}
-        />
-      ))}
-    </View>
-  );
+  return <Text accessibilityRole="header" style={s.heading}>{children}</Text>;
 }
 
-function EditProfile() {
-  const [draft, setDraft] = useState(profileSession.read);
-  const [error, setError] = useState("");
-  const fields: {
-    key: keyof typeof draft;
-    label: string;
-    multiline?: boolean;
-    numeric?: boolean;
-  }[] = [
-    { key: "name", label: "Họ và tên" },
-    { key: "birthday", label: "Ngày sinh" },
-    { key: "gender", label: "Giới tính" },
-    { key: "city", label: "Khu vực sinh sống" },
-    { key: "email", label: "Email" },
-    { key: "phone", label: "Số điện thoại" },
-    { key: "emergencyName", label: "Liên hệ khẩn cấp — Họ và tên" },
-    { key: "emergencyRelationship", label: "Mối quan hệ" },
-    { key: "emergencyPhone", label: "Số điện thoại khẩn cấp" },
-    { key: "quote", label: "Giới thiệu bản thân", multiline: true },
-    { key: "skills", label: "Kỹ năng", multiline: true },
-    { key: "interests", label: "Sở thích", multiline: true },
-    { key: "purpose", label: "Mục tiêu thiện nguyện", multiline: true },
-    { key: "goalHours", label: "Mục tiêu số giờ", numeric: true },
-    { key: "goalYear", label: "Năm", numeric: true },
-  ];
-  const save = () => {
-    if (!draft.name.trim()) {
-      setError("Vui lòng nhập tên hiển thị.");
-      return;
-    }
-    if (draft.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
-      setError("Email chưa hợp lệ.");
-      return;
-    }
-    if (
-      !/^\d+$/.test(draft.goalHours) ||
-      Number(draft.goalHours) < 1 ||
-      Number(draft.goalHours) > 10000 ||
-      !/^\d{4}$/.test(draft.goalYear)
-    ) {
-      setError("Nhập mục tiêu 1–10.000 giờ và năm gồm 4 chữ số.");
-      return;
-    }
-    profileSession.set({
-      ...draft,
-      name: draft.name.trim(),
-      email: draft.email.trim(),
-    });
-    if (router.canGoBack()) router.back();
-    else
-      router.replace({
-        pathname: "/account/[section]",
-        params: { section: "profile" },
-      });
+type FieldDef = { key: keyof ProfileDraft; label: string; max: number; multiline?: boolean; keyboard?: "number-pad" | "phone-pad"; placeholder?: string };
+const groups: { title: string; description: string; fields: FieldDef[] }[] = [
+  { title: "Thông tin cá nhân", description: "Để ban tổ chức hiểu và kết nối với bạn.", fields: [
+    { key: "name", label: "Họ và tên", max: 120 },
+    { key: "birthday", label: "Ngày sinh", max: 10, placeholder: "DD/MM/YYYY" },
+    { key: "gender", label: "Giới tính", max: 32 },
+    { key: "city", label: "Tỉnh / thành phố", max: 120 },
+    { key: "phone", label: "Số điện thoại", max: 20, keyboard: "phone-pad" },
+  ] },
+  { title: "Liên hệ khẩn cấp", description: "Người có thể liên hệ khi bạn cần hỗ trợ.", fields: [
+    { key: "emergencyName", label: "Họ và tên người liên hệ", max: 120 },
+    { key: "emergencyRelationship", label: "Mối quan hệ", max: 80 },
+    { key: "emergencyPhone", label: "Số điện thoại khẩn cấp", max: 20, keyboard: "phone-pad" },
+  ] },
+  { title: "Điều làm nên bạn", description: "Chia sẻ thế mạnh và những điều bạn quan tâm.", fields: [
+    { key: "bio", label: "Giới thiệu bản thân", max: 300, multiline: true },
+    { key: "skills", label: "Kỹ năng", max: 600, multiline: true, placeholder: "Cách nhau bằng dấu phẩy" },
+    { key: "interests", label: "Lĩnh vực quan tâm", max: 600, multiline: true, placeholder: "Cách nhau bằng dấu phẩy" },
+  ] },
+  { title: "Hành trình thiện nguyện", description: "Đặt một mục tiêu cho những việc tốt sắp tới.", fields: [
+    { key: "volunteerPurpose", label: "Mục tiêu thiện nguyện", max: 500, multiline: true },
+    { key: "goalHours", label: "Mục tiêu số giờ", max: 4, keyboard: "number-pad" },
+    { key: "goalYear", label: "Năm", max: 4, keyboard: "number-pad" },
+  ] },
+];
+
+const toDraft = (profile: Profile): ProfileDraft => ({
+  name: profile.name, birthday: toDisplayBirthday(profile.birthday), gender: profile.gender ?? "", city: profile.city ?? "", phone: profile.phone ?? "",
+  emergencyName: profile.emergencyName ?? "", emergencyRelationship: profile.emergencyRelationship ?? "", emergencyPhone: profile.emergencyPhone ?? "",
+  bio: profile.bio ?? "", skills: profile.skills.join(", "), interests: profile.interests.join(", "), volunteerPurpose: profile.volunteerPurpose ?? "",
+  goalHours: profile.goalHours ? String(profile.goalHours) : "", goalYear: profile.goalYear ? String(profile.goalYear) : "",
+});
+const cleanPhone = (value: string) => value.replace(/[\s.()-]/g, "");
+const toBody = (draft: ProfileDraft) => ({
+  name: draft.name.trim(), birthday: toIsoBirthday(draft.birthday) || null, gender: draft.gender.trim() || null, city: draft.city.trim() || null,
+  phone: cleanPhone(draft.phone) || null, emergencyName: draft.emergencyName.trim() || null, emergencyRelationship: draft.emergencyRelationship.trim() || null,
+  emergencyPhone: cleanPhone(draft.emergencyPhone) || null, bio: draft.bio.trim() || null, skills: splitTags(draft.skills), interests: splitTags(draft.interests),
+  volunteerPurpose: draft.volunteerPurpose.trim() || null, goalHours: draft.goalHours ? Number(draft.goalHours) : null, goalYear: draft.goalYear ? Number(draft.goalYear) : null,
+});
+
+function EditProfile({ profile }: { profile: Profile }) {
+  const [draft, setDraft] = useState(() => toDraft(profile));
+  const [problem, setProblem] = useState("");
+  const save = useAction(() => request<unknown>("/me/profile", { method: "PATCH", body: toBody(draft) }), [keys.profile]);
+  const submit = () => {
+    const invalid = validateProfile(draft);
+    setProblem(invalid ?? "");
+    if (!invalid) save.mutate(undefined, { onSuccess: () => { if (router.canGoBack()) router.back(); else router.replace({ pathname: "/account/[section]", params: { section: "profile" } }); } });
   };
+  const error = problem || (save.error ? errorMessage(save.error) : "");
   return (
     <>
-      <LinearGradient colors={['#FFEAF5', '#EBEFFF', '#E6F3FF']} style={s.editHero}>
+      <LinearGradient colors={["#FFEAF5", "#EBEFFF", "#E6F3FF"]} style={s.editHero}>
         <Text style={s.eyebrow}>HỒ SƠ CỦA BẠN</Text>
         <Text style={s.heading}>Thêm một chút về bạn</Text>
-        <Copy>Thông tin đầy đủ giúp NOI kết nối bạn với những hoạt động phù hợp.</Copy>
+        <Copy>Email đăng nhập: {profile.email}</Copy>
       </LinearGradient>
-      {[
-        { title: 'Thông tin cá nhân', description: 'Để mọi người hiểu và kết nối với bạn.', from: 0, to: 6 },
-        { title: 'Liên hệ khẩn cấp', description: 'Người có thể liên hệ khi bạn cần hỗ trợ.', from: 6, to: 9 },
-        { title: 'Điều làm nên bạn', description: 'Chia sẻ thế mạnh và những điều bạn quan tâm.', from: 9, to: 12 },
-        { title: 'Hành trình thiện nguyện', description: 'Đặt một mục tiêu cho những việc tốt sắp tới.', from: 12, to: 15 },
-      ].map(group => <View key={group.title} style={s.editPanel}>
-        <Heading>{group.title}</Heading><Copy>{group.description}</Copy>
-        {fields.slice(group.from, group.to).map(field => <Field key={field.key} label={field.label} multiline={field.multiline} numeric={field.numeric} value={draft[field.key]} onChangeText={value => setDraft(current => ({ ...current, [field.key]: value }))} />)}
-      </View>)}
-      {error ? (
-        <Text accessibilityRole="alert" style={s.error}>
-          {error}
-        </Text>
-      ) : null}
-      <Button title="Lưu thay đổi" onPress={save} />
+      {groups.map((group) => (
+        <View key={group.title} style={s.editPanel}>
+          <Heading>{group.title}</Heading>
+          <Copy>{group.description}</Copy>
+          {group.fields.map((field) => (
+            <View key={field.key} style={s.group}>
+              <Text style={s.label}>{field.label}</Text>
+              <TextInput accessibilityLabel={field.label} value={draft[field.key]} onChangeText={(value) => { setProblem(""); setDraft((current) => ({ ...current, [field.key]: value })); }} multiline={field.multiline} keyboardType={field.keyboard ?? "default"} placeholder={field.placeholder} placeholderTextColor="#8A98AD" maxLength={field.max} style={[s.input, field.multiline && { minHeight: 90, textAlignVertical: "top" }]} />
+            </View>
+          ))}
+        </View>
+      ))}
+      {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
+      <Button title="Lưu thay đổi" loading={save.isPending} loadingTitle="Đang lưu…" onPress={submit} />
     </>
   );
 }
 
-function Donations() {
-  const entries = donationSession.useValue();
-  const [filter, setFilter] = useState("Tất cả");
-  const total = paidTotal(entries);
-  const visible = entries.filter((e) => donationMatches(e, filter));
-  return (
-    <>
-      <Card>
-        <Heading>Tổng số đã quyên góp</Heading>
-        <Text style={s.total}>{money(total)}</Text>
-        <Copy>
-          Chỉ tính giao dịch được hệ thống xác nhận. Thao tác demo không cộng
-          vào tổng thực tế.
-        </Copy>
-      </Card>
-      <Heading>Lịch sử đóng góp</Heading>
-      <Filters
-        values={["Tất cả", "Đã thanh toán", "Đang chờ", "Đã hủy"]}
-        value={filter}
-        onChange={setFilter}
-      />
-      {!visible.length && (
-        <Card>
-          <Copy>Chưa có giao dịch trong mục này.</Copy>
-        </Card>
-      )}
-      {visible.map((e) => (
-        <Card key={e.id}>
-          <Heading>{e.target}</Heading>
-          <Text style={s.label}>{money(e.amount)}</Text>
-          <Copy>{e.date}</Copy>
-          <Copy>
-            {e.status
-              ? donationLabels[e.status]
-              : "Thao tác demo · Chưa có thanh toán"}
-          </Copy>
-          <Copy>{e.id}</Copy>
-          {e.method ? <Copy>{e.method}</Copy> : null}
-        </Card>
-      ))}
-      <Card>
-        <Heading>Phương thức thanh toán</Heading>
-        <Copy>Chuyển khoản ngân hàng · VietQR · MoMo</Copy>
-        <Copy>
-          Các phương thức đang có trong luồng đóng góp mẫu. Chưa liên kết ví,
-          thẻ hoặc tài khoản thanh toán thật.
-        </Copy>
-        <Button
-          title="Khám phá chiến dịch đóng góp"
-          onPress={() => router.navigate("/contributions")}
-        />
-      </Card>
-    </>
-  );
+function Screen({ section }: { section: Exclude<Section, "edit"> }) {
+  switch (section) {
+    case "profile": return <ProfileScreen />;
+    case "registrations": return <RegistrationsScreen />;
+    case "favorites": return <FavoritesScreen />;
+    case "donations": return <DonationsScreen />;
+    case "points": return <PointsScreen />;
+    case "notifications": return <NotificationsScreen />;
+    case "verification": return <VerificationScreen />;
+    case "support": return <SupportScreen />;
+    case "settings": return <SettingsScreen />;
+    default: return <AccountUtilityScreen section={section satisfies Utility} />;
+  }
 }
-function Unavailable({ section }: { section: Section }) {
-  const copy: Partial<Record<Section, string>> = {
-    password:
-      "Đổi mật khẩu cần phiên đăng nhập thật và dịch vụ xác thực. Hồ sơ demo không có mật khẩu để thay đổi.",
-    security:
-      "Mobile chưa kết nối xác thực tài khoản. Chưa thể quản lý xác thực hai bước hoặc phiên đăng nhập.",
-    devices:
-      "Chưa có dữ liệu phiên đăng nhập từ máy chủ. Không hiển thị thiết bị giả hoặc mô phỏng thao tác thu hồi phiên.",
-    terms:
-      "Điều khoản sử dụng chính thức chưa được cấu hình trong mobile. Nội dung sẽ được bổ sung khi có văn bản đã công bố.",
-    privacy:
-      "Chính sách bảo mật chính thức chưa được cấu hình trong mobile. Trang này chưa thay thế văn bản pháp lý của NOI.",
-  };
-  return (
-    <Card>
-      <Heading>Chưa khả dụng</Heading>
-      <Copy>{copy[section]}</Copy>
-    </Card>
-  );
-}
+
 export default function AccountDetailScreen() {
   const params = useLocalSearchParams<{ section?: string }>();
-  const section =
-    typeof params.section === "string" &&
-    Object.hasOwn(sections, params.section)
-      ? (params.section as Section)
-      : null;
-  const session = accountSession.useValue();
-  useAssistantContext("Tài khoản", {
-    section: section ? sections[section] : "Không tìm thấy",
-    source: "demo",
-  });
-  const title = section ? sections[section] : "Không tìm thấy trang";
-  if (session.active && section && (section === 'password' || section === 'security' || section === 'devices' || section === 'terms' || section === 'privacy')) return <AccountUtilityScreen section={section} />;
-  if (session.active && section === "profile") return <ProfileScreen />;
-  if (session.active && section === "settings") return <SettingsScreen />;
-  if (session.active && section === "support") return <SupportScreen />;
-  if (session.active && section === "registrations")
-    return <RegistrationsScreen />;
-  if (session.active && section === "points") return <PointsScreen />;
-  if (session.active && section === "donations") return <DonationsScreen />;
+  const section = typeof params.section === "string" && Object.hasOwn(sections, params.section) ? (params.section as Section) : null;
+  const { signedIn } = useSession();
+  const profile = useProfile();
+  useAssistantContext("Tài khoản", { section: section ? sections[section] : "Không tìm thấy" });
+  if (section && section !== "edit" && (signedIn || isPublicSection(section))) return <Screen key={section} section={section} />;
   return (
-    <LinearGradient colors={["#FFF0F8", "#F1EDFD", "#E5F3FF"]} style={s.fill}><SafeAreaView edges={["top", "left", "right", "bottom"]} style={s.page}>
-      <Stack.Screen options={{ headerShown: false }} />
-      <View style={s.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Quay lại"
-          onPress={() =>
-            router.canGoBack() ? router.back() : router.replace("/account")
-          }
-          style={s.back}
-        >
-          <Text style={s.backText}>‹</Text>
-        </Pressable>
-        <Text accessibilityRole="header" style={s.title}>
-          {title}
-        </Text>
-      </View>
-      <KeyboardAvoidingView
-        style={s.fill}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={s.content}
-        >
-          {!session.active ? (
-            <Card>
-              <Copy>Bạn đã thoát hồ sơ demo.</Copy>
-              <Button
-                title="Về Tài khoản"
-                onPress={() => router.replace("/account")}
-              />
-            </Card>
-          ) : !section ? (
-            <Card>
-              <Copy>Trang không tồn tại.</Copy>
-              <Button
-                title="Về Tài khoản"
-                onPress={() => router.replace("/account")}
-              />
-            </Card>
-          ) : section === "edit" ? (
-            <EditProfile />
-          ) : section === "donations" ? (
-            <Donations />
-          ) : (
-            <Unavailable section={section} />
-          )}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView></LinearGradient>
+    <LinearGradient colors={["#FFF0F8", "#F1EDFD", "#E5F3FF"]} style={s.fill}>
+      <SafeAreaView edges={["top", "left", "right", "bottom"]} style={s.page}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={s.header}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={() => router.canGoBack() ? router.back() : router.replace("/account")} style={s.back}>
+            <Text style={s.backText}>‹</Text>
+          </Pressable>
+          <Text accessibilityRole="header" style={s.title}>{section ? sections[section] : "Không tìm thấy trang"}</Text>
+        </View>
+        <KeyboardAvoidingView style={s.fill} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+            {!section ? <EmptyState title="Trang không tồn tại" action={<Button title="Về Tài khoản" onPress={() => router.replace("/account")} />} /> : (
+              <SignedIn copy="Đăng nhập để xem và quản lý thông tin của bạn.">
+                <QueryView query={profile}>{(data) => <EditProfile profile={data} />}</QueryView>
+              </SignedIn>
+            )}
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </LinearGradient>
   );
 }
+
 const s = StyleSheet.create({
   editHero: { padding: 20, borderRadius: 22, gap: 9, borderWidth: 1, borderColor: '#FFFFFF' },
   eyebrow: { color: '#AD6699', fontSize: 10, fontWeight: '700', letterSpacing: 1.5 },

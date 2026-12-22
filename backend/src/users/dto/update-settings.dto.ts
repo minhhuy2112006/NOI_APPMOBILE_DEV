@@ -20,4 +20,8 @@ import {
     @IsOptional()
     @IsBoolean()
     attendanceNotificationEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  donationNotificationEnabled?: boolean;
   }

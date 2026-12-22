@@ -45,14 +45,6 @@ export const articles: Partial<Record<SectionId, Paragraph[]>> = {
     { title: 'Trách nhiệm', text: 'Giữ cam kết, thông báo sớm khi không thể tham gia và sử dụng nguồn lực đúng mục đích. Các vi phạm cần được tiếp nhận và xử lý theo quy trình có người phụ trách.' },
   ],
 };
-export type CampaignSummary = { id: string; title: string; organization: string; category: string };
-export function organizationDirectory(campaigns: CampaignSummary[]) {
-  return [...new Set(campaigns.map(c => c.organization))].map(name => ({ name, categories: [...new Set(campaigns.filter(c => c.organization === name).map(c => c.category))], campaigns: campaigns.filter(c => c.organization === name) }));
-}
 export const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
-export function filterOrganizations(campaigns: CampaignSummary[], query: string, category: string) { return organizationDirectory(campaigns).filter(o => normalize(o.name).includes(normalize(query)) && (!category || o.categories.includes(category))); }
-export const stories = [
-  { id: 'first-day', category: 'Câu chuyện', title: 'Chuẩn bị cho lần tình nguyện đầu tiên', summary: 'Một vài điều nên hỏi người phụ trách trước ngày tham gia.', body: 'Đọc kỹ thời gian, địa điểm và yêu cầu của hoạt động. Hỏi người phụ trách về trang phục, dụng cụ, khả năng di chuyển và người liên hệ khi cần hỗ trợ. Bạn không cần nhận mọi nhiệm vụ; hãy bắt đầu với công việc phù hợp với mình.' },
-  { id: 'working-together', category: 'Hoạt động', title: 'Phối hợp tốt trong một nhóm tình nguyện', summary: 'Công việc rõ ràng giúp mọi người biết mình cần làm gì.', body: 'Trước hoạt động, thống nhất đầu mối liên hệ và phạm vi công việc. Trong khi làm, báo lại tiến độ và những khó khăn cần hỗ trợ. Sau hoạt động, cùng nhìn lại điều đã làm được và những gì cần cải thiện.' },
-  { id: 'platform', category: 'Tin tức', title: 'Các mục bạn có thể khám phá trên NOI', summary: 'Làm quen với Chiến dịch, Đóng góp, Về NOI, Cửa hàng và Tài khoản.', body: 'Bản trải nghiệm hiện có năm tab chính. Trong Tài khoản, bạn có thể tìm Công việc và Điểm danh. Một số tính năng đang dùng dữ liệu mẫu; hãy đọc thông báo trong màn hình trước khi thao tác.' },
-] as const;
+export const searchOrganizations = <T extends { name: string; description: string | null; categories: string[] }>(items: T[], query: string, category: string) =>
+  items.filter((item) => normalize(`${item.name} ${item.description ?? ''}`).includes(normalize(query)) && (!category || item.categories.includes(category)));

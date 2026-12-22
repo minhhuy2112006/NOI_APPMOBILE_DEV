@@ -1,4 +1,7 @@
 import {
+  isUniqueViolation,
+} from '../database/database-error';
+import {
     ConflictException,
     Injectable,
     UnauthorizedException,
@@ -34,6 +37,10 @@ import {
   
   @Injectable()
   export class AuthService {
+  private readonly dummyHash = argon2.hash(randomUUID(), {
+    type: argon2.argon2id,
+  });
+
 
     constructor(
       private readonly database: DatabaseService,
@@ -212,7 +219,7 @@ import {
         );
       } catch (error: unknown) {
         if (
-          this.isUniqueViolation(error)
+          isUniqueViolation(error)
         ) {
           throw new ConflictException({
             code: 'EMAIL_ALREADY_REGISTERED',
@@ -262,6 +269,8 @@ import {
           .limit(1);
   
       if (!user) {
+      // Tốn thời gian như khi email tồn tại để không lộ ai đã đăng ký.
+      await argon2.verify(await this.dummyHash, dto.password);
         throw this.invalidCredentials();
       }
   
@@ -408,7 +417,9 @@ import {
           record.refreshTokenHash,
         )
       ) {
-        throw new UnauthorizedException({
+        // Token cũ bị dùng lại là dấu hiệu bị đánh cắp: thu hồi cả phiên.
+      await this.logout(record.userId, record.sessionId);
+      throw new UnauthorizedException({
           code: 'REFRESH_TOKEN_REUSED',
           message:
             'Refresh token đã được sử dụng hoặc không còn hợp lệ.',
@@ -556,25 +567,6 @@ import {
       });
     }
   
-    private isUniqueViolation(
-      error: unknown,
-    ): boolean {
-      if (
-        typeof error !== 'object' ||
-        error === null ||
-        !('code' in error)
-      ) {
-        return false;
-      }
-  
-      return (
-        (
-          error as {
-            code?: unknown;
-          }
-        ).code === '23505'
-      );
-    }
   
     private publicTokens(
       tokenPair: {

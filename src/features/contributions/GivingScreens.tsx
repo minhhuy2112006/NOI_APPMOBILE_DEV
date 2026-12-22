@@ -1,5 +1,5 @@
 import { useFonts, Lora_400Regular, Lora_400Regular_Italic } from '@expo-google-fonts/lora';
-import { useCallback, useEffect, useState, type PropsWithChildren } from 'react';
+import { useEffect, useState, type PropsWithChildren } from 'react';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
@@ -7,9 +7,17 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReducedMotion } from 'react-native-reanimated';
 import { ActionBackground } from '../../components/ui';
-import { CelebrationFireworks } from '../../components/CelebrationFireworks';
+import { CampaignImage } from '../../components/CampaignImage';
+import { QueryView, SignedIn } from '../../components/AsyncStates';
+import { request } from '../../lib/api';
+import { errorMessage } from '../../lib/api/client';
+import { formatMoney as money } from '../../lib/format';
+import { keys, useAction, useCampaigns } from '../../lib/queries';
+import { useDebounced } from '../../lib/useDebounced';
+import { openAccount } from '../account/navigation';
+import { medicalFilters, medicalFormValid, medicalState, medicalTicket, type MedicalFilter } from './model';
 
-const money = (value: number) => `${value.toLocaleString('vi-VN')}đ`;
+
 const pink = '#DF438D';
 const navy = '#142955';
 
@@ -98,24 +106,12 @@ function PiggyBank({ animate = false }: { animate?: boolean }) {
 export function CompanionScreen() {
   const s = useGivingStyles();
   const [amount, setAmount] = useState('50000');
-  const [preview, setPreview] = useState(false);
-  const [fireworks, setFireworks] = useState(false);
-  const endFireworks = useCallback(() => setFireworks(false), []);
+  // Quỹ vận hành là một chiến dịch riêng do NOI mở, nên tiền không lẫn với quyên góp cho hoàn cảnh.
+  const query = useCampaigns({ donation: 'true', category: 'Vận hành NOI' });
+  const fund = query.data?.items.find(item => item.donation.open);
   const value = Number(amount);
   const valid = /^\d+$/.test(amount) && Number.isSafeInteger(value) && value >= 10000 && value <= 100000000;
 
-  if (preview) return <Frame key="thanks" title="Lời cảm ơn" onBack={() => setPreview(false)}>
-    <View style={s.hero}>
-      <Text style={s.eyebrow}>CÙNG NOI LAN TỎA ĐIỀU TỐT</Text>
-      <PiggyBank animate />
-
-      <Text style={[s.title, { textAlign: 'center' }]}>Một chút yêu thương.{ '\n' }<Text style={s.accent}>Thêm nhiều kết nối.</Text></Text>
-      <Text style={s.centerBody}>Cảm ơn bạn đã chọn đồng hành cùng NOI.</Text>
-    </View>
-    <Card><View style={s.row}><Text style={[s.body, s.flex]}>Mức ủng hộ đang chọn</Text><Text style={[s.heading, { color: pink }]}>{money(value)}</Text></View></Card>
-    <Button title="Quay lại chọn mức ủng hộ" onPress={() => setPreview(false)} />
-    {fireworks && <CelebrationFireworks onFinish={endFireworks} />}
-  </Frame>;
   return <Frame key="companion" title="Thùng đồng hành NOI">
     <LinearGradient colors={['#FFE5F0', '#E8EEFF']} style={s.fundHero}>
       <Text style={s.eyebrow}>GÓP NHỎ • ĐỒNG HÀNH DÀI LÂU</Text>
@@ -128,7 +124,8 @@ export function CompanionScreen() {
       <View style={s.amounts}>{[20000, 50000, 100000, 200000].map(n => <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: value === n }} onPress={() => setAmount(String(n))} style={[s.amount, value === n && s.selected]}><Text style={[s.amountText, value === n && { color: pink }]}>{money(n)}</Text></Pressable>)}</View>
       <View style={s.search}><TextInput accessibilityLabel="Số tiền ủng hộ" keyboardType="number-pad" value={amount} onChangeText={setAmount} maxLength={10} style={s.searchInput} placeholder="Số tiền khác" /><Text style={s.small}>VNĐ</Text></View>
       {!valid && <Text accessibilityRole="alert" style={s.error}>Nhập từ 10.000đ đến 100.000.000đ.</Text>}
-      <Button title="Xem trước lời cảm ơn" disabled={!valid} onPress={() => { setPreview(true); setFireworks(true); }} />
+      {fund ? <Button title="Tiếp tục ủng hộ" disabled={!valid} onPress={() => router.push({ pathname: '/contributions/donate/[id]', params: { id: fund.id, amount } })} /> : <Text style={s.centerBody}>{query.isPending ? 'Đang kiểm tra quỹ vận hành…' : query.error ? errorMessage(query.error) : 'NOI chưa mở nhận ủng hộ vận hành. Bạn có thể đóng góp cho các chiến dịch đang gây quỹ.'}</Text>}
+      {!fund && !query.isPending && <Button title="Xem chiến dịch đang gây quỹ" onPress={() => router.replace('/contributions')} />}
       
     </View>
     <Text style={s.heading}>Mỗi đồng đều có một ý nghĩa</Text>
@@ -146,23 +143,30 @@ export function CompanionScreen() {
 
 export function EmergencyMedicalScreen() {
   const s = useGivingStyles();
-  const [filter, setFilter] = useState('Cần hỗ trợ');
+  const [filter, setFilter] = useState<MedicalFilter>('Cần hỗ trợ');
   const [search, setSearch] = useState('');
   const [showProcess, setShowProcess] = useState(false);
+  const query = useCampaigns({ donation: 'any', category: 'Y tế', q: useDebounced(search.trim()) || undefined });
+  const cases = (query.data?.items ?? []).filter(item => medicalState(item) === filter);
   return <Frame title="Y tế khẩn cấp">
     <View style={s.medicalIntro}>
       <View style={s.flex}><Text style={s.medicalEyebrow}>CÙNG TRAO CƠ HỘI CHỮA LÀNH</Text><Text style={s.title}>Kịp thời sẻ chia.{ '\n' }<Text style={s.accent}>Nối dài hy vọng.</Text></Text></View>
       <View style={s.medicalBadge}><Ionicons name="medkit-outline" size={30} color="#427CB1" /></View>
     </View>
     <Text style={s.body}>Hỗ trợ người bệnh khó khăn qua hồ sơ điều trị được đối chiếu với bệnh viện.</Text>
-    <View style={s.search}><Ionicons name="search-outline" size={20} color="#7185A3" /><TextInput accessibilityLabel="Tìm hồ sơ y tế" value={search} onChangeText={setSearch} placeholder="Mã hồ sơ hoặc bệnh viện…" style={s.searchInput} /></View>
-    <ScrollView horizontal style={{ flexGrow: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>{['Cần hỗ trợ', 'Đủ kinh phí', 'Đã giải ngân'].map(label => <Pressable accessibilityRole="button" accessibilityState={{ selected: filter === label }} key={label} onPress={() => setFilter(label)} style={[s.amount, filter === label && s.selected]}><Text style={s.amountText}>{label}</Text></Pressable>)}</ScrollView>
-    <View style={s.row}><Text style={[s.heading, s.flex]}>Hồ sơ hỗ trợ</Text><Text style={s.small}>0 hồ sơ</Text></View>
-    <Card>
+    <View style={s.search}><Ionicons name="search-outline" size={20} color="#7185A3" /><TextInput accessibilityLabel="Tìm hồ sơ y tế" value={search} onChangeText={setSearch} placeholder="Tên hồ sơ hoặc bệnh viện…" style={s.searchInput} /></View>
+    <ScrollView horizontal style={{ flexGrow: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>{medicalFilters.map(label => <Pressable accessibilityRole="button" accessibilityState={{ selected: filter === label }} key={label} onPress={() => setFilter(label)} style={[s.amount, filter === label && s.selected]}><Text style={s.amountText}>{label}</Text></Pressable>)}</ScrollView>
+    <View style={s.row}><Text style={[s.heading, s.flex]}>Hồ sơ hỗ trợ</Text><Text style={s.small}>{cases.length} hồ sơ</Text></View>
+    <QueryView query={query}>{() => cases.length ? cases.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Xem hồ sơ ${item.title}`} onPress={() => router.push({ pathname: '/contributions/[id]', params: { id: item.id } })}><Card>
+      <CampaignImage value={item.coverImageUrl} category={item.category} style={{ width: '100%', aspectRatio: 2.2, borderRadius: 12 }} />
+      <Text style={s.entryTitle}>{item.title}</Text>
+      <Text numberOfLines={3} style={s.body}>{item.summary}</Text>
+      <Text style={[s.entryTitle, { color: pink }]}>{money(item.donation.raisedAmountVnd)}{item.donation.goalAmountVnd ? ` / ${money(item.donation.goalAmountVnd)}` : ''}</Text>
+    </Card></Pressable>) : <Card>
       <View style={s.emptyArt}><Ionicons name="folder-open-outline" size={32} color="#839BC0" /></View>
       <Text style={[s.entryTitle, { textAlign: 'center' }]}>{search.trim() ? 'Chưa tìm thấy hồ sơ phù hợp' : filter === 'Cần hỗ trợ' ? 'Chưa có hồ sơ được xác minh' : filter === 'Đủ kinh phí' ? 'Chưa có hồ sơ đủ kinh phí' : 'Chưa có hồ sơ đã giải ngân'}</Text>
       <Text style={s.centerBody}>Hồ sơ sẽ hiển thị sau khi minh chứng và xác nhận bệnh viện được kiểm tra.</Text>
-    </Card>
+    </Card>}</QueryView>
     <LinearGradient colors={['#E5F0FF', '#F6E8F5']} style={s.requestBanner}>
       <View style={s.row}><View style={s.round}><Ionicons name="document-text-outline" size={23} color="#527DAA" /></View><View style={s.flex}><Text style={s.entryTitle}>Cần hỗ trợ cho người thân?</Text><Text style={s.small}>Chuẩn bị thông tin và minh chứng.</Text></View></View>
       <Button title="Chuẩn bị hồ sơ" onPress={() => router.push('/contributions/medical-request')} />
@@ -177,6 +181,9 @@ export function EmergencyMedicalScreen() {
 }
 
 export function MedicalRequestScreen() {
+  return <Frame title="Gửi hồ sơ"><SignedIn copy="Đăng nhập để gửi hồ sơ và theo dõi phản hồi của NOI."><MedicalForm /></SignedIn></Frame>;
+}
+function MedicalForm() {
   const s = useGivingStyles();
   const [form, setForm] = useState({ contact: '', phone: '', relationship: '', hospital: '', cost: '', summary: '' });
   const [checked, setChecked] = useState<string[]>([]);
@@ -189,8 +196,10 @@ export function MedicalRequestScreen() {
     ['cost', 'Chi phí cần hỗ trợ (VNĐ)', 'Theo dự toán từ bệnh viện'],
     ['summary', 'Nội dung cần hỗ trợ', 'Mô tả ngắn gọn nhu cầu hỗ trợ'],
   ] as const;
-  const valid = form.contact.trim().length > 1 && /^(0\d{9}|\+84\d{9})$/.test(form.phone.replace(/\s/g, '')) && form.hospital.trim().length > 2 && form.relationship.trim().length > 0 && /^\d+$/.test(form.cost) && Number(form.cost) > 0 && form.summary.trim().length >= 10;
-  return <Frame title="Chuẩn bị hồ sơ">
+  const valid = medicalFormValid(form);
+  const send = useAction(() => request<unknown>('/support/tickets', { method: 'POST', body: medicalTicket(form, checked) }), [keys.tickets]);
+  if (send.isSuccess) return <Card><Text accessibilityRole="header" style={s.heading}>Đã gửi hồ sơ</Text><Text style={s.body}>NOI sẽ liên hệ để đối chiếu minh chứng. Bạn theo dõi phản hồi trong Tài khoản → Hỗ trợ.</Text><Button title="Theo dõi yêu cầu" onPress={() => openAccount('support')} /></Card>;
+  return <>
     <Text style={s.title}>Bắt đầu từ{'\n'}<Text style={s.accent}>thông tin rõ ràng.</Text></Text>
     <Text style={s.body}>Chuẩn bị thông tin liên hệ, chi phí điều trị và các minh chứng cần thiết.</Text>
     <Card>
@@ -206,10 +215,9 @@ export function MedicalRequestScreen() {
       
     </Card>
     <Button title="Kiểm tra thông tin" onPress={() => setReview(true)} />
-    {review && <Card><Text accessibilityRole="alert" style={[s.entryTitle, { color: valid ? '#287C65' : '#B24160' }]}>{valid ? 'Thông tin cơ bản đã đầy đủ' : 'Vui lòng kiểm tra lại thông tin'}</Text><Text style={s.body}>{valid ? `Đã chuẩn bị ${checked.length}/4 loại minh chứng. Bạn có thể rà soát lại thông tin trước khi gửi.` : 'Cần đủ tên, số điện thoại hợp lệ, quan hệ, bệnh viện, chi phí bằng số và mô tả ít nhất 10 ký tự.'}</Text></Card>}
-  </Frame>;
+    {review && <Card><Text accessibilityRole="alert" style={[s.entryTitle, { color: valid ? '#287C65' : '#B24160' }]}>{valid ? 'Thông tin cơ bản đã đầy đủ' : 'Vui lòng kiểm tra lại thông tin'}</Text><Text style={s.body}>{valid ? `Đã chuẩn bị ${checked.length}/4 loại minh chứng. Bấm “Gửi hồ sơ” để NOI tiếp nhận và liên hệ xác minh.` : 'Cần đủ tên, số điện thoại hợp lệ, quan hệ, bệnh viện, chi phí bằng số và mô tả ít nhất 10 ký tự.'}</Text>{send.error ? <Text accessibilityRole="alert" style={s.error}>{errorMessage(send.error)}</Text> : null}{valid && <Button title={send.isPending ? 'Đang gửi…' : 'Gửi hồ sơ'} disabled={send.isPending} onPress={() => send.mutate(undefined)} />}</Card>}
+  </>;
 }
-
 const s = StyleSheet.create({
   compactButton: { minHeight: 44, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   compactButtonText: { color: '#FFFFFF', fontSize: 14, lineHeight: 20, fontWeight: '600', textAlign: 'center' },

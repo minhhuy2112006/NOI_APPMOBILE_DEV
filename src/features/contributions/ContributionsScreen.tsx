@@ -2,9 +2,9 @@ import { theme as buttonTheme , theme } from '../../theme/tokens';
 import { PageHeader } from "../../components/PageHeader";
 import { useState, type ComponentProps } from "react";
 import {
-  Image,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,7 +14,13 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { DonationPanel, type DonationFlow } from "./DonationPanel";
+import { CampaignImage } from "../../components/CampaignImage";
+import { EmptyState, QueryView } from "../../components/AsyncStates";
+import type { CampaignCard as Campaign } from "../../lib/api/types";
+import { useRequireSignIn } from "../../lib/auth/session";
+import { formatMoney as money, percent as percentOf, timeLeft } from "../../lib/format";
+import { useCampaigns, useFavorite, useFavorites } from "../../lib/queries";
+import { openAccount } from "../account/navigation";
 import { ActionBackground, Button } from "../../components/ui";
 
 import { router } from "expo-router";
@@ -58,20 +64,6 @@ const contributionActions = [
     tint: "#FFF1DF",
   },
   {
-    mode: "receipts",
-    title: "Biên nhận",
-    icon: "receipt-outline",
-    color: "#4D8EF3",
-    tint: "#EAF2FF",
-  },
-  {
-    mode: "recurring",
-    title: "Đóng góp định kỳ",
-    icon: "calendar-outline",
-    color: "#975CE6",
-    tint: "#F2E9FF",
-  },
-  {
     mode: "favorites",
     title: "Chiến dịch yêu thích",
     icon: "heart-outline",
@@ -79,168 +71,20 @@ const contributionActions = [
     tint: "#FDECEF",
   },
 ] as const;
-const campaigns = [
-  {
-    id: "reserve",
-    title: "Quỹ dự phòng cộng đồng",
-    category: "Quỹ dự phòng",
-    group: "reserve",
-    photo: 4,
-    description:
-      "Nguồn hỗ trợ dự phòng cho các nhu cầu cộng đồng khẩn cấp. Quy chế phân bổ và báo cáo sẽ được công bố khi vận hành thật.",
-    raised: 0,
-    target: 100000000,
-    donors: 0,
-    days: 0,
-  },
-  {
-    id: "meal",
-    title: "Bữa cơm sẻ chia",
-    category: "Xóa đói",
-    group: "featured",
-    photo: 0,
-    description: "Trao bữa ăn ấm áp đến những người khó khăn.",
-    raised: 12000000,
-    target: 20000000,
-    donors: 238,
-    days: 12,
-  },
-  {
-    id: "school",
-    title: "Tiếp bước đến trường",
-    category: "Giáo dục",
-    group: "featured",
-    photo: 1,
-    description: "Hỗ trợ học bổng cho trẻ em có hoàn cảnh khó khăn.",
-    raised: 8500000,
-    target: 15000000,
-    donors: 189,
-    days: 8,
-  },
-  {
-    id: "green",
-    title: "Gieo mầm xanh",
-    category: "Môi trường",
-    group: "featured",
-    photo: 2,
-    description: "Trồng cây, bảo vệ môi trường vì tương lai bền vững.",
-    raised: 18000000,
-    target: 25000000,
-    donors: 330,
-    days: 15,
-  },
-  {
-    id: "elderly",
-    title: "Nhịp cầu yêu thương",
-    category: "Người già",
-    group: "organization",
-    photo: 3,
-    description:
-      "Hỗ trợ nhu yếu phẩm, chăm sóc sức khỏe cho người già neo đơn.",
-    raised: 28500000,
-    target: 50000000,
-    donors: 421,
-    days: 18,
-  },
-  {
-    id: "flood",
-    title: "Chung tay sau bão lũ",
-    category: "Thiên tai",
-    group: "organization",
-    photo: 4,
-    description: "Hỗ trợ người dân vùng bị ảnh hưởng bởi thiên tai, bão lũ.",
-    raised: 62000000,
-    target: 100000000,
-    donors: 892,
-    days: 10,
-  },
-  {
-    id: "winter",
-    title: "Sưởi ấm mùa đông",
-    category: "Trẻ em",
-    group: "organization",
-    photo: 5,
-    description: "Trao áo ấm, chăn mềm cho trẻ em vùng cao trong mùa đông.",
-    raised: 35000000,
-    target: 60000000,
-    donors: 512,
-    days: 14,
-  },
-  {
-    id: "minh",
-    title: "Điều trị cho bé Minh",
-    category: "Y tế",
-    group: "personal",
-    photo: 6,
-    description: "Hỗ trợ chi phí điều trị bệnh tim bẩm sinh cho bé Minh.",
-    raised: 46200000,
-    target: 80000000,
-    donors: 615,
-    days: 20,
-  },
-  {
-    id: "home",
-    title: "Mái ấm cho bà Năm",
-    category: "Nhà ở",
-    group: "personal",
-    photo: 7,
-    description: "Xây lại căn nhà an toàn, kiên cố cho bà Năm neo đơn.",
-    raised: 32000000,
-    target: 70000000,
-    donors: 280,
-    days: 25,
-  },
-  {
-    id: "children",
-    title: "Bữa ăn cho em nhỏ vùng cao",
-    category: "Xóa đói",
-    group: "personal",
-    photo: 8,
-    description: "Hỗ trợ bữa ăn dinh dưỡng hằng ngày cho trẻ em vùng cao.",
-    raised: 24000000,
-    target: 50000000,
-    donors: 367,
-    days: 17,
-  },
-];
-type Campaign = (typeof campaigns)[number];
-const money = (amount: number) => amount.toLocaleString("vi-VN") + "đ";
 const colorFor = (item: Campaign) =>
-  ["school", "flood", "home"].includes(item.id)
-    ? "#488FDB"
-    : ["green", "children"].includes(item.id)
-      ? "#61B875"
-      : "#E45C98";
-function Photo({ index }: { index: number }) {
-  const [size, setSize] = useState(0);
-  return (
-    <View
-      onLayout={(event) => setSize(event.nativeEvent.layout.width)}
-      style={s.photo}
-    >
-      {size > 0 && (
-        <Image
-          accessible={false}
-          source={require("../../../assets/contributions/campaigns.png")}
-          style={{
-            position: "absolute",
-            width: size * 3,
-            height: size * 3,
-            left: -(index % 3) * size,
-            top: -Math.floor(index / 3) * size,
-          }}
-        />
-      )}
-    </View>
-  );
+  item.category === "Môi trường" ? "#61B875" : item.category === "Giáo dục" || item.category === "Thiên tai" ? "#488FDB" : "#E45C98";
+const HERO_LIMIT = 6;
+function Photo({ item }: { item: Campaign }) {
+  return <CampaignImage value={item.coverImageUrl} category={item.category} style={s.photo} />;
 }
 function Progress({ item }: { item: Campaign }) {
-  const percent = Math.round((item.raised / item.target) * 100);
+  const { raisedAmountVnd: raised, goalAmountVnd: goal, donorCount, closesAt } = item.donation;
+  const percent = percentOf(raised, goal);
+  const left = timeLeft(closesAt ?? item.endAt);
   return (
     <View style={s.progressBlock}>
       <Text style={s.amount}>
-        {money(item.raised)}{" "}
-        <Text style={s.target}>/ {money(item.target)}</Text>
+        {money(raised)}{goal ? <Text style={s.target}> / {money(goal)}</Text> : null}
       </Text>
       <View style={s.progressRow}>
         <View
@@ -260,35 +104,25 @@ function Progress({ item }: { item: Campaign }) {
         <Text style={[s.percent, { color: colorFor(item) }]}>{percent}%</Text>
       </View>
       <View style={s.facts}>
-        <Text style={s.fact}>♧ {item.donors} lượt đóng góp</Text>
-        {item.id !== "reserve" && (
-          <Text style={s.fact}>
-            ◷ Còn <Text style={s.days}>{item.days} ngày</Text>
-          </Text>
-        )}
+        <Text style={s.fact}>♧ {donorCount} người đóng góp</Text>
+        {left ? <Text style={s.fact}>◷ <Text style={s.days}>{left}</Text></Text> : null}
       </View>
     </View>
   );
 }
-function DonateButton({ onPress }: { onPress: () => void }) {
+function FavoriteButton({ item }: { item: Campaign }) {
+  const requireSignIn = useRequireSignIn();
+  const { saved, toggle } = useFavorite(item.id);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Đóng góp ngay"
-      hitSlop={6}
-      onPress={onPress}
-      style={(state) => [(({ pressed }) => [
-        s.donateButton,
-        pressed && {
-          opacity: 1,
-          transform: [{ scale: 0.98 }],
-        },
-      ])(state), { overflow: 'hidden', borderColor: 'transparent' }]}
+      accessibilityLabel={`${saved ? "Bỏ yêu thích" : "Yêu thích"} ${item.title}`}
+      accessibilityState={{ selected: saved }}
+      onPress={() => requireSignIn(toggle)}
+      style={s.favorite}
     >
-{({ pressed }) => <>
-<ActionBackground pressed={pressed} radius={18} /><Ionicons name="heart-outline" size={16} color={buttonTheme.buttons.primaryText} /><Text style={[s.donateButtonText, { color: buttonTheme.buttons.primaryText }]}>Đóng góp</Text>
-</>}
-</Pressable>
+      <Ionicons name={saved ? "heart" : "heart-outline"} size={23} color={saved ? "#E54491" : "#FFFFFF"} />
+    </Pressable>
   );
 }
 function DetailButton({ onPress }: { onPress: () => void }) {
@@ -313,38 +147,23 @@ function DetailButton({ onPress }: { onPress: () => void }) {
   );
 }
 export default function ContributionsScreen() {
-  const [flow, setFlow] = useState<DonationFlow>(null);
-  const openFlow = (next: NonNullable<DonationFlow>) => {
-    setSelected(null);
-    setPanel(null);
-    setAllGroup(null);
-    setFlow(next);
-  };
+  const requireSignIn = useRequireSignIn();
   const [category, setCategory] = useState("");
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const query = useCampaigns({ donation: "true", category: category || undefined });
+  const saved = useFavorites();
   const [savedOnly, setSavedOnly] = useState(false);
-  const [selected, setSelected] = useState<Campaign | null>(null);
-  const [panel, setPanel] = useState<"categories" | null>(null);
   const [allGroup, setAllGroup] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const { width, fontScale } = useWindowDimensions();
   const contentWidth = Math.min(width, 680) - 32;
   const compact = width < 370 || fontScale > 1.3;
   const cardWidth = Math.min(240, contentWidth * (compact ? 0.82 : 0.59));
-  const filtered = campaigns.filter(
-    (item) =>
-      (!category || item.category === category) &&
-      (!savedOnly || favorites.includes(item.id)),
-  );
-  const featured = filtered.filter((item) => item.group === "featured");
-  const toggleFavorite = (id: string) =>
-    setFavorites((current) =>
-      current.includes(id)
-        ? current.filter((value) => value !== id)
-        : [...current, id],
-    );
+  const favoriteIds = new Set(saved.data?.map((item) => item.id));
+  const filtered = (query.data?.items ?? []).filter((item) => !savedOnly || favoriteIds.has(item.id));
+  const featured = filtered.filter((item) => item.featured).slice(0, HERO_LIMIT);
+  const inGroup = (group: string | null) => (group === "featured" ? filtered.filter((item) => item.featured) : filtered);
   const badge = (item: Campaign) => {
-    const cat = categories.find((c) => c.name === item.category)!;
+    const cat = categories.find((c) => c.name === item.category) ?? { name: item.category ?? "Cộng đồng", color: "#7444A7", tint: "#E4D4F8" };
     return (
       <View style={[s.badge, { backgroundColor: cat.tint }]}>
         <Text style={[s.badgeText, { color: cat.color }]}>{cat.name}</Text>
@@ -371,8 +190,6 @@ export default function ContributionsScreen() {
       accessibilityRole="button"
       accessibilityLabel={"Xem chi tiết " + item.title}
       onPress={() => {
-        setSelected(null);
-        setPanel(null);
         setAllGroup(null);
 
         openDetail(item);
@@ -392,7 +209,7 @@ export default function ContributionsScreen() {
           alignSelf: "flex-start",
         }}
       >
-        <Photo index={item.photo} />
+        <Photo item={item} />
 
         <View style={s.rowBadge}>{badge(item)}</View>
       </View>
@@ -417,7 +234,7 @@ export default function ContributionsScreen() {
   return (
     <LinearGradient colors={theme.gradients.page} style={s.fill}>
       <SafeAreaView edges={["top", "left", "right"]} style={s.fill}>
-        <ScrollView contentContainerStyle={s.content}>
+        <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => void query.refetch()} tintColor={theme.colors.primary} />}>
           <PageHeader
             title="ĐÓNG GÓP"
             subtitle="Góp chút yêu thương, nối dài hy vọng"
@@ -439,10 +256,8 @@ export default function ContributionsScreen() {
                   } else if (item.mode === "medical") {
                     router.push("/contributions/emergency-medical");
                   } else if (item.mode === "favorites") {
-                    setSavedOnly(!savedOnly);
-                    setCategory("");
-                    setPage(0);
-                  } else openFlow({ mode: item.mode });
+                    requireSignIn(() => { setSavedOnly(!savedOnly); setCategory(""); setPage(0); });
+                  } else openAccount("donations");
                 }}
                 style={({ pressed }) => [
                   s.actionCard,
@@ -455,7 +270,7 @@ export default function ContributionsScreen() {
                   <Ionicons name={item.icon} size={20} color={item.color} />
                 </View>
                 <Text style={s.actionLabel}>
-                  {item.mode === "companion" ? "Thùng đồng\nhành NOI" : item.mode === "medical" ? "Y tế\nkhẩn cấp" : item.mode === "history" ? "Lịch sử\nđóng góp" : item.mode === "recurring" ? "Đóng góp\nđịnh kỳ" : item.mode === "favorites" ? "Chiến dịch\nyêu thích" : item.title}
+                  {item.mode === "companion" ? "Thùng đồng\nhành NOI" : item.mode === "medical" ? "Y tế\nkhẩn cấp" : item.mode === "history" ? "Lịch sử\nđóng góp" : "Chiến dịch\nyêu thích"}
                 </Text>
               </Pressable>
             ))}
@@ -516,16 +331,8 @@ export default function ContributionsScreen() {
               </Text>
             </Pressable>
           )}
-          {category === "Quỹ dự phòng" ? (
-  <>
-    {heading("Quỹ dự phòng", "reserve")}
-
-    {filtered
-      .filter((item) => item.group === "reserve")
-      .map((item) => row(item))}
-  </>
-) : (
-  <>
+          <QueryView query={query} loading="Đang tải chiến dịch gây quỹ…">{() => (
+    <>
     {/* ==============================
         CHIẾN DỊCH NỔI BẬT
     ============================== */}
@@ -574,45 +381,13 @@ export default function ContributionsScreen() {
   accessibilityLabel={`Xem chi tiết ${item.title}`}
   onPress={() => openDetail(item)}
 >
-                <Photo index={item.photo} />
+                <Photo item={item} />
 
                 <View style={s.featuredBadge}>
                   {badge(item)}
                 </View>
               </Pressable>
-
-              {/* YÊU THÍCH */}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  `${
-                    favorites.includes(item.id)
-                      ? "Bỏ yêu thích "
-                      : "Yêu thích "
-                  }${item.title}`
-                }
-                accessibilityState={{
-                  selected: favorites.includes(item.id),
-                }}
-                onPress={() =>
-                  toggleFavorite(item.id)
-                }
-                style={s.favorite}
-              >
-                <Ionicons
-                  name={
-                    favorites.includes(item.id)
-                      ? "heart"
-                      : "heart-outline"
-                  }
-                  size={23}
-                  color={
-                    favorites.includes(item.id)
-                      ? "#E54491"
-                      : "#FFFFFF"
-                  }
-                />
-              </Pressable>
+                                <FavoriteButton item={item} />
 
               {/* NỘI DUNG CARD */}
               <Pressable
@@ -676,61 +451,18 @@ export default function ContributionsScreen() {
       </Text>
     )}
 
-    {/* ==============================
-        CHIẾN DỊCH TỔ CHỨC
-    ============================== */}
-    {heading(
-      "Chiến dịch tổ chức",
-      "organization",
-    )}
-
-    {filtered
-      .filter(
-        (item) =>
-          item.group === "organization",
-      )
-      .map((item) => row(item, true))}
-
-    {!filtered.some(
-      (item) =>
-        item.group === "organization",
-    ) && (
-      <Text style={s.empty}>
-        Chưa có chiến dịch phù hợp.
-      </Text>
-    )}
-
-    {/* ==============================
-        CHIẾN DỊCH CÁ NHÂN
-    ============================== */}
-    {heading(
-      "Chiến dịch cá nhân",
-      "personal",
-    )}
-
-    {filtered
-      .filter(
-        (item) => item.group === "personal",
-      )
-      .map((item) => row(item, true))}
-
-    {!filtered.some(
-      (item) => item.group === "personal",
-    ) && (
-      <Text style={s.empty}>
-        Chưa có chiến dịch phù hợp.
-      </Text>
-    )}
-  </>
-)}
+        {heading("Chiến dịch tổ chức", "organization")}
+        {filtered.map((item) => row(item, true))}
+        {!filtered.length && <EmptyState icon="heart-outline" title={savedOnly ? "Bạn chưa lưu chiến dịch gây quỹ nào" : "Chưa có chiến dịch phù hợp"} />}
+        {query.hasNextPage && <Button title="Xem thêm chiến dịch" loading={query.isFetchingNextPage} loadingTitle="Đang tải…" onPress={() => void query.fetchNextPage()} />}
+    </>
+)}</QueryView>
         </ScrollView>
         <Modal
-          visible={selected !== null || panel !== null || allGroup !== null}
+          visible={allGroup !== null}
           transparent
           animationType="slide"
           onRequestClose={() => {
-            setSelected(null);
-            setPanel(null);
             setAllGroup(null);
           }}
         >
@@ -740,22 +472,16 @@ export default function ContributionsScreen() {
               accessibilityRole="button"
               accessibilityLabel="Đóng"
               onPress={() => {
-                setSelected(null);
-                setPanel(null);
                 setAllGroup(null);
               }}
             />
             <SafeAreaView edges={["bottom"]} style={s.sheet}>
             <View style={s.sheetHeader}>
                   <Text style={s.sectionTitle}>
-                  {selected
-  ? selected.title
-  : allGroup === "categories" || panel === "categories"
+                  {allGroup === "categories"
     ? "Danh mục thiện nguyện"
     : allGroup === "organization"
       ? "Chiến dịch tổ chức"
-      : allGroup === "personal"
-        ? "Chiến dịch cá nhân"
         : allGroup === "featured"
           ? "Chiến dịch nổi bật"
           : "Danh sách chiến dịch"}
@@ -766,8 +492,6 @@ export default function ContributionsScreen() {
                     style={s.menu}
                     hitSlop={10}
                     onPress={() => {
-                      setSelected(null);
-                      setPanel(null);
                       setAllGroup(null);
                     }}
                   >
@@ -779,29 +503,7 @@ export default function ContributionsScreen() {
                 contentContainerStyle={{ gap: 12, paddingBottom: 16 }}
               >
                 
-                {selected ? (
-                  <>
-                    <View style={{ width: 180, alignSelf: "center" }}>
-                      <Photo index={selected.photo} />
-                    </View>
-                    {badge(selected)}
-                    <Text style={s.description}>{selected.description}</Text>
-                    <Progress item={selected} />
-                    <DonateButton
-                      onPress={() =>
-                        openFlow({ mode: "donate", target: selected })
-                      }
-                    />
-                    <Button
-                      title={
-                        favorites.includes(selected.id)
-                          ? "Bỏ yêu thích"
-                          : "Lưu chiến dịch yêu thích"
-                      }
-                      onPress={() => toggleFavorite(selected.id)}
-                    />
-                  </>
-                ) : allGroup === "categories" || panel === "categories" ? (
+                {allGroup === "categories" ? (
                   categories.map((cat) => (
                     <Pressable
                       key={cat.name}
@@ -811,18 +513,14 @@ export default function ContributionsScreen() {
                         setCategory(cat.name);
                         setPage(0);
                         setAllGroup(null);
-                        setPanel(null);
                       }}
                     >
                       <Ionicons name={cat.icon} size={20} color={cat.color} />
                       <Text style={{ color: cat.color }}>{cat.name}</Text>
                     </Pressable>
                   ))
-                ) : filtered.filter((item) => item.group === allGroup)
-                    .length ? (
-                  filtered
-                    .filter((item) => item.group === allGroup)
-                    .map((item) => row(item))
+                ) : inGroup(allGroup).length ? (
+                  inGroup(allGroup).map((item) => row(item))
                 ) : (
                   <Text style={s.empty}>Chưa có chiến dịch phù hợp.</Text>
                 )}
@@ -830,11 +528,6 @@ export default function ContributionsScreen() {
             </SafeAreaView>
           </View>
         </Modal>
-        <DonationPanel
-          flow={flow}
-          targets={campaigns}
-          onClose={() => setFlow(null)}
-        />
       </SafeAreaView>
     </LinearGradient>
   );
