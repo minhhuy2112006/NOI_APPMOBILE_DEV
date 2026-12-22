@@ -11,3 +11,7 @@ export const tokenStore: TokenStore = {
   write: async (tokens) => { globalThis.localStorage?.setItem(KEY, JSON.stringify(tokens)); },
   clear: async () => { globalThis.localStorage?.removeItem(KEY); },
 };
+
+/** Các tab dùng chung một phiên nên phải làm mới token lần lượt. */
+export const exclusive: (<T>(run: () => Promise<T>) => Promise<T>) | undefined = <T>(run: () => Promise<T>) =>
+  (globalThis.navigator?.locks ? (globalThis.navigator.locks.request(KEY, run) as Promise<T>) : run());

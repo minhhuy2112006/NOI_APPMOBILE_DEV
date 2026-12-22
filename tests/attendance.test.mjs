@@ -7,7 +7,7 @@ const at = (time) => Date.parse(`2026-10-07T${time}:00+07:00`);
 const iso = (time) => new Date(at(time)).toISOString();
 const now = at('07:02');
 const settings = { latitude: 0, longitude: 0, radiusMeters: 100, requiresLocation: true, requiresPhoto: true, checkInOpensAt: iso('06:30'), checkInClosesAt: iso('08:00'), checkOutClosesAt: iso('12:30') };
-const item = { campaignStatus: 'PUBLISHED', startAt: iso('07:00'), endAt: iso('11:30'), settings, attendance: null };
+const item = { campaignStatus: 'PUBLISHED', applicationStatus: 'CONFIRMED', startAt: iso('07:00'), endAt: iso('11:30'), settings, attendance: null };
 const checkedIn = { ...item, attendance: { status: 'CHECKED_IN', checkInAt: iso('07:02'), checkOutAt: null } };
 const done = { ...item, attendance: { status: 'CHECKED_OUT', checkInAt: iso('07:02'), checkOutAt: iso('11:28') } };
 const evidence = { photo: 'camera-new.jpg', capturedAt: now - 1000, locationAt: now, latitude: 0, longitude: 0, accuracy: 5 };
@@ -29,6 +29,8 @@ test('check-in and check-out windows are explained', () => {
   assert.match(reason(checkedIn, at('12:31')), /hết giờ check-out/);
   assert.match(reason(done, now), /hoàn tất/);
   assert.match(reason({ ...item, campaignStatus: 'CANCELLED' }, now), /hủy/);
+  assert.match(reason({ ...item, campaignStatus: 'COMPLETED' }, now), /kết thúc/);
+  assert.match(reason({ ...item, applicationStatus: 'WITHDRAW_REQUESTED' }, now), /xin rút/);
   assert.equal(nextKind(item), 'in');
   assert.equal(nextKind(checkedIn), 'out');
 });
@@ -62,6 +64,10 @@ test('camera/location denials and cancellation are safe; every flow asks for fre
   await captureEvidence(device);
   await captureEvidence(device);
   assert.deepEqual(calls, ['photo', 'gps', 'photo', 'gps']);
+  calls = [];
+  const located = await captureEvidence({ ...device, cameraPermission: async () => assert.fail('không cần camera') }, false);
+  assert.deepEqual([located.photo, calls], [null, ['gps']]);
+  assert.doesNotThrow(() => validateCapture({ ...settings, requiresPhoto: false }, located, now));
 });
 test('calendar handles leap year and month boundaries', () => {
   assert.equal(monthCells(2028, 1).filter(Boolean).length, 29);

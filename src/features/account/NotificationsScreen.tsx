@@ -8,15 +8,19 @@ import { keys, useAction, useNotifications } from '../../lib/queries';
 import { Action, Icon, Layout, type IconName } from './AccountScreenShared';
 import { openAccount } from './navigation';
 
-const icons: Record<string, IconName> = { CAMPAIGN: 'megaphone-outline', DONATION: 'heart-outline', IDENTITY: 'id-card-outline', ORGANIZATION: 'business-outline', SYSTEM: 'notifications-outline' };
+const icons: Record<AppNotification['type'], IconName> = { CAMPAIGN: 'megaphone-outline', ATTENDANCE: 'camera-outline', DONATION: 'heart-outline', SYSTEM: 'notifications-outline' };
 
 /** Mở đúng nơi người dùng cần xử lý, theo dữ liệu đi kèm thông báo. */
 function openTarget({ type, data }: AppNotification) {
   if (data?.screen === 'assignments') router.push('/assignments');
   else if (data?.managedCampaignId) router.push({ pathname: '/organizer/campaign/[id]', params: { id: data.managedCampaignId } });
   else if (type === 'DONATION') openAccount('donations');
-  else if (type === 'IDENTITY') openAccount('verification');
-  else if (type === 'ORGANIZATION') router.push('/organizer');
+  else if (data?.screen === 'attendance') router.push({ pathname: '/attendance', params: data.campaignId ? { campaignId: data.campaignId } : {} });
+  else if (data?.screen === 'registrations') openAccount('registrations');
+  else if (data?.screen === 'verification') openAccount('verification');
+  else if (data?.organizationId) router.push({ pathname: '/organizer/organization/[id]', params: { id: data.organizationId } });
+  else if (data?.ticketId) openAccount('support');
+  else if (data?.redemptionId) openAccount('points');
   else if (data?.campaignId) router.push({ pathname: '/campaigns/[id]', params: { id: data.campaignId } });
 }
 
@@ -28,7 +32,7 @@ export default function NotificationsScreen() {
     <QueryView query={query}>{({ data, meta }) => data.length ? <>
       {meta.unread > 0 && <Action muted title={`Đánh dấu đã đọc tất cả (${meta.unread})`} icon="checkmark-done-outline" disabled={readAll.isPending} onPress={() => readAll.mutate(undefined)} />}
       {data.map((item) => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.readAt ? '' : 'Chưa đọc. '}${item.title}`} onPress={() => { if (!item.readAt) read.mutate(item.id); openTarget(item); }} style={({ pressed }) => [s.item, !item.readAt && s.fresh, pressed && { opacity: 0.7 }]}>
-        <View style={s.icon}><Icon name={icons[item.type] ?? 'notifications-outline'} /></View>
+        <View style={s.icon}><Icon name={icons[item.type]} /></View>
         <View style={s.copy}>
           <Text style={[s.title, !item.readAt && { fontWeight: '700' }]}>{item.title}</Text>
           {item.body ? <Text style={s.body}>{item.body}</Text> : null}

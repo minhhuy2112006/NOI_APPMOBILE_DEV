@@ -633,6 +633,8 @@ import {
               campaigns.id,
       
             campaignTitle: campaigns.title,
+          campaignStatus: campaigns.status,
+          applicationStatus: campaignApplications.status,
         campaignLocationName: campaigns.locationName,
         contactName: campaigns.contactName,
         contactPhone: campaigns.contactPhone,
@@ -753,6 +755,8 @@ import {
                 campaigns.id,
       
               campaignTitle: campaigns.title,
+          campaignStatus: campaigns.status,
+          applicationStatus: campaignApplications.status,
         campaignLocationName: campaigns.locationName,
         contactName: campaigns.contactName,
         contactPhone: campaigns.contactPhone,
@@ -1249,37 +1253,23 @@ if (
             campaignId,
           );
       
-        /*
-         * Chỉ BTC có MANAGE_CAMPAIGN
-         * mới được duyệt kết quả task.
-         */
-        await this.authorization
-          .requirePermission(
-            requestingUserId,
-            campaign.organizationId,
-            ORGANIZATION_PERMISSIONS
-              .MANAGE_CAMPAIGN,
-          );
-      
-        /*
-         * Cho phép review khi campaign đang diễn ra.
-         *
-         * Nếu campaign đã COMPLETED thì task progress
-         * không nên tiếp tục bị thay đổi.
-         */
+        // Việc đã nộp vẫn nghiệm thu được sau khi chiến dịch kết thúc,
+        // nhưng không yêu cầu làm lại vì tình nguyện viên không nộp được nữa.
+        const completed = campaign.status === 'COMPLETED';
+
         if (
-          campaign.status !== 'ONGOING'
-          && campaign.status !== 'PUBLISHED'
+          campaign.status !== 'ONGOING' &&
+          campaign.status !== 'PUBLISHED' &&
+          !(completed && dto.action === 'APPROVE')
         ) {
           throw new ConflictException({
-            code:
-              'CAMPAIGN_TASK_REVIEW_CLOSED',
-      
-            message:
-              'Chiến dịch hiện không nhận duyệt công việc.',
+            code: 'CAMPAIGN_TASK_REVIEW_CLOSED',
+            message: completed
+              ? 'Chiến dịch đã kết thúc, không thể yêu cầu làm lại.'
+              : 'Chiến dịch hiện không nhận duyệt công việc.',
           });
         }
-      
+
         const [assignment] =
           await this.database.db
             .select({
@@ -1376,8 +1366,8 @@ if (
          * không tự động complete task.
          */
         if (
-          assignment.applicationStatus !==
-          'CONFIRMED'
+          assignment.applicationStatus !== 'CONFIRMED' &&
+          assignment.applicationStatus !== 'PARTICIPATION_COMPLETED'
         ) {
           throw new ConflictException({
             code:

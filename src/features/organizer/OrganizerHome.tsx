@@ -34,8 +34,10 @@ function Home() {
 function Invitations() {
   const query = useManaged<Invitation[]>(manageKey('invitations'), '/organization-invitations/mine');
   const answer = useAction(({ id, accept }: { id: string; accept: boolean }) => request<unknown>(`/organization-invitations/${id}/${accept ? 'accept' : 'decline'}`, { method: 'POST' }), [manageKey('invitations'), keys.organizations]);
-  const pending = query.data?.filter((item) => item.status === 'PENDING') ?? [];
-  return <>{pending.map((item) => <Row key={item.id} title={`Lời mời từ ${item.organizationName}`} lines={[`Vai trò: ${roleLabels[item.role] ?? item.role}`, `Hết hạn: ${formatDateTime(item.expiresAt)}`]}>
+  const [now] = useState(Date.now);
+  const pending = query.data?.filter((item) => (item.status === 'PENDING' || item.status === 'PENDING_VERIFICATION') && Date.parse(item.expiresAt) > now) ?? [];
+  return <>{pending.map((item) => <Row key={item.id} title={`Lời mời từ ${item.organizationName}`} lines={[`Vai trò: ${roleLabels[item.role] ?? item.role}`, `Hết hạn: ${formatDateTime(item.expiresAt)}`, item.status === 'PENDING_VERIFICATION' && 'Bạn cần xác minh danh tính, sau đó bấm Tham gia lần nữa.']}>
+    {item.status === 'PENDING_VERIFICATION' && <Action title="Xác minh danh tính" icon="shield-checkmark-outline" onPress={() => openAccount('verification')} />}
     <Action title="Tham gia" icon="checkmark" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: true })} />
     <Action muted title="Từ chối" icon="close" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: false })} />
   </Row>)}<Failure error={answer.error} /></>;

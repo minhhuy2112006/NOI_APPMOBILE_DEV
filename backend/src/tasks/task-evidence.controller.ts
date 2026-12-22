@@ -85,27 +85,6 @@ import {
         });
       }
   
-      const allowedMimeTypes =
-        new Set([
-          'image/jpeg',
-          'image/png',
-          'image/webp',
-        ]);
-  
-      if (
-        !allowedMimeTypes.has(
-          file.mimetype,
-        )
-      ) {
-        throw new BadRequestException({
-          code:
-            'TASK_EVIDENCE_FILE_TYPE_NOT_ALLOWED',
-  
-          message:
-            'Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP.',
-        });
-      }
-  
       let buffer:
         Buffer;
   
@@ -159,8 +138,7 @@ import {
             filename:
               file.filename,
   
-            mimetype:
-              file.mimetype,
+            
   
             buffer,
           },

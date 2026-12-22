@@ -9,6 +9,8 @@ import {
     and,
     desc,
     eq,
+    inArray,
+    lte,
     or,
   } from 'drizzle-orm';
   
@@ -117,6 +119,22 @@ import {
         });
       }
   
+      // Lời mời cũ đã quá hạn không được chặn lời mời mới.
+      await this.database.db
+        .update(organizationInvitations)
+        .set({ status: 'EXPIRED', updatedAt: new Date() })
+        .where(
+          and(
+            eq(organizationInvitations.organizationId, organizationId),
+            eq(organizationInvitations.invitedUserId, targetUser.id),
+            inArray(organizationInvitations.status, [
+              'PENDING',
+              'PENDING_VERIFICATION',
+            ]),
+            lte(organizationInvitations.expiresAt, new Date()),
+          ),
+        );
+
       const [existingInvitation] =
         await this.database.db
           .select({

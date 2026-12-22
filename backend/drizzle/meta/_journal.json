@@ -141,6 +141,13 @@
       "when": 1797940301028,
       "tag": "0019_abnormal_legion",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797952466004,
+      "tag": "0020_session_refresh_retry",
+      "breakpoints": true
     }
   ]
 }

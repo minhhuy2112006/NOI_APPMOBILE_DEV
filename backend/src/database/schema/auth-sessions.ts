@@ -33,6 +33,13 @@ import {
           },
         ).notNull(),
   
+        // Cho phép gửi lại token vừa thay trong ít giây khi phản hồi bị mất.
+        previousRefreshTokenHash: varchar('previous_refresh_token_hash', {
+          length: 64,
+        }),
+
+        rotatedAt: timestamp('rotated_at', { withTimezone: true }),
+
         deviceName: varchar(
           'device_name',
           {

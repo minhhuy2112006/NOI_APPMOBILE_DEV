@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { captureEvidence } from './captureFlow';
 
-export const takeEvidence = () => captureEvidence({
+export const takeEvidence = (requiresPhoto: boolean) => captureEvidence({
   cameraPermission: ImagePicker.requestCameraPermissionsAsync,
   locationPermission: Location.requestForegroundPermissionsAsync,
   now: Date.now,
@@ -21,4 +21,4 @@ export const takeEvidence = () => captureEvidence({
       return { latitude: fix.coords.latitude, longitude: fix.coords.longitude, accuracy: fix.coords.accuracy, locationAt: fix.timestamp, mocked: fix.mocked };
     } finally { clearTimeout(timer); }
   },
-});
+}, requiresPhoto);

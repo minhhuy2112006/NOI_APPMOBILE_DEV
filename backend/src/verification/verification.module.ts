@@ -269,7 +269,7 @@ export class VerificationService {
         : (dto.note ?? 'Vui lòng kiểm tra và gửi lại hồ sơ.'),
       data: reviewed.organizationId
         ? { organizationId: reviewed.organizationId }
-        : {},
+        : { screen: 'verification' },
     });
 
     return reviewed;

@@ -32,7 +32,7 @@ export class UpdateOrganizationDto {
   @IsOptional()
   @Transform(({ value }) =>
     typeof value === 'string'
-      ? value.trim().toLowerCase()
+      ? value.trim().toLowerCase() || null
       : value,
   )
   @IsEmail()

@@ -27,7 +27,7 @@ export default function CampaignManageScreen() {
     <Tabs options={tabs} value={tab} onChange={setTab} />
     {tab === 'overview' && <Overview campaign={campaign} />}
     {tab === 'people' && <People campaign={campaign} />}
-    {tab === 'tasks' && <TasksTab campaignId={campaign.id} />}
+    {tab === 'tasks' && <TasksTab campaign={campaign} />}
     {tab === 'attendance' && <AttendanceTab campaign={campaign} />}
     {tab === 'updates' && <UpdatesTab campaign={campaign} />}
     {tab === 'donation' && <DonationTab campaign={campaign} />}
@@ -50,7 +50,7 @@ function Overview({ campaign }: { campaign: ManagedCampaign }) {
     {campaign.status === 'DRAFT' && campaign.reviewNote ? <Panel><Heading>NOI đề nghị chỉnh sửa</Heading><Copy>{campaign.reviewNote}</Copy></Panel> : null}
     {campaign.status === 'PENDING_REVIEW' ? <Panel><Copy>NOI đang xem xét chiến dịch{campaign.submittedAt ? ` gửi lúc ${formatDateTime(campaign.submittedAt)}` : ''}. Bạn sẽ nhận thông báo khi có kết quả.</Copy></Panel> : null}
     <Positions campaign={campaign} />
-    {live && <Panel><Chips label="Tuyển tình nguyện viên" options={[['OPEN', 'Đang tuyển'], ['WAITLIST_ONLY', 'Chỉ nhận danh sách chờ'], ['CLOSED', 'Đã đóng']] as const} value={campaign.recruitmentStatus} onChange={(value) => { if (value !== campaign.recruitmentStatus) recruit.mutate(value); }} /><Failure error={recruit.error} /></Panel>}
+    {campaign.status === 'PUBLISHED' && <Panel><Chips label="Tuyển tình nguyện viên" options={[['OPEN', 'Đang tuyển'], ['WAITLIST_ONLY', 'Chỉ nhận danh sách chờ'], ['CLOSED', 'Đã đóng']] as const} value={campaign.recruitmentStatus} onChange={(value) => { if (value !== campaign.recruitmentStatus) recruit.mutate(value); }} /><Failure error={recruit.error} /></Panel>}
     <Panel>
       {campaign.status === 'DRAFT' && <Action muted title="Sửa nội dung" icon="create-outline" onPress={() => router.push({ pathname: '/organizer/campaign/form', params: { id: campaign.id } })} />}
       {(live || campaign.status === 'COMPLETED') && <Action muted title="Xem như người dùng" icon="eye-outline" onPress={() => router.push({ pathname: '/campaigns/[id]', params: { id: campaign.id } })} />}
@@ -106,18 +106,20 @@ function Person({ item, campaign }: { item: Application; campaign: ManagedCampai
   const [note, setNote] = useState('');
   const base = `/campaigns/${campaign.id}/applications/${item.id}`;
   const act = useAction(({ path, body }: { path: string; body?: unknown }) => request<unknown>(`${base}/${path}`, { method: 'POST', body }), [manageKey('campaign', campaign.id)]);
+  const recruiting = campaign.status === 'PUBLISHED';
+  const reviewing = recruiting && item.status === 'PENDING_REVIEW';
   const review = (action: 'SELECT' | 'WAITLIST' | 'REJECT') => act.mutate({ path: 'review', body: { action, ...(note.trim() ? { reviewNote: note.trim() } : {}) } });
   return <Row title={item.applicantName} status={applicationLabels[item.status]} lines={[
     `Vị trí: ${item.positionName}`, [item.contactPhone, item.applicantEmail].filter(Boolean).join(' · '), item.applicantCity, item.skills?.length ? `Kỹ năng: ${item.skills.join(', ')}` : null,
     item.motivation ? `“${item.motivation}”` : null, item.reviewNote ? `Lời nhắn đã gửi: ${item.reviewNote}` : null,
     item.status === 'SELECTED_PENDING_CONFIRMATION' && item.confirmationExpiresAt ? `Cần xác nhận trước ${formatDateTime(item.confirmationExpiresAt)}` : null, `Đăng ký lúc ${formatDateTime(item.createdAt)}`,
   ]}>
-    {item.status === 'PENDING_REVIEW' && <Field label="Lời nhắn (không bắt buộc)" multiline maxLength={1000} value={note} onChangeText={setNote} />}
+    {reviewing && <Field label="Lời nhắn (không bắt buộc)" multiline maxLength={1000} value={note} onChangeText={setNote} />}
     <Failure error={act.error} />
-    {item.status === 'PENDING_REVIEW' && <><Action title="Chọn" icon="checkmark" disabled={act.isPending} onPress={() => review('SELECT')} /><Action muted title="Đưa vào danh sách chờ" icon="time-outline" disabled={act.isPending} onPress={() => review('WAITLIST')} /></>}
-    {item.status === 'WAITLISTED' && <Action title="Mời tham gia" icon="mail-outline" disabled={act.isPending} onPress={() => act.mutate({ path: 'waitlist-invite' })} />}
-    {item.status === 'PENDING_REVIEW' && <Action muted title="Không phù hợp" icon="close" disabled={act.isPending} onPress={() => review('REJECT')} />}
-    {item.status === 'WITHDRAW_REQUESTED' && <Action title="Đồng ý cho rút" icon="exit-outline" disabled={act.isPending} onPress={() => act.mutate({ path: 'withdraw/approve' })} />}
+    {reviewing && <><Action title="Chọn" icon="checkmark" disabled={act.isPending} onPress={() => review('SELECT')} /><Action muted title="Đưa vào danh sách chờ" icon="time-outline" disabled={act.isPending} onPress={() => review('WAITLIST')} /></>}
+    {recruiting && item.status === 'WAITLISTED' && <Action title="Mời tham gia" icon="mail-outline" disabled={act.isPending} onPress={() => act.mutate({ path: 'waitlist-invite' })} />}
+    {reviewing && <Action muted title="Không phù hợp" icon="close" disabled={act.isPending} onPress={() => review('REJECT')} />}
+    {item.status === 'WITHDRAW_REQUESTED' && (recruiting || campaign.status === 'ONGOING') && <Action title="Đồng ý cho rút" icon="exit-outline" disabled={act.isPending} onPress={() => act.mutate({ path: 'withdraw/approve' })} />}
     {item.status === 'CONFIRMED' && campaign.status === 'COMPLETED' && <Action title="Xác nhận hoàn thành" icon="ribbon-outline" disabled={act.isPending} onPress={() => act.mutate({ path: 'participation-complete' })} />}
   </Row>;
 }

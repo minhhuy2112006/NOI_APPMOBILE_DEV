@@ -14,11 +14,13 @@ test('overdue is derived and never hides submitted or finished work', () => {
   assert.equal(displayStatus({ assignmentStatus: 'ASSIGNED', dueAt: null }, now), 'ASSIGNED');
 });
 test('volunteer can only start or submit, never approve', () => {
-  assert.equal(nextAction({ assignmentStatus: 'ASSIGNED' }), 'start');
-  assert.equal(nextAction({ assignmentStatus: 'NEEDS_REWORK' }), 'start');
-  assert.equal(nextAction({ assignmentStatus: 'IN_PROGRESS' }), 'submit');
-  assert.equal(nextAction({ assignmentStatus: 'PENDING_REVIEW' }), null);
-  assert.equal(nextAction({ assignmentStatus: 'COMPLETED' }), null);
+  const active = { campaignStatus: 'ONGOING', applicationStatus: 'CONFIRMED' };
+  for (const closed of [{ campaignStatus: 'COMPLETED' }, { campaignStatus: 'CANCELLED' }, { applicationStatus: 'WITHDRAW_REQUESTED' }]) assert.equal(nextAction({ ...active, ...closed, assignmentStatus: 'IN_PROGRESS' }), null);
+  assert.equal(nextAction({ ...active, assignmentStatus: 'ASSIGNED' }), 'start');
+  assert.equal(nextAction({ ...active, assignmentStatus: 'NEEDS_REWORK' }), 'start');
+  assert.equal(nextAction({ ...active, assignmentStatus: 'IN_PROGRESS' }), 'submit');
+  assert.equal(nextAction({ ...active, assignmentStatus: 'PENDING_REVIEW' }), null);
+  assert.equal(nextAction({ ...active, assignmentStatus: 'COMPLETED' }), null);
 });
 test('urgent work comes first and the input is not mutated', () => {
   const items = [

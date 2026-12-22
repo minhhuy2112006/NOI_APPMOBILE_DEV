@@ -27,10 +27,12 @@ export class ConfigureDonationDto {
 
   @IsInt()
   @Min(1000)
+  @Max(2_000_000_000)
   minAmountVnd!: number;
 
   @IsInt()
   @Min(1000)
+  @Max(2_000_000_000)
   maxAmountVnd!: number;
 
   @IsBoolean()

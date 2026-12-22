@@ -209,6 +209,8 @@ export type MyAssignment = {
   requiresEvidence: boolean;
   campaignId: string;
   campaignTitle: string;
+  campaignStatus: CampaignStatus;
+  applicationStatus: ApplicationStatus;
   campaignLocationName: string | null;
   contactName: string | null;
   contactPhone: string | null;
@@ -247,7 +249,7 @@ export type MyAttendance = {
   } | null;
 };
 
-export type AppNotification = { id: string; type: 'CAMPAIGN' | 'DONATION' | 'IDENTITY' | 'ORGANIZATION' | 'SYSTEM' | string; title: string; body: string | null; data: { campaignId?: string; managedCampaignId?: string; donationId?: string; screen?: string } | null; readAt: string | null; createdAt: string };
+export type AppNotification = { id: string; type: 'CAMPAIGN' | 'ATTENDANCE' | 'DONATION' | 'SYSTEM'; title: string; body: string | null; data: { campaignId?: string; managedCampaignId?: string; donationId?: string; organizationId?: string; ticketId?: string; redemptionId?: string; screen?: string } | null; readAt: string | null; createdAt: string };
 export type DeviceSession = { id: string; deviceName: string | null; userAgent: string | null; createdAt: string; lastUsedAt: string; expiresAt: string; current: boolean };
 export type Ticket = { id: string; subject: string; message: string; status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED'; reply: string | null; repliedAt?: string | null; createdAt: string };
 export type PublicStats = { campaigns: number; completedCampaigns: number; volunteers: number; serviceHours: number; organizations: number; raisedAmountVnd: number; reportedSpendingVnd: number };

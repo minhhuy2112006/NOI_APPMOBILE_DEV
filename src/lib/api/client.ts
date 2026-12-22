@@ -64,10 +64,13 @@ export function buildUrl(baseUrl: string, path: string, query?: Record<string, Q
   return `${baseUrl.replace(/\/+$/, '')}${path}${pairs.length ? `?${pairs.join('&')}` : ''}`;
 }
 
-async function toError(response: Response) {
+/** Phản hồi đã tải xong toàn bộ nội dung. */
+type Reply = { status: number; ok: boolean; type: string | null; text: string; bytes: Uint8Array | null };
+
+function toError(response: Reply) {
   let body: { code?: unknown; message?: unknown; details?: unknown; requestId?: unknown } = {};
   try {
-    body = (await response.json()) as typeof body;
+    body = (JSON.parse(response.text) ?? {}) as typeof body;
   } catch {
     // Proxy hoặc máy chủ có thể trả về HTML; dùng thông báo mặc định.
   }
@@ -81,16 +84,34 @@ async function toError(response: Response) {
   );
 }
 
+/** Chủ tài khoản ghi trong access token; chỉ để so sánh, máy chủ mới là nơi xác thực. */
+function subjectOf({ accessToken }: Tokens): string | null {
+  try {
+    const payload = accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const { sub } = JSON.parse(atob(payload)) as { sub?: unknown };
+    return typeof sub === 'string' ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createApiClient(config: {
   baseUrl: string;
   fetch: FetchLike;
   store: TokenStore;
   /** Gọi khi phiên không còn dùng được nữa. */
   onSessionExpired: () => void;
+  /**
+   * Chỉ dùng khi nhiều nơi chung một kho token (các tab trình duyệt):
+   * chạy lần lượt từng nơi để không ai dùng lại token đã được thay.
+   */
+  exclusive?: <T>(run: () => Promise<T>) => Promise<T>;
 }) {
   let tokens: Tokens | null = null;
   let loaded: Promise<void> | null = null;
   let refreshing: Promise<Tokens | null> | null = null;
+  /** Tăng mỗi lần đăng nhập hoặc đăng xuất, để yêu cầu cũ không chạy bằng tài khoản mới. */
+  let session = 0;
 
   const load = () => {
     loaded ??= config.store.read().then(
@@ -100,14 +121,19 @@ export function createApiClient(config: {
     return loaded;
   };
 
-  const setTokens = async (next: Tokens | null) => {
+  const save = async (next: Tokens | null) => {
     await load();
     tokens = next;
     if (next) await config.store.write(next);
     else await config.store.clear();
   };
 
-  const send = async (path: string, options: RequestOptions, accessToken: string | null) => {
+  const setTokens = (next: Tokens | null) => {
+    session += 1;
+    return save(next);
+  };
+
+  const send = async (path: string, options: RequestOptions, accessToken: string | null, binary = false): Promise<Reply> => {
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, options.timeoutMs ?? 20_000);
@@ -118,12 +144,15 @@ export function createApiClient(config: {
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     if (options.body !== undefined) headers['Content-Type'] = 'application/json';
     try {
-      return await config.fetch(buildUrl(config.baseUrl, path, options.query), {
+      const response = await config.fetch(buildUrl(config.baseUrl, path, options.query), {
         method: options.method ?? 'GET',
         headers,
         body: options.form ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
         signal: controller.signal,
       });
+      // Đọc hết nội dung trong thời hạn, tránh treo khi mạng đứt giữa chừng.
+      const bytes = binary && response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
+      return { status: response.status, ok: response.ok, type: response.headers.get('content-type'), text: bytes ? '' : await response.text(), bytes };
     } catch (error) {
       if (options.signal?.aborted) throw error;
       throw new ApiError(0, timedOut ? 'TIMEOUT' : 'NETWORK', timedOut ? TIMEOUT_MESSAGE : NETWORK_MESSAGE);
@@ -138,53 +167,66 @@ export function createApiClient(config: {
    * phải chờ chung một lần làm mới.
    */
   const refresh = (used: Tokens) => {
-    refreshing ??= (async () => {
-      const response = await send('/auth/refresh', { method: 'POST', body: { refreshToken: used.refreshToken } }, null);
-      if (response.ok) {
-        const { data } = (await response.json()) as { data: { tokens: Tokens } };
-        const next = { accessToken: data.tokens.accessToken, refreshToken: data.tokens.refreshToken };
-        // Người dùng có thể đã đăng xuất hoặc đổi tài khoản trong lúc chờ.
-        if (tokens?.refreshToken !== used.refreshToken) return tokens;
-        await setTokens(next);
-        return next;
-      }
-      // Chỉ kết thúc phiên khi máy chủ khẳng định token không hợp lệ.
-      if (response.status !== 401 && response.status !== 403) throw await toError(response);
-      if (tokens?.refreshToken === used.refreshToken) {
-        await setTokens(null);
-        config.onSessionExpired();
-      }
-      return null;
-    })().finally(() => { refreshing = null; });
+    refreshing ??= (config.exclusive ?? ((run) => run()))(() => renew(used)).finally(() => { refreshing = null; });
     return refreshing;
   };
 
-  const authorized = async (path: string, options: RequestOptions) => {
+  const renew = async (used: Tokens): Promise<Tokens | null> => {
+    const current = session;
+    if (config.exclusive) {
+      const stored = await config.store.read().catch(() => used);
+      if (session !== current) return null;
+      if (stored?.refreshToken !== used.refreshToken) {
+        // Tab khác vừa làm mới, đăng xuất hoặc đổi tài khoản.
+        if (stored && subjectOf(stored) !== null && subjectOf(stored) === subjectOf(used)) return (tokens = stored);
+        tokens = null;
+        session += 1;
+        config.onSessionExpired();
+        return null;
+      }
+    }
+    const response = await send('/auth/refresh', { method: 'POST', body: { refreshToken: used.refreshToken } }, null);
+    // Người dùng có thể đã đăng xuất hoặc đổi tài khoản trong lúc chờ.
+    if (session !== current) return null;
+    if (response.ok) {
+      const { data } = JSON.parse(response.text) as { data: { tokens: Tokens } };
+      const next = { accessToken: data.tokens.accessToken, refreshToken: data.tokens.refreshToken };
+      await save(next);
+      return next;
+    }
+    // Chỉ kết thúc phiên khi máy chủ khẳng định token không hợp lệ.
+    if (response.status !== 401 && response.status !== 403) throw toError(response);
+    await setTokens(null);
+    config.onSessionExpired();
+    return null;
+  };
+
+  const authorized = async (path: string, options: RequestOptions, binary = false) => {
     await load();
     const used = options.auth === false ? null : tokens;
-    let response = await send(path, options, used?.accessToken ?? null);
+    const current = session;
+    let response = await send(path, options, used?.accessToken ?? null, binary);
     if (response.status === 401 && used) {
       // Nhập sai mật khẩu hiện tại không phải là hết phiên, không cần làm mới token.
-      const failure = await toError(response.clone());
-      if (failure.code === 'INVALID_CURRENT_PASSWORD') throw failure;
+      const failure = toError(response);
+      if (failure.code === 'INVALID_CURRENT_PASSWORD' || session !== current) throw failure;
       const next = tokens && tokens.accessToken !== used.accessToken ? tokens : await refresh(used);
-      if (next) response = await send(path, options, next.accessToken);
+      if (next && session === current) response = await send(path, options, next.accessToken, binary);
     }
-    if (!response.ok) throw await toError(response);
+    if (!response.ok) throw toError(response);
     return response;
   };
 
   const request = async <T>(path: string, options: RequestOptions = {}): Promise<T> => {
     const response = await authorized(path, options);
     if (response.status === 204) return undefined as T;
-    const text = await response.text();
-    return (text ? JSON.parse(text) : undefined) as T;
+    return (response.text ? JSON.parse(response.text) : undefined) as T;
   };
 
   /** Tệp chỉ người có quyền mới xem được (ảnh minh chứng, ảnh điểm danh). */
   const requestFile = async (path: string, signal?: AbortSignal) => {
-    const response = await authorized(path, { signal, timeoutMs: 60_000 });
-    return { type: response.headers.get('content-type') ?? 'image/jpeg', bytes: new Uint8Array(await response.arrayBuffer()) };
+    const response = await authorized(path, { signal, timeoutMs: 60_000 }, true);
+    return { type: response.type ?? 'image/jpeg', bytes: response.bytes ?? new Uint8Array() };
   };
 
   return {

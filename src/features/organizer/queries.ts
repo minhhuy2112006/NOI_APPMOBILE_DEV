@@ -11,10 +11,10 @@ export type BankConnection = { id: string; brandName: string; accountNumber: str
 export type BankTransaction = { id: string; amountVnd: number; content: string | null; gateway: string | null; referenceCode: string | null; matchStatus: string; transactionAt: string };
 export type ManagedPosition = { id: string; name: string; description: string | null; capacity: number; isActive?: boolean };
 export type Application = {
-  id: string; positionName: string; applicantUserId: string; applicantName: string; applicantEmail: string; applicantCity: string | null; contactPhone: string | null;
+  id: string; positionId: string; positionName: string; applicantUserId: string; applicantName: string; applicantEmail: string; applicantCity: string | null; contactPhone: string | null;
   skills: string[] | null; motivation: string | null; reviewNote: string | null; status: T.ApplicationStatus; confirmationExpiresAt: string | null; createdAt: string;
 };
-export type Task = { id: string; code: string; title: string; description: string | null; instructions: string | null; positionName: string | null; priority: string; dueAt: string | null; requiresEvidence: boolean; isActive: boolean };
+export type Task = { id: string; code: string; title: string; description: string | null; instructions: string | null; positionId: string | null; positionName: string | null; priority: string; dueAt: string | null; requiresEvidence: boolean; isActive: boolean };
 export type Assignment = {
   id: string; campaignApplicationId: string; applicantName: string; status: T.AssignmentStatus; assignmentNote: string | null; submissionNote: string | null; reviewNote: string | null;
   scheduledStartAt: string | null; scheduledEndAt: string | null; workLocation: string | null; submittedAt: string | null;

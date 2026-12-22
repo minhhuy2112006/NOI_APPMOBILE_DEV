@@ -1,4 +1,7 @@
+import { detectImageType, IMAGE_EXTENSIONS } from '../media/image-signature';
+import { MediaService } from '../media/media.service';
 import {
+    BadRequestException,
     ConflictException,
     Injectable,
     NotFoundException,
@@ -52,6 +55,8 @@ import {
   
       private readonly authorization:
         OrganizationAuthorizationService,
+
+      private readonly media: MediaService,
     ) {}
   
     async upload(
@@ -59,7 +64,7 @@ import {
       assignmentId: string,
       file: {
         filename: string;
-        mimetype: string;
+        
         buffer: Buffer;
       },
     ) {
@@ -152,20 +157,23 @@ import {
         });
       }
   
-      const extension =
-        this.getExtension(
-          file.mimetype,
-        );
+      // Xem nội dung thật của tệp, không tin loại tệp do máy khách khai báo.
+      const mimeType = detectImageType(file.buffer);
+
+      if (!mimeType) {
+        throw new BadRequestException({
+          code: 'TASK_EVIDENCE_FILE_TYPE_NOT_ALLOWED',
+          message: 'Minh chứng chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP.',
+        });
+      }
+
+      const extension = IMAGE_EXTENSIONS[mimeType];
   
       const storageKey =
         `task-evidence/${randomUUID()}${extension}`;
   
       const fullPath =
-        join(
-          process.cwd(),
-          'uploads',
-          storageKey,
-        );
+        join(this.media.root, storageKey);
   
       await mkdir(
         dirname(
@@ -203,8 +211,7 @@ import {
                     255,
                   ),
   
-              mimeType:
-                file.mimetype,
+              mimeType,
   
               sizeBytes:
                 file.buffer.length,
@@ -325,11 +332,7 @@ import {
       );
   
       const fullPath =
-        join(
-          process.cwd(),
-          'uploads',
-          evidence.storageKey,
-        );
+        join(this.media.root, evidence.storageKey);
   
       try {
         await access(
@@ -451,31 +454,5 @@ import {
       }
   
       return assignment;
-    }
-  
-    private getExtension(
-      mimeType: string,
-    ) {
-      switch (
-        mimeType
-      ) {
-        case 'image/jpeg':
-          return '.jpg';
-  
-        case 'image/png':
-          return '.png';
-  
-        case 'image/webp':
-          return '.webp';
-  
-        default:
-          throw new ConflictException({
-            code:
-              'TASK_EVIDENCE_FILE_TYPE_NOT_ALLOWED',
-  
-            message:
-              'Minh chứng chỉ hỗ trợ JPG, PNG hoặc WEBP.',
-          });
-      }
     }
   }

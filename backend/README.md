@@ -32,7 +32,7 @@ Biến môi trường và ý nghĩa: `.env.example`. Máy chủ kiểm tra cấu
 
 ## Quy ước API
 
-- Đăng nhập trả `accessToken` (15 phút) và `refreshToken` (30 ngày, đổi mới mỗi lần dùng; dùng lại token cũ sẽ thu hồi cả phiên).
+- Đăng nhập trả `accessToken` (15 phút) và `refreshToken` (30 ngày, đổi mới mỗi lần dùng; token vừa thay được gửi lại trong 60 giây phòng khi mất mạng, sau đó dùng lại sẽ thu hồi cả phiên).
 - Kết quả thường nằm trong `data`, phân trang trong `meta`. Lỗi có dạng `{ code, message, requestId, details? }`; `message` là tiếng Việt, hiển thị được cho người dùng; `requestId` dùng để tra log.
 - `GET /health` kiểm tra máy chủ và database.
 - Giới hạn chung 300 yêu cầu/phút mỗi IP, chặt hơn ở đăng nhập và trợ lý.

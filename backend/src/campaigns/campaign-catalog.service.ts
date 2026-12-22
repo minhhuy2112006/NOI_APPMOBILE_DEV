@@ -48,7 +48,9 @@ const donationOpen = sql<boolean>`(
   coalesce(${campaignDonationSettings.enabled}, false)
   and ${campaigns.status} in ('PUBLISHED', 'ONGOING')
   and (${campaignDonationSettings.opensAt} is null
-    or now() between ${campaignDonationSettings.opensAt} and ${campaignDonationSettings.closesAt})
+    or now() >= ${campaignDonationSettings.opensAt})
+  and (${campaignDonationSettings.closesAt} is null
+    or now() <= ${campaignDonationSettings.closesAt})
 )`;
 
 const CARD = {
@@ -153,7 +155,9 @@ export class CampaignCatalogService {
       and ${registeredCount} < coalesce(${campaigns.capacity}, 2147483647))`;
 
     if (query.recruiting === 'OPEN') conditions.push(hasSeats);
-    if (query.recruiting === 'FULL') conditions.push(sql`not ${hasSeats}`);
+    if (query.recruiting === 'FULL') {
+      conditions.push(sql`${registeredCount} >= ${campaigns.capacity}`);
+    }
 
     const where = and(...conditions);
     const [data, [total]] = await Promise.all([

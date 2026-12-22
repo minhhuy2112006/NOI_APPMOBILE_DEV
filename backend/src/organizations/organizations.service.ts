@@ -226,40 +226,34 @@ import {
   
       const values: {
         name?: string;
-        description?: string;
-        contactEmail?: string;
-        contactPhone?: string;
+        description?: string | null;
+        contactEmail?: string | null;
+        contactPhone?: string | null;
         updatedAt: Date;
       } = {
         updatedAt: new Date(),
       };
   
-      if (dto.name !== undefined) {
-        values.name =
-          dto.name.trim();
+      if (dto.name) {
+        values.name = dto.name;
       }
   
       if (
         dto.description !== undefined
       ) {
-        values.description =
-          dto.description.trim();
+        values.description = dto.description || null;
       }
   
       if (
         dto.contactEmail !== undefined
       ) {
-        values.contactEmail =
-          dto.contactEmail
-            .trim()
-            .toLowerCase();
+        values.contactEmail = dto.contactEmail || null;
       }
   
       if (
         dto.contactPhone !== undefined
       ) {
-        values.contactPhone =
-          dto.contactPhone.trim();
+        values.contactPhone = dto.contactPhone || null;
       }
   
       const [updated] =
