@@ -25,7 +25,7 @@ export const gifts = pgTable(
     stock: integer('stock'),
     isPartner: boolean('is_partner').notNull().default(false),
     imageUrl: text('image_url'),
-    // Khóa ảnh có sẵn trong ứng dụng: tote, bottle, pin, notebook.
+    // Khóa ảnh có sẵn trong ứng dụng, xem GIFT_IMAGE_KEYS.
     imageKey: varchar('image_key', { length: 40 }),
     active: boolean('active').notNull().default(true),
     sortOrder: integer('sort_order').notNull().default(0),

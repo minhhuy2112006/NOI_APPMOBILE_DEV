@@ -1,8 +1,9 @@
 import type { Gift, RedemptionStatus } from '../../lib/api/types';
 
-/** Vị trí ảnh trong tấm ghép 2×2 của Cửa hàng, theo imageKey do backend trả về. */
-const QUADRANTS: Record<string, number> = { tote: 0, bottle: 1, pin: 2, notebook: 3 };
-export const giftQuadrant = (gift: Pick<Gift, 'imageKey'>) => QUADRANTS[gift.imageKey ?? ''] ?? 2;
+/** Khóa ảnh quà đóng gói sẵn trong ứng dụng, khớp với danh sách backend chấp nhận. */
+export const GIFT_IMAGES = ['tote', 'tote-mini', 'tote-companion', 'bottle', 'bottle-mini', 'bottle-green', 'pin', 'pin-kind', 'pin-set', 'notebook', 'notebook-mini', 'notebook-set'] as const;
+export type GiftImage = (typeof GIFT_IMAGES)[number];
+export const giftImage = (gift: Pick<Gift, 'imageKey'>): GiftImage => GIFT_IMAGES.find((key) => key === gift.imageKey) ?? 'pin';
 
 export const redemptionLabels: Record<RedemptionStatus, string> = {
   REQUESTED: 'Đã gửi yêu cầu', PREPARING: 'Đang chuẩn bị', SHIPPED: 'Đang giao', DELIVERED: 'Đã nhận', CANCELLED: 'Đã hủy, hoàn điểm',

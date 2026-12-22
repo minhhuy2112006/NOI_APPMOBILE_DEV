@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanPhone, giftBlock, giftQuadrant, validateRecipient } from '../src/features/store/model.ts';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { cleanPhone, giftBlock, giftImage, GIFT_IMAGES, validateRecipient } from '../src/features/store/model.ts';
 
 test('gift needs stock and enough points; exact balance is enough', () => {
   assert.equal(giftBlock({ points: 250, stock: null }, 250), null);
@@ -14,4 +16,9 @@ test('delivery details are checked before points are spent', () => {
   for (const update of [{ name: 'A' }, { phone: '12345' }, { address: 'Quận 1' }]) assert.ok(validateRecipient({ ...valid, ...update }));
   assert.equal(cleanPhone('+84 (901)-234.567'), '+84901234567');
 });
-test('unknown artwork falls back to a valid tile', () => { for (const imageKey of ['tote', 'bottle', 'notebook', null, 'x']) assert.ok([0, 1, 2, 3].includes(giftQuadrant({ imageKey }))); });
+test('every gift picture is different and unknown artwork falls back', () => {
+  const files = GIFT_IMAGES.map((key) => createHash('md5').update(readFileSync(new URL(`../assets/store/${key}.webp`, import.meta.url))).digest('hex'));
+  assert.equal(new Set(files).size, GIFT_IMAGES.length);
+  assert.equal(giftImage({ imageKey: 'bottle-green' }), 'bottle-green');
+  for (const imageKey of [null, 'x']) assert.equal(giftImage({ imageKey }), 'pin');
+});

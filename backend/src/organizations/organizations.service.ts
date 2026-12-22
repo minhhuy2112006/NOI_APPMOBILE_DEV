@@ -229,6 +229,9 @@ import {
         description?: string | null;
         contactEmail?: string | null;
         contactPhone?: string | null;
+
+        logoUrl?: string | null;
+
         updatedAt: Date;
       } = {
         updatedAt: new Date(),
@@ -254,6 +257,10 @@ import {
         dto.contactPhone !== undefined
       ) {
         values.contactPhone = dto.contactPhone || null;
+      }
+
+      if (dto.logoUrl !== undefined) {
+        values.logoUrl = dto.logoUrl;
       }
   
       const [updated] =

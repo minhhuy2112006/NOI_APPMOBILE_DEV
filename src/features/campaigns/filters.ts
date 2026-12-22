@@ -7,7 +7,7 @@ export const options = {
     'Lạng Sơn', 'Lào Cai', 'Nghệ An', 'Ninh Bình', 'Phú Thọ', 'Quảng Ngãi', 'Quảng Ninh', 'Quảng Trị', 'Sơn La', 'Tây Ninh',
     'Thanh Hóa', 'Thái Nguyên', 'Tuyên Quang', 'Vĩnh Long',
   ],
-  category: ['Giáo dục', 'Môi trường', 'Cộng đồng', 'Khẩn cấp'],
+  category: ['Giáo dục', 'Môi trường', 'Cộng đồng', 'Y tế', 'Khẩn cấp'],
   skill: ['Giao tiếp', 'Làm việc nhóm', 'Đọc sách', 'Nấu ăn', 'Hậu cần', 'Chụp ảnh', 'Sơ cứu'],
   format: ['Trực tiếp', 'Trực tuyến'],
   status: ['Đang tuyển', 'Đủ số lượng'],

@@ -6,7 +6,7 @@ import { request } from '../../lib/api';
 import { uploadImage } from '../../lib/api/upload';
 import type { Milestone, Post } from '../../lib/api/types';
 import { confirmAction } from '../../lib/confirm';
-import { formatDateTime, formatMoney, formatRange, parseLocalDateTime } from '../../lib/format';
+import { formatDateTime, formatMoney, formatRange, parseLocalDateTime, toLocalInput } from '../../lib/format';
 import { keys, useAction, usePosts } from '../../lib/queries';
 import { Action, Copy, Heading } from '../account/AccountScreenShared';
 import { parseAmount } from './model';
@@ -17,32 +17,48 @@ export function UpdatesTab({ campaign }: { campaign: ManagedCampaign }) {
   return <><Milestones campaign={campaign} />{['PUBLISHED', 'ONGOING', 'COMPLETED'].includes(campaign.status) ? <Posts campaign={campaign} /> : <Copy>Bạn đăng tin và báo cáo chi tiêu được sau khi chiến dịch lên NOI.</Copy>}</>;
 }
 
-const emptyMilestone = { title: '', description: '', locationName: '', startAt: '', endAt: '' };
 function Milestones({ campaign }: { campaign: ManagedCampaign }) {
   const key = manageKey('campaign', campaign.id, 'milestones');
   const refresh = [key, keys.campaign(campaign.id)];
   const base = `/campaigns/${campaign.id}/milestones`;
   const query = useManaged<Milestone[]>(key, base);
-  const [form, setForm] = useState(emptyMilestone);
-  const startAt = parseLocalDateTime(form.startAt);
-  const endAt = parseLocalDateTime(form.endAt);
-  const badTime = (!!form.startAt.trim() && !startAt) || (!!form.endAt.trim() && !(endAt && startAt && endAt > startAt));
-  const add = useAction(() => request<unknown>(base, { method: 'POST', body: { title: form.title.trim(), startAt, ...(endAt ? { endAt } : {}), ...(form.description.trim() ? { description: form.description.trim() } : {}), ...(form.locationName.trim() ? { locationName: form.locationName.trim() } : {}) } }), refresh);
-  const remove = useAction((id: string) => request<unknown>(`${base}/${id}`, { method: 'DELETE' }), refresh);
   const closed = campaign.status === 'COMPLETED' || campaign.status === 'CANCELLED';
   return <>
     <Heading>Lịch trình</Heading>
-    <Failure error={query.error ?? remove.error} />
-    {query.data?.map((item) => <Row key={item.id} title={item.title} lines={[formatRange(item.startAt, item.endAt), item.locationName, item.description]}>{!closed && <Action muted title="Xóa mốc" icon="trash-outline" disabled={remove.isPending} onPress={() => remove.mutate(item.id)} />}</Row>)}
-    {!closed && <Expand title="Thêm mốc lịch trình">
-      <Field label="Tên mốc" hint="Tập trung và chia nhóm" maxLength={180} value={form.title} onChangeText={(title) => setForm({ ...form, title })} />
-      <Field label="Bắt đầu" hint="31/12/2026 08:00" value={form.startAt} onChangeText={(value) => setForm({ ...form, startAt: value })} />
-      <Field label="Kết thúc (không bắt buộc)" hint="31/12/2026 09:00" value={form.endAt} onChangeText={(value) => setForm({ ...form, endAt: value })} />
-      <Field label="Địa điểm" maxLength={255} value={form.locationName} onChangeText={(locationName) => setForm({ ...form, locationName })} />
-      <Field label="Nội dung" multiline maxLength={2000} value={form.description} onChangeText={(description) => setForm({ ...form, description })} />
-      <Failure error={badTime ? 'Giờ cần theo dạng 31/12/2026 08:00 và kết thúc sau bắt đầu.' : add.error} />
-      <Action title={add.isPending ? 'Đang lưu…' : 'Thêm mốc'} icon="add" disabled={form.title.trim().length < 2 || !startAt || badTime || add.isPending} onPress={() => add.mutate(undefined, { onSuccess: () => setForm(emptyMilestone) })} />
-    </Expand>}
+    <Failure error={query.error} />
+    {query.data?.map((item) => <MilestoneRow key={item.id} item={item} path={`${base}/${item.id}`} refresh={refresh} editable={!closed} />)}
+    {!closed && <Expand title="Thêm mốc lịch trình"><MilestoneForm path={base} refresh={refresh} /></Expand>}
+  </>;
+}
+
+function MilestoneRow({ item, path, refresh, editable }: { item: Milestone; path: string; refresh: (readonly unknown[])[]; editable: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const remove = useAction(() => request<unknown>(path, { method: 'DELETE' }), refresh);
+  return <Row title={item.title} lines={[formatRange(item.startAt, item.endAt), item.locationName, item.description]}>
+    {editable && <>
+      {editing && <MilestoneForm path={path} refresh={refresh} item={item} onSaved={() => setEditing(false)} />}
+      <Failure error={remove.error} />
+      <Action muted title={editing ? 'Đóng' : 'Sửa mốc'} icon={editing ? 'close' : 'create-outline'} onPress={() => setEditing(!editing)} />
+      {!editing && <Action muted title="Xóa mốc" icon="trash-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: 'Xóa mốc này?', message: item.title, action: 'Xóa', onConfirm: () => remove.mutate(undefined) })} />}
+    </>}
+  </Row>;
+}
+
+function MilestoneForm({ path, refresh, item, onSaved }: { path: string; refresh: (readonly unknown[])[]; item?: Milestone; onSaved?: () => void }) {
+  const blank = { title: item?.title ?? '', description: item?.description ?? '', locationName: item?.locationName ?? '', startAt: toLocalInput(item?.startAt), endAt: toLocalInput(item?.endAt) };
+  const [form, setForm] = useState(blank);
+  const startAt = parseLocalDateTime(form.startAt);
+  const endAt = parseLocalDateTime(form.endAt);
+  const badTime = (!!form.startAt.trim() && !startAt) || (!!form.endAt.trim() && !(endAt && startAt && endAt > startAt));
+  const save = useAction(() => request<unknown>(path, { method: item ? 'PUT' : 'POST', body: { title: form.title.trim(), startAt, ...(endAt ? { endAt } : {}), ...(form.description.trim() ? { description: form.description.trim() } : {}), ...(form.locationName.trim() ? { locationName: form.locationName.trim() } : {}) } }), refresh);
+  return <>
+    <Field label="Tên mốc" hint="Tập trung và chia nhóm" maxLength={180} value={form.title} onChangeText={(title) => setForm({ ...form, title })} />
+    <Field label="Bắt đầu" hint="31/12/2026 08:00" value={form.startAt} onChangeText={(value) => setForm({ ...form, startAt: value })} />
+    <Field label="Kết thúc (không bắt buộc)" hint="31/12/2026 09:00" value={form.endAt} onChangeText={(value) => setForm({ ...form, endAt: value })} />
+    <Field label="Địa điểm" maxLength={255} value={form.locationName} onChangeText={(locationName) => setForm({ ...form, locationName })} />
+    <Field label="Nội dung" multiline maxLength={2000} value={form.description} onChangeText={(description) => setForm({ ...form, description })} />
+    <Failure error={badTime ? 'Giờ cần theo dạng 31/12/2026 08:00 và kết thúc sau bắt đầu.' : save.error} />
+    <Action title={save.isPending ? 'Đang lưu…' : item ? 'Lưu thay đổi' : 'Thêm mốc'} icon={item ? 'save-outline' : 'add'} disabled={form.title.trim().length < 2 || !startAt || badTime || save.isPending} onPress={() => save.mutate(undefined, { onSuccess: () => { if (item) onSaved?.(); else setForm(blank); } })} />
   </>;
 }
 

@@ -25,7 +25,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import { CampaignImage } from "../../components/CampaignImage";
 import { ErrorState, LoadingState } from "../../components/AsyncStates";
 import type { CampaignCard as Campaign } from "../../lib/api/types";
-import { formatTime, formatWeekday, percent } from "../../lib/format";
+import { formatTime, formatDays, percent } from "../../lib/format";
 import { useCampaigns, useMyApplication, useProfile } from "../../lib/queries";
 import { useDebounced } from "../../lib/useDebounced";
 import { isActiveApplication, isFull, seatsLabel } from "./model";
@@ -122,7 +122,7 @@ function CampaignCard({
         <View style={s.metaRow}>
           <Ionicons name="calendar-outline" size={14} color="#5C6A80" />
           <Text style={[s.meta, { minHeight: 16 * fontScale }]}>
-            {formatWeekday(item.startAt)}
+            {formatDays(item.startAt, item.endAt)}
           </Text>
         </View>
         <View style={s.metaRow}>

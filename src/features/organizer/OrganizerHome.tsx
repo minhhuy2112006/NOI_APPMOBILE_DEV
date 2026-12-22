@@ -7,7 +7,7 @@ import { keys, useAction, useMyOrganizations, useProfile } from '../../lib/queri
 import { Action, Copy, Heading, Layout, Panel } from '../account/AccountScreenShared';
 import { openAccount } from '../account/navigation';
 import { roleLabels, verificationLabels } from './model';
-import { manageKey, useManaged, type Invitation } from './queries';
+import { manageKey, useManaged, type Invitation, type Transfer } from './queries';
 import { Expand, Failure, Field, Row } from './ui';
 
 export default function OrganizerHome() {
@@ -21,6 +21,7 @@ function Home() {
   return <>
     {profile.data?.role === 'ADMIN' && <Row title="Quản trị NOI" lines={['Duyệt chiến dịch, xác minh, đổi quà và hỗ trợ người dùng']} onPress={() => router.push('/organizer/admin')} />}
     <Invitations />
+    <Transfers />
     <QueryView query={organizations}>{(items) => items.length ? items.map((item) => <Row key={item.id} title={item.name} status={verificationLabels[item.verificationStatus]} lines={[`Vai trò: ${roleLabels[item.membershipRole] ?? item.membershipRole}`]} onPress={() => router.push({ pathname: '/organizer/organization/[id]', params: { id: item.id } })} />)
       : <EmptyState icon="business-outline" title="Bạn chưa thuộc tổ chức nào" copy="Tạo tổ chức để mở chiến dịch, hoặc nhờ người đại diện mời bạn bằng email tài khoản." />}</QueryView>
     <QueryView query={profile}>{(me) => me.identityVerificationStatus === 'VERIFIED' ? <CreateOrganization /> : <Panel>
@@ -39,6 +40,19 @@ function Invitations() {
   return <>{pending.map((item) => <Row key={item.id} title={`Lời mời từ ${item.organizationName}`} lines={[`Vai trò: ${roleLabels[item.role] ?? item.role}`, `Hết hạn: ${formatDateTime(item.expiresAt)}`, item.status === 'PENDING_VERIFICATION' && 'Bạn cần xác minh danh tính, sau đó bấm Tham gia lần nữa.']}>
     {item.status === 'PENDING_VERIFICATION' && <Action title="Xác minh danh tính" icon="shield-checkmark-outline" onPress={() => openAccount('verification')} />}
     <Action title="Tham gia" icon="checkmark" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: true })} />
+    <Action muted title="Từ chối" icon="close" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: false })} />
+  </Row>)}<Failure error={answer.error} /></>;
+}
+
+/** Đề nghị nhận quyền đại diện gửi cho tôi. */
+function Transfers() {
+  const profile = useProfile();
+  const query = useManaged<Transfer[]>(manageKey('transfers'), '/organization-representative-transfers/mine');
+  const answer = useAction(({ id, accept }: { id: string; accept: boolean }) => request<unknown>(`/organization-representative-transfers/${id}/${accept ? 'accept' : 'decline'}`, { method: 'POST' }), [manageKey('transfers'), keys.organizations, manageKey('organization')]);
+  const [now] = useState(Date.now);
+  const pending = query.data?.filter((item) => item.toUserId === profile.data?.id && item.status === 'PENDING' && Date.parse(item.expiresAt) > now) ?? [];
+  return <>{pending.map((item) => <Row key={item.id} title={`Nhận quyền đại diện ${item.organizationName}`} lines={[`${item.fromName} đề nghị bạn làm người đại diện chính.`, `Hết hạn: ${formatDateTime(item.expiresAt)}`]}>
+    <Action title="Đồng ý" icon="checkmark" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: true })} />
     <Action muted title="Từ chối" icon="close" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: false })} />
   </Row>)}<Failure error={answer.error} /></>;
 }

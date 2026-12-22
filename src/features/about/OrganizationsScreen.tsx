@@ -32,9 +32,10 @@ import { router, Stack } from "expo-router";
    CATEGORY CONFIG
 ========================================================= */
 
-const categoryStyles: Record<string, { icon: "leaf" | "school" | "people"; color: string; background: string }> = {
+const categoryStyles: Record<string, { icon: "leaf" | "school" | "people" | "medkit"; color: string; background: string }> = {
   "Môi trường": { icon: "leaf", color: "#259C69", background: "#E9F8EE" },
   "Giáo dục": { icon: "school", color: "#8253C9", background: "#F4E7FC" },
+  "Y tế": { icon: "medkit", color: "#2673B8", background: "#E4F1FC" },
 };
 const categoryStyle = (label: string) => categoryStyles[label] ?? { icon: "people" as const, color: "#D54DA5", background: "#FDE7F5" };
 
@@ -299,7 +300,7 @@ export default function OrganizationsScreen() {
               </Text>
             </View>
 
-            <Image source={require('../../../assets/about/mission/mission-hands.webp')} style={{ position: 'absolute', right: 0, top: 6, width: '30%', height: 112, borderRadius: 26 }} resizeMode="cover" accessibilityLabel="Các tổ chức chung tay cùng cộng đồng" />
+            <Image source={require('../../../assets/about/organizations.webp')} style={{ position: 'absolute', right: 0, top: 6, width: '30%', height: 112, borderRadius: 26 }} resizeMode="cover" accessibilityLabel="Các tổ chức chung tay cùng cộng đồng" />
           </View>
 
           {/* =================================================

@@ -27,32 +27,13 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { PhuocGlow } from "./PhuocGlow";
 
 
-import { giftBlock, giftQuadrant, redemptionLabels } from "./model";
+import { giftArtwork } from "./artwork";
+import { giftBlock, giftImage, redemptionLabels } from "./model";
 
 export function ProductImage({ gift }: { gift: Pick<Gift, "imageKey" | "imageUrl"> }) {
-  const [size, setSize] = useState(0);
-  const quadrant = giftQuadrant(gift);
-  if (gift.imageUrl) return <View style={s.photo}><Image accessible={false} source={{ uri: mediaUrl(gift.imageUrl) }} resizeMode="cover" style={{ width: "100%", height: "100%" }} /></View>;
-  return (
-    <View
-      onLayout={(event) => setSize(event.nativeEvent.layout.width)}
-      style={s.photo}
-    >
-      {size > 0 && (
-        <Image
-          accessible={false}
-          source={require("../../../assets/store/gifts.webp")}
-          style={{
-            width: size * 2,
-            height: size * 2,
-            position: "absolute",
-            left: -(quadrant % 2) * size,
-            top: -Math.floor(quadrant / 2) * size,
-          }}
-        />
-      )}
-    </View>
-  );
+  const [failed, setFailed] = useState(false);
+  const source = gift.imageUrl && !failed ? { uri: mediaUrl(gift.imageUrl) } : giftArtwork[giftImage(gift)];
+  return <View style={s.photo}><Image accessible={false} source={source} onError={() => setFailed(true)} resizeMode="cover" style={{ width: "100%", height: "100%" }} /></View>;
 }
 export default function StoreScreen() {
   const scroll = useRef<import('react').ComponentRef<typeof ScrollView>>(null);

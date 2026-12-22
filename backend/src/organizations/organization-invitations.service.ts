@@ -25,9 +25,11 @@ import {
     users,
   } from '../database/schema';
 
-  import {
-    ORGANIZATION_PERMISSIONS,
-  } from './organization-permissions';
+  import { NotificationsService } from '../notifications/notifications.service';
+
+import {
+  ORGANIZATION_PERMISSIONS,
+} from './organization-permissions';
   
   import {
     OrganizationAuthorizationService,
@@ -43,8 +45,10 @@ import {
       private readonly database:
         DatabaseService,
       private readonly authorization:
-        OrganizationAuthorizationService,
-    ) {}
+      OrganizationAuthorizationService,
+
+    private readonly notifications: NotificationsService,
+  ) {}
   
     async invite(
       requestingUserId: string,
@@ -206,10 +210,22 @@ import {
           })
           .returning();
   
-      return {
-        ...invitation,
-  
-        invitedUser: {
+      const [organization] = await this.database.db
+      .select({ name: organizations.name })
+      .from(organizations)
+      .where(eq(organizations.id, organizationId))
+      .limit(1);
+    await this.notifications.notify(targetUser.id, {
+      type: 'SYSTEM',
+      title: 'Lời mời tham gia tổ chức',
+      body: `${organization?.name ?? 'Một tổ chức'} mời bạn tham gia ban tổ chức. Lời mời có hiệu lực trong 7 ngày.`,
+      data: { screen: 'organizer' },
+    });
+
+    return {
+      ...invitation,
+
+      invitedUser: {
           id: targetUser.id,
           name: targetUser.name,
           email: targetUser.email,

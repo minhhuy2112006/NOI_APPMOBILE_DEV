@@ -1,15 +1,21 @@
-import {
+import { createReadStream } from 'node:fs';
+  import { resolve } from 'node:path';
+
+  import {
     BadRequestException,
     Controller,
+    Get,
     Param,
     ParseUUIDPipe,
     Post,
     Query,
     Req,
+    Res,
     UseGuards,
   } from '@nestjs/common';
   
   import type {
+    FastifyReply,
     FastifyRequest,
   } from 'fastify';
   
@@ -25,6 +31,29 @@ import {
     TaskAssignmentImportService,
   } from './task-assignment-import.service';
   
+  const TEMPLATE_PATH = resolve(
+    __dirname,
+    '../../templates/task-assignment/Mau_Phan_Cong_NOI.xlsx',
+  );
+
+  /** File Excel mẫu, mở trực tiếp bằng trình duyệt nên không cần đăng nhập. */
+  @Controller('public/templates')
+  export class TaskAssignmentTemplateController {
+    @Get('task-assignments.xlsx')
+    download(@Res() reply: FastifyReply) {
+      return reply
+        .header(
+          'Content-Type',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+        .header(
+          'Content-Disposition',
+          'attachment; filename="Mau_Phan_Cong_NOI.xlsx"',
+        )
+        .send(createReadStream(TEMPLATE_PATH));
+    }
+  }
+
   @Controller(
     'campaigns/:campaignId/task-assignments',
   )

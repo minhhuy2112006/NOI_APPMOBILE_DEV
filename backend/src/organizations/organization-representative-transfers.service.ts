@@ -6,9 +6,11 @@ import {
   } from '@nestjs/common';
   
   import {
+    aliasedTable,
     and,
     desc,
     eq,
+    or,
   } from 'drizzle-orm';
   
   import {
@@ -21,6 +23,8 @@ import {
     organizations,
     users,
   } from '../database/schema';
+
+  import { NotificationsService } from '../notifications/notifications.service';
 
   import {
     ORGANIZATION_PERMISSIONS,
@@ -42,6 +46,8 @@ import {
 
       private readonly authorization:
         OrganizationAuthorizationService,
+
+      private readonly notifications: NotificationsService,
     ) {}
   
     async create(
@@ -217,15 +223,35 @@ import {
             expiresAt,
           })
           .returning();
-  
+
+      const [organization] = await this.database.db
+        .select({ name: organizations.name })
+        .from(organizations)
+        .where(eq(organizations.id, organizationId))
+        .limit(1);
+      await this.notifications.notify(dto.toUserId, {
+        type: 'SYSTEM',
+        title: 'Đề nghị nhận quyền đại diện',
+        body: `${organization?.name ?? 'Tổ chức của bạn'} đề nghị bạn làm người đại diện chính. Hãy trả lời trong 7 ngày.`,
+        data: { screen: 'organizer' },
+      });
+
       return transfer;
     }
   
+    /** Yêu cầu gửi cho tôi và yêu cầu tôi đã gửi. */
     async getMine(
       userId: string,
     ) {
+      const sender = aliasedTable(users, 'transfer_sender');
+      const recipient = aliasedTable(users, 'transfer_recipient');
+
       return this.database.db
         .select({
+          fromName: sender.name,
+
+          toName: recipient.name,
+
           id:
             organizationRepresentativeTransfers.id,
   
@@ -276,12 +302,18 @@ import {
             organizations.id,
           ),
         )
+        .innerJoin(
+          sender,
+          eq(organizationRepresentativeTransfers.fromUserId, sender.id),
+        )
+        .innerJoin(
+          recipient,
+          eq(organizationRepresentativeTransfers.toUserId, recipient.id),
+        )
         .where(
-          eq(
-            organizationRepresentativeTransfers
-              .toUserId,
-  
-            userId,
+          or(
+            eq(organizationRepresentativeTransfers.toUserId, userId),
+            eq(organizationRepresentativeTransfers.fromUserId, userId),
           ),
         )
         .orderBy(

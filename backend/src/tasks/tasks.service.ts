@@ -300,16 +300,21 @@ import {
                 ?? task.title,
       
               description:
-                dto.description
-                ?? task.description,
-      
+                dto.description !== undefined
+                  ? dto.description || null
+                  : task.description,
+
               instructions:
-                dto.instructions
-                ?? task.instructions,
-      
-              priority:
-                dto.priority
-                ?? task.priority,
+                dto.instructions !== undefined
+                  ? dto.instructions || null
+                  : task.instructions,
+
+              positionId:
+                dto.positionId !== undefined
+                  ? dto.positionId
+                  : task.positionId,
+
+              priority: dto.priority ?? task.priority,
       
               dueAt:
                 dto.dueAt !== undefined

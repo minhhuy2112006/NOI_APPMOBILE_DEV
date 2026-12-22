@@ -12,6 +12,7 @@ import {
   
   import {
     and,
+    count,
     desc,
     eq,
     sql,
@@ -1281,29 +1282,43 @@ import {
   async getPublicDonors(campaignId: string, page: PaginationDto) {
     await this.getPublicSummary(campaignId);
 
-    const rows = await this.database.db
-      .select({
-        id: donations.id,
-        name: users.name,
-        anonymous: donations.anonymous,
-        amountVnd: creditedAmount,
-        message: donations.message,
-        paidAt: donations.lastPaymentAt,
-        createdAt: donations.createdAt,
-      })
-      .from(donations)
-      .innerJoin(users, eq(donations.donorUserId, users.id))
-      .where(
-        and(eq(donations.campaignId, campaignId), sql`${creditedAmount} > 0`),
-      )
-      .orderBy(desc(donations.createdAt))
-      .limit(page.limit)
-      .offset(page.offset);
+    const received = and(
+      eq(donations.campaignId, campaignId),
+      sql`${creditedAmount} > 0`,
+    );
+    const [rows, [total]] = await Promise.all([
+      this.database.db
+        .select({
+          id: donations.id,
+          name: users.name,
+          anonymous: donations.anonymous,
+          amountVnd: creditedAmount,
+          message: donations.message,
+          paidAt: donations.lastPaymentAt,
+          createdAt: donations.createdAt,
+        })
+        .from(donations)
+        .innerJoin(users, eq(donations.donorUserId, users.id))
+        .where(received)
+        .orderBy(
+          desc(sql`coalesce(${donations.lastPaymentAt}, ${donations.createdAt})`),
+          desc(donations.id),
+        )
+        .limit(page.limit)
+        .offset(page.offset),
+      this.database.db
+        .select({ value: count() })
+        .from(donations)
+        .where(received),
+    ]);
 
-    return rows.map(({ anonymous, name, ...row }) => ({
-      ...row,
-      name: anonymous ? 'Nhà hảo tâm ẩn danh' : name,
-    }));
+    return {
+      data: rows.map(({ anonymous, name, ...row }) => ({
+        ...row,
+        name: anonymous ? 'Nhà hảo tâm ẩn danh' : name,
+      })),
+      meta: { page: page.page, limit: page.limit, total: total?.value ?? 0 },
+    };
   }
   
     async getPublicSummary(

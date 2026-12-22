@@ -6,8 +6,12 @@ const bundled: Record<string, number> = {
   books: require('../../assets/campaigns/books.webp'),
   meals: require('../../assets/campaigns/meals.webp'),
   community: require('../../assets/campaigns/community.webp'),
+  medical: require('../../assets/campaigns/medical.webp'),
 };
-const byCategory: Record<string, keyof typeof bundled> = { 'Môi trường': 'garden', 'Giáo dục': 'books', 'Y tế': 'community', 'Cộng đồng': 'meals', 'Khẩn cấp': 'community' };
+const byCategory: Record<string, keyof typeof bundled> = {
+  'Môi trường': 'garden', 'Giáo dục': 'books', 'Y tế': 'medical', 'Khẩn cấp': 'medical', 'Cộng đồng': 'community',
+  'Xóa đói': 'meals', 'Trẻ em': 'books', 'Người già': 'community', 'Thiên tai': 'community', 'Nhà ở': 'community',
+};
 
 /** Ảnh đã tải lên nằm ở /media/<id> trên backend; ảnh khác là URL https đầy đủ. */
 export const mediaUrl = (value: string) => (value.startsWith('/') ? `${API_URL}${value}` : value);

@@ -23,6 +23,10 @@ export function formatWeekday(value: string | null | undefined, fallback = 'Chư
   return `${WEEKDAYS[new Date(Date.parse(value) + OFFSET_MS).getUTCDay()]}, ${formatDate(value)}`;
 }
 
+/** Hoạt động một ngày hiện kèm thứ; nhiều ngày hiện ngày đầu và ngày cuối. */
+export const formatDays = (start: string | null | undefined, end: string | null | undefined) =>
+  start && end && dayKey(start) !== dayKey(end) ? `${formatDate(start)} – ${formatDate(end)}` : formatWeekday(start);
+
 /** Ngày theo giờ Việt Nam, dạng YYYY-MM-DD, dùng để gom nhóm. */
 export const dayKey = (value: string | number) => new Date(new Date(value).getTime() + OFFSET_MS).toISOString().slice(0, 10);
 

@@ -8,20 +8,42 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
 
-const images = {
-  volunteer: require("../../../assets/campaigns/meals.webp"),
-  environment: require("../../../assets/campaigns/community.webp"),
-  education: require("../../../assets/campaigns/books.webp"),
-};
-
 const articles = [
+  {
+    id: "6",
+    category: "Câu chuyện",
+    title: "Món quà nhỏ, niềm vui dài",
+    date: "18 Thg 12, 2026",
+    description: "Tặng đúng thứ người nhận cần quan trọng hơn tặng nhiều.",
+    body: "Trước khi quyên góp hiện vật, hãy đọc danh sách nhu cầu của chiến dịch. Đồ dùng nên sạch, còn dùng tốt và được phân loại sẵn. Một tấm thiệp viết tay đôi khi là phần được giữ lại lâu nhất.",
+    image: require("../../../assets/about/stories/giving.webp"),
+  },
+  {
+    id: "5",
+    category: "Hoạt động",
+    title: "Đưa một góc đọc sách đến trường",
+    date: "02 Thg 12, 2026",
+    description: "Từ thùng sách cũ đến kệ sách các em tự quản lý.",
+    body: "Chọn sách theo độ tuổi, kiểm tra trang rách và ghi nhãn trước khi chuyển đi. Khi bàn giao, hãy cùng các em lập sổ mượn trả và chọn bạn phụ trách mỗi tuần, để góc đọc vẫn hoạt động sau khi đoàn rời trường.",
+    image: require("../../../assets/about/stories/reading.webp"),
+  },
+  {
+    id: "4",
+    category: "Câu chuyện",
+    title: "Đi cùng nhau, bớt một chuyến xe",
+    date: "15 Thg 11, 2026",
+    description: "Rủ bạn gần nhà đi chung để đến điểm hẹn đúng giờ.",
+    body: "Nhiều hoạt động bắt đầu từ sáng sớm. Hẹn nhau đi chung giúp tiết kiệm chi phí, an toàn hơn và dễ làm quen với cả nhóm. Đừng quên báo người phụ trách nếu bạn đến muộn hoặc phải đổi phương tiện.",
+    image: require("../../../assets/about/stories/school.webp"),
+  },
   {
     id: "1",
     category: "Câu chuyện",
     title: "Chuẩn bị cho lần tình nguyện đầu tiên",
     date: "12 Thg 10, 2026",
     description: "Một vài điều nên hỏi người phụ trách trước ngày tham gia.",
-    image: images.volunteer,
+    body: "Trước khi đăng ký, hãy đọc thời gian, địa điểm, yêu cầu và công việc của chiến dịch. Trao đổi với người phụ trách về những điều bạn chưa rõ, chuẩn bị đồ dùng cá nhân và đến đúng giờ.",
+    image: require("../../../assets/about/stories/first-time.webp"),
   },
   {
     id: "2",
@@ -29,7 +51,8 @@ const articles = [
     title: "Phối hợp tốt trong một nhóm tình nguyện",
     date: "05 Thg 10, 2026",
     description: "Công việc rõ ràng giúp mọi người biết mình cần làm gì.",
-    image: images.environment,
+    body: "Thống nhất người phụ trách, chia công việc theo khả năng và báo tiến độ khi có thay đổi. Nếu gặp khó khăn, hãy trao đổi sớm để cả nhóm cùng điều chỉnh. Sau hoạt động, kiểm kê vật tư và chia sẻ những điều cần cải thiện.",
+    image: require("../../../assets/about/stories/teamwork.webp"),
   },
   {
     id: "3",
@@ -37,7 +60,8 @@ const articles = [
     title: "Các mục bạn có thể khám phá trên NOI",
     date: "28 Thg 9, 2026",
     description: "Làm quen với Chiến dịch, Đóng góp, Về NOI, Cửa hàng và Tài khoản.",
-    image: images.education,
+    body: "Tại Chiến dịch, bạn có thể tìm hoạt động phù hợp. Mục Đóng góp tập hợp các chương trình cần hỗ trợ. Về NOI giới thiệu sứ mệnh và cách tham gia; Tài khoản giúp theo dõi đăng ký, công việc và lịch sử của bạn.",
+    image: require("../../../assets/about/stories/explore.webp"),
   },
 ];
 
@@ -88,7 +112,7 @@ export default function StoriesScreen() {
     </Text>
   </View>
 
-  <Image source={require('../../../assets/about/join/join-share.webp')} style={{ position: 'absolute', right: 0, top: 0, width: '30%', height: 116, borderRadius: 26 }} resizeMode="cover" accessibilityLabel="Lan tỏa những câu chuyện tích cực" />
+  <Image source={require('../../../assets/about/stories.webp')} style={{ position: 'absolute', right: 0, top: 0, width: '30%', height: 116, borderRadius: 26 }} resizeMode="cover" accessibilityLabel="Lan tỏa những câu chuyện tích cực" />
 </View>
 
             <ScrollView
@@ -156,7 +180,7 @@ export default function StoriesScreen() {
           </ScrollView>
         </SafeAreaView>
       </LinearGradient>
-      <Sheet title={reading?.title ?? 'Câu chuyện'} visible={!!reading} close={() => setReading(null)}>{reading ? <><Image source={reading.image} style={{ width: '100%', aspectRatio: 1.8, borderRadius: 16 }} resizeMode="cover"/><Copy>{reading.description}</Copy><Copy>{reading.id === '1' ? 'Trước khi đăng ký, hãy đọc thời gian, địa điểm, yêu cầu và công việc của chiến dịch. Trao đổi với người phụ trách về những điều bạn chưa rõ, chuẩn bị đồ dùng cá nhân và đến đúng giờ.' : reading.id === '2' ? 'Thống nhất người phụ trách, chia công việc theo khả năng và báo tiến độ khi có thay đổi. Nếu gặp khó khăn, hãy trao đổi sớm để cả nhóm cùng điều chỉnh. Sau hoạt động, kiểm kê vật tư và chia sẻ những điều cần cải thiện.' : 'Tại Chiến dịch, bạn có thể tìm hoạt động phù hợp. Mục Đóng góp tập hợp các chương trình cần hỗ trợ. Về NOI giới thiệu sứ mệnh và cách tham gia; Tài khoản giúp theo dõi đăng ký, công việc và lịch sử của bạn.'}</Copy></> : null}</Sheet>
+      <Sheet title={reading?.title ?? 'Câu chuyện'} visible={!!reading} close={() => setReading(null)}>{reading ? <><Image source={reading.image} style={{ width: '100%', aspectRatio: 1.8, borderRadius: 16 }} resizeMode="cover"/><Copy>{reading.description}</Copy><Copy>{reading.body}</Copy></> : null}</Sheet>
     </>
   );
 }

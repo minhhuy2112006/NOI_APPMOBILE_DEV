@@ -17,6 +17,9 @@ test('ranges collapse on the same day', () => {
   assert.equal(f.formatRange('2026-12-29T00:00:00Z', '2026-12-29T03:00:00Z'), 'Thứ ba, 29/12/2026 · 07:00–10:00');
   assert.equal(f.formatRange('2026-12-29T00:00:00Z', '2026-12-30T03:00:00Z'), '07:00 29/12/2026 – 10:00 30/12/2026');
   assert.equal(f.formatRange(null, null), 'Chưa cập nhật thời gian');
+  assert.equal(f.formatDays('2026-12-29T00:00:00Z', '2026-12-29T03:00:00Z'), 'Thứ ba, 29/12/2026');
+  assert.equal(f.formatDays('2026-12-29T00:00:00Z', '2026-12-30T03:00:00Z'), '29/12/2026 – 30/12/2026');
+  assert.equal(f.formatDays(null, null), 'Chưa cập nhật');
 });
 test('money, duration, percent and time left', () => {
   assert.equal(f.formatMoney(1234567), '1.234.567đ');

@@ -65,24 +65,42 @@ function Positions({ campaign }: { campaign: ManagedCampaign }) {
   const key = manageKey('campaign', campaign.id, 'positions');
   const base = `/campaigns/${campaign.id}/positions`;
   const query = useManaged<ManagedPosition[]>(key, base);
-  const [form, setForm] = useState({ name: '', description: '', capacity: '' });
   const refresh = [key, keys.campaign(campaign.id)];
-  const add = useAction(() => request<unknown>(base, { method: 'POST', body: { name: form.name.trim(), capacity: Number(form.capacity), ...(form.description.trim() ? { description: form.description.trim() } : {}) } }), refresh);
-  const remove = useAction((id: string) => request<unknown>(`${base}/${id}`, { method: 'DELETE' }), refresh);
   const editable = campaign.status === 'DRAFT';
   const items = query.data?.filter((item) => item.isActive !== false) ?? [];
   return <>
     <Heading>Vị trí tình nguyện</Heading>
     {query.data && !items.length && <Copy>Thêm ít nhất một vị trí trước khi gửi duyệt.</Copy>}
-    <Failure error={query.error ?? remove.error} />
-    {items.map((item) => <Row key={item.id} title={item.name} lines={[`Cần ${item.capacity} người`, item.description]}>{editable && <Action muted title="Xóa vị trí" icon="trash-outline" disabled={remove.isPending} onPress={() => remove.mutate(item.id)} />}</Row>)}
-    {editable && <Expand title="Thêm vị trí">
-      <Field label="Tên vị trí" hint="Hậu cần" maxLength={120} value={form.name} onChangeText={(name) => setForm({ ...form, name })} />
-      <Field label="Số người cần" keyboardType="number-pad" maxLength={6} value={form.capacity} onChangeText={(capacity) => setForm({ ...form, capacity })} />
-      <Field label="Công việc của vị trí" multiline maxLength={2000} value={form.description} onChangeText={(description) => setForm({ ...form, description })} />
-      <Failure error={add.error} />
-      <Action title={add.isPending ? 'Đang lưu…' : 'Thêm vị trí'} icon="add" disabled={!form.name.trim() || !/^[1-9]\d*$/.test(form.capacity) || add.isPending} onPress={() => add.mutate(undefined, { onSuccess: () => setForm({ name: '', description: '', capacity: '' }) })} />
-    </Expand>}
+    <Failure error={query.error} />
+    {items.map((item) => <PositionRow key={item.id} item={item} path={`${base}/${item.id}`} refresh={refresh} editable={editable} />)}
+    {editable && <Expand title="Thêm vị trí"><PositionForm path={base} refresh={refresh} /></Expand>}
+  </>;
+}
+
+function PositionRow({ item, path, refresh, editable }: { item: ManagedPosition; path: string; refresh: (readonly unknown[])[]; editable: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const remove = useAction(() => request<unknown>(path, { method: 'DELETE' }), refresh);
+  return <Row title={item.name} lines={[`Cần ${item.capacity} người`, item.description]}>
+    {editable && <>
+      {editing && <PositionForm path={path} refresh={refresh} item={item} onSaved={() => setEditing(false)} />}
+      <Failure error={remove.error} />
+      <Action muted title={editing ? 'Đóng' : 'Sửa vị trí'} icon={editing ? 'close' : 'create-outline'} onPress={() => setEditing(!editing)} />
+      {!editing && <Action muted title="Xóa vị trí" icon="trash-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: 'Xóa vị trí này?', message: item.name, action: 'Xóa', onConfirm: () => remove.mutate(undefined) })} />}
+    </>}
+  </Row>;
+}
+
+function PositionForm({ path, refresh, item, onSaved }: { path: string; refresh: (readonly unknown[])[]; item?: ManagedPosition; onSaved?: () => void }) {
+  const blank = { name: item?.name ?? '', description: item?.description ?? '', capacity: item ? String(item.capacity) : '' };
+  const [form, setForm] = useState(blank);
+  const description = form.description.trim();
+  const save = useAction(() => request<unknown>(path, { method: item ? 'PATCH' : 'POST', body: { name: form.name.trim(), capacity: Number(form.capacity), ...(description || item ? { description } : {}) } }), refresh);
+  return <>
+    <Field label="Tên vị trí" hint="Hậu cần" maxLength={120} value={form.name} onChangeText={(name) => setForm({ ...form, name })} />
+    <Field label="Số người cần" keyboardType="number-pad" maxLength={6} value={form.capacity} onChangeText={(capacity) => setForm({ ...form, capacity })} />
+    <Field label="Công việc của vị trí" multiline maxLength={2000} value={form.description} onChangeText={(value) => setForm({ ...form, description: value })} />
+    <Failure error={save.error} />
+    <Action title={save.isPending ? 'Đang lưu…' : item ? 'Lưu thay đổi' : 'Thêm vị trí'} icon={item ? 'save-outline' : 'add'} disabled={!form.name.trim() || !/^[1-9]\d*$/.test(form.capacity) || save.isPending} onPress={() => save.mutate(undefined, { onSuccess: () => { if (item) onSaved?.(); else setForm(blank); } })} />
   </>;
 }
 

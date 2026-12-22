@@ -19,6 +19,22 @@ import {
   VN_PHONE_PATTERN,
 } from '../common/transforms';
 
+/** Ảnh quà đóng gói sẵn trong ứng dụng (src/features/store/model.ts). */
+export const GIFT_IMAGE_KEYS = [
+  'tote',
+  'tote-mini',
+  'tote-companion',
+  'bottle',
+  'bottle-mini',
+  'bottle-green',
+  'pin',
+  'pin-kind',
+  'pin-set',
+  'notebook',
+  'notebook-mini',
+  'notebook-set',
+];
+
 export class RedeemGiftDto {
   /** UUID do client tạo; gửi lại cùng mã sẽ không trừ điểm lần hai. */
   @IsUUID()
@@ -75,7 +91,7 @@ export class SaveGiftDto {
   imageUrl?: string;
 
   @IsOptional()
-  @IsIn(['tote', 'bottle', 'pin', 'notebook'])
+  @IsIn(GIFT_IMAGE_KEYS)
   imageKey?: string;
 }
 

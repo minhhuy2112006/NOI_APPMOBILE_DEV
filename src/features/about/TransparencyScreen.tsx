@@ -80,7 +80,7 @@ export default function TransparencyScreen() {
     </Text>
   </View>
 
-  <Image source={require('../../../assets/about/standard/standards-honesty.webp')} style={{ position: 'absolute', right: 0, top: 0, width: '30%', height: 110, borderRadius: 25 }} resizeMode="cover" accessibilityLabel="Ghi chép và công khai thông tin minh bạch" />
+  <Image source={require('../../../assets/about/transparency.webp')} style={{ position: 'absolute', right: 0, top: 0, width: '30%', height: 110, borderRadius: 25 }} resizeMode="cover" accessibilityLabel="Ghi chép và công khai thông tin minh bạch" />
 </View>
 
             <View style={s.list}>

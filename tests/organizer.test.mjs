@@ -42,3 +42,9 @@ test('money input and permissions', () => {
   assert.equal(can.updateOrganization('CAMPAIGN_MANAGER'), false);
   assert.equal(can.manageMembers('MANAGER'), false);
 });
+test('campaign photos survive an edit and can all be removed', () => {
+  const photos = ['/media/a', '/media/b'];
+  assert.deepEqual(campaignBody(fromCampaign({ title: 'Trồng cây', galleryUrls: photos }), true).galleryUrls, photos);
+  assert.deepEqual(campaignBody({ ...emptyCampaign, title: 'Trồng cây' }, true).galleryUrls, []);
+  assert.equal('galleryUrls' in campaignBody({ ...emptyCampaign, title: 'Trồng cây' }), false);
+});

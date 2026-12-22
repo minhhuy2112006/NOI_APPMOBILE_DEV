@@ -242,13 +242,13 @@ export const demoDonationCampaigns = [
   {
     "title": "Quỹ dự phòng cộng đồng",
     "category": "Quỹ dự phòng",
-    "summary": "Nguồn hỗ trợ dự phòng cho các nhu cầu cộng đồng khẩn cấp. Quy chế phân bổ và báo cáo sẽ được công bố khi vận hành thật.",
+    "summary": "Nguồn hỗ trợ dự phòng cho các nhu cầu cộng đồng khẩn cấp. Mỗi lần phân bổ đều kèm báo cáo và chứng từ.",
     "featured": false,
     "image": "asset:contribution-4",
     "beneficiary": "Cộng đồng cần hỗ trợ khẩn cấp",
     "locationName": "Toàn quốc",
-    "story": "Nguồn hỗ trợ dự phòng cho các nhu cầu cộng đồng khẩn cấp. Quy chế phân bổ và báo cáo sẽ được công bố khi vận hành thật.",
-    "description": "Nguồn hỗ trợ dự phòng cho các nhu cầu cộng đồng khẩn cấp. Quy chế phân bổ và báo cáo sẽ được công bố khi vận hành thật.",
+    "story": "Nguồn hỗ trợ dự phòng cho các nhu cầu cộng đồng khẩn cấp. Mỗi lần phân bổ đều kèm báo cáo và chứng từ.",
+    "description": "Nguồn hỗ trợ dự phòng cho các nhu cầu cộng đồng khẩn cấp. Mỗi lần phân bổ đều kèm báo cáo và chứng từ.",
     "goalAmountVnd": 100000000,
     "raisedAmountVnd": 0,
     "days": 90
@@ -409,49 +409,49 @@ export const giftCatalog = [
   {
     "title": "Túi vải mini",
     "points": 400,
-    "imageKey": "tote",
+    "imageKey": "tote-mini",
     "description": "Phiên bản túi nhỏ gọn."
   },
   {
     "title": "Bình nước bỏ túi",
     "points": 650,
-    "imageKey": "bottle",
+    "imageKey": "bottle-mini",
     "description": "Bình nước nhỏ mang theo hằng ngày."
   },
   {
     "title": "Huy hiệu Tử tế",
     "points": 200,
-    "imageKey": "pin",
+    "imageKey": "pin-kind",
     "description": "Huy hiệu ghi nhận những việc tốt."
   },
   {
     "title": "Sổ tay bỏ túi",
     "points": 300,
-    "imageKey": "notebook",
+    "imageKey": "notebook-mini",
     "description": "Sổ nhỏ ghi lại hành trình tình nguyện."
   },
   {
     "title": "Túi vải Đồng hành",
     "points": 600,
-    "imageKey": "tote",
+    "imageKey": "tote-companion",
     "description": "Túi vải đồng hành cùng hoạt động cộng đồng."
   },
   {
     "title": "Bình nước Sống xanh",
     "points": 950,
-    "imageKey": "bottle",
+    "imageKey": "bottle-green",
     "description": "Bình nước cho hành trình sống xanh."
   },
   {
     "title": "Bộ huy hiệu NOI",
     "points": 450,
-    "imageKey": "pin",
+    "imageKey": "pin-set",
     "description": "Bộ huy hiệu kỷ niệm."
   },
   {
     "title": "Bộ sổ Hành trình",
     "points": 700,
-    "imageKey": "notebook",
+    "imageKey": "notebook-set",
     "description": "Bộ sổ lưu lại những điều ý nghĩa."
   }
 ];
