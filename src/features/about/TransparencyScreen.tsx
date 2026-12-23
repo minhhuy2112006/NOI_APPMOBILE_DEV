@@ -1,3 +1,4 @@
+import { ActionBackground } from '../../components/ui';
 import { useState } from 'react';
 import { Sheet, Copy, Action } from '../account/AccountScreenShared';
 import { useAboutTypography } from './aboutTypography';
@@ -106,15 +107,11 @@ export default function TransparencyScreen() {
             </View>
 
             <Pressable accessibilityRole="button" onPress={() => setReading("Báo cáo minh bạch")} style={({ pressed }) => pressed && { opacity: 0.88 }}>
-              <LinearGradient
-                colors={theme.buttons.gradient}
-                start={{ x: 0, y: 0.5 }}
-                end={{ x: 1, y: 0.5 }}
-                style={s.cta}
-              >
+              <View style={s.cta}>
+                <ActionBackground />
                 <Text style={[s.ctaText, { color: theme.buttons.primaryText }]}>Xem báo cáo minh bạch</Text>
                 <Ionicons name="arrow-forward" size={21} color={theme.buttons.primaryText} />
-              </LinearGradient>
+              </View>
             </Pressable>
           </ScrollView>
         </SafeAreaView>
@@ -230,11 +227,11 @@ const s = StyleSheet.create({
   },
 
   cta: {
-    height: 55,
+    height: 48,
   
     marginTop: 13,
-  
-    borderRadius: 20,
+    overflow: "hidden",
+    borderRadius: 12,
   
     flexDirection: "row",
     alignItems: "center",
@@ -243,11 +240,5 @@ const s = StyleSheet.create({
     gap: 11,
   },
   
-  ctaText: {
-    fontSize: 15,
-  
-    fontWeight: "800",
-  
-    color: theme.colors.text,
-  },
+  ctaText: { ...theme.buttons.label, color: theme.colors.text },
 });

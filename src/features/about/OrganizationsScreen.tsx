@@ -22,7 +22,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack } from "expo-router";
 import { ScreenHeader } from '../../components/ScreenHeader';
-import { FilterBar } from '../../components/ui';
+import { ActionBackground, FilterBar } from '../../components/ui';
 
 /* =========================================================
    CATEGORY
@@ -176,12 +176,8 @@ function OrganizationCard({
               },
             ])(state), { overflow: 'hidden', borderColor: 'transparent' }]}
           >
-            <LinearGradient
-              colors={theme.buttons.gradient}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={styles.detailButton}
-            >
+            <View style={styles.detailButton}>
+              <ActionBackground />
               <Text style={[styles.detailButtonText, { color: theme.buttons.primaryText }]}>
                 Xem tổ chức
               </Text>
@@ -191,7 +187,7 @@ function OrganizationCard({
                 size={17}
                 color={theme.buttons.primaryText}
               />
-            </LinearGradient>
+            </View>
           </Pressable>
         </View>
       )}
@@ -375,16 +371,12 @@ export default function OrganizationsScreen() {
                   setSelectedCategory("Tất cả");
                 }}
               >
-                <LinearGradient
-                  colors={theme.buttons.gradient}
-                  start={{ x: 0, y: 0.5 }}
-                  end={{ x: 1, y: 0.5 }}
-                  style={styles.resetButton}
-                >
+                <View style={styles.resetButton}>
+                  <ActionBackground />
                   <Text style={[styles.resetButtonText, { color: theme.buttons.primaryText }]}>
                     Xem tất cả
                   </Text>
-                </LinearGradient>
+                </View>
               </Pressable>
             </View>
           )}</QueryView>
@@ -738,13 +730,7 @@ const styles = StyleSheet.create({
     gap: 7,
   },
 
-  detailButtonText: {
-    fontSize: 14,
-
-    fontWeight: "700",
-
-    color: theme.colors.muted,
-  },
+  detailButtonText: { ...theme.buttons.labelSmall, color: theme.colors.muted },
 
   /* =======================================================
      EMPTY STATE
@@ -805,11 +791,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  resetButtonText: {
-    fontSize: 14,
-
-    fontWeight: "700",
-
-    color: theme.colors.muted,
-  },
+  resetButtonText: { ...theme.buttons.labelSmall, color: theme.colors.muted },
 });

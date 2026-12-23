@@ -1,5 +1,5 @@
 import { ShortList } from "../../components/ShortList";
-import { ActionBackground as BrandActionBackground } from '../../components/ui';
+import { ActionBackground, Button } from '../../components/ui';
 import { theme } from '../../theme/tokens';
 import { useAssistant, useAssistantContext } from '../assistant/Assistant';
 import CampaignTimeline from '../schedule/CampaignTimeline';
@@ -23,7 +23,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { CampaignImage } from "../../components/CampaignImage";
 import { CampaignUpdates, Gallery, Thumbnails } from "../../components/CampaignMedia";
-import { ErrorState, LoadingState } from "../../components/AsyncStates";
+import { EmptyState, ErrorState, LoadingState } from "../../components/AsyncStates";
 import { ApiError } from "../../lib/api/client";
 import type { CampaignDetail as Campaign } from "../../lib/api/types";
 import { useRequireSignIn } from "../../lib/auth/session";
@@ -122,15 +122,7 @@ export default function CampaignDetailScreen() {
     );
     return (
       <SafeAreaView style={s.empty}>
-        <Ionicons name="search-outline" size={38} color={colors.blue} />
-        <Text style={s.title}>Không tìm thấy chiến dịch</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.replace("/")}
-          style={[s.softButton, { overflow: 'hidden', borderColor: 'transparent', borderRadius: 12 }]}
-        ><BrandActionBackground radius={12} disabled={false} />
-          <Text style={[s.link, { color: theme.buttons.primaryText }]}>Về danh sách chiến dịch</Text>
-        </Pressable>
+        <EmptyState icon="search-outline" title="Không tìm thấy chiến dịch" copy="Chiến dịch có thể đã bị gỡ hoặc đường dẫn không còn đúng." action={<Button title="Về danh sách chiến dịch" onPress={() => router.replace("/")} />} />
       </SafeAreaView>
     );
 }
@@ -352,15 +344,15 @@ function Detail({ campaign }: { campaign: Campaign }) {
             colors={theme.gradients.panel}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={[s.stats, fontScale > 1.3 && s.statsStack]}
+            style={[s.stats, fontScale > 1.15 && s.statsStack]}
           >
-            <View style={s.stat}>
+            <View style={fontScale > 1.15 ? s.statStacked : s.stat}>
               <Ionicons name="people-outline" size={20} color={colors.teal} />
               <Text style={s.statLabel}>Số lượng tuyển</Text>
               <Text style={s.statValue}>{campaign.capacity ?? "Không giới hạn"}</Text>
               <Text style={s.statLabel}>tình nguyện viên</Text>
             </View>
-            <View style={s.stat}>
+            <View style={fontScale > 1.15 ? s.statStacked : s.stat}>
               <Ionicons
                 name="calendar-outline"
                 size={20}
@@ -369,7 +361,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
               <Text style={s.statLabel}>Hạn đăng ký</Text>
               <Text style={s.deadline}>{formatDate(campaign.applicationDeadline, "Không giới hạn")}</Text>
             </View>
-            <View style={s.stat}>
+            <View style={fontScale > 1.15 ? s.statStacked : s.stat}>
               <Ionicons
                 name="person-add-outline"
                 size={20}
@@ -577,7 +569,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
         {campaign.contactName ?? campaign.organizationName}
       </Text>
       {campaign.contactPhone ? (
-        <Text accessibilityRole="link" style={[s.importantDescription, { color: colors.blue, fontSize: 15, lineHeight: 32, fontWeight: "600" }]} onPress={() => { void Linking.openURL(`tel:${campaign.contactPhone}`).catch(() => showMessage("Liên hệ", campaign.contactPhone ?? "")); }}>
+        <Text accessibilityRole="link" style={[s.importantDescription, { color: colors.blue, fontSize: 15, lineHeight: 44, fontWeight: "600" }]} onPress={() => { void Linking.openURL(`tel:${campaign.contactPhone}`).catch(() => showMessage("Liên hệ", campaign.contactPhone ?? "")); }}>
           {campaign.contactPhone}
         </Text>
       ) : (
@@ -779,7 +771,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
         </View>
       </ScrollView>
       <SafeAreaView edges={["bottom"]} style={s.footerSafe} onLayout={event => assistant.setBottomInset(event.nativeEvent.layout.height)}>
-        <View style={[s.footer, fontScale > 1.3 && s.statsStack]}>
+        <View style={s.footer}>
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ selected: saved }}
@@ -792,7 +784,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
               color={colors.violet}
             />
             <Text style={s.saveLabel}>
-              {saved ? "Đã lưu" : "Lưu chiến dịch"}
+              {saved ? "Đã lưu" : width < 350 || fontScale > 1.15 ? "Lưu" : "Lưu chiến dịch"}
             </Text>
           </Pressable>
           <Pressable
@@ -803,16 +795,8 @@ function Detail({ campaign }: { campaign: Campaign }) {
             style={s.join}
           >
 {({ pressed }) => <>
-<LinearGradient
-              colors={
-                !!blocked || joined
-                  ? theme.buttons.disabledGradient
-                  : (pressed ? theme.buttons.pressedGradient : theme.buttons.gradient)
-              }
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={s.joinGradient}
-            >
+<View style={s.joinGradient}>
+              <ActionBackground pressed={pressed} disabled={!!blocked || joined} />
               <Ionicons
                 name={
                   joined ? "checkmark-circle-outline" : "person-add-outline"
@@ -825,7 +809,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
                   ? applicationLabels[application.status]
                   : blocked ?? "Đăng ký tham gia"}
               </Text>
-            </LinearGradient>
+            </View>
 </>}
 </Pressable>
         </View>
@@ -905,8 +889,9 @@ const s = StyleSheet.create({
   },
   infoText: { flexShrink: 1, fontSize: 12, lineHeight: 19, color: colors.ink },
   stats: { flexDirection: "row", padding: 12, borderRadius: 16, gap: 8 },
-  statsStack: { flexDirection: "column" },
+  statsStack: { flexDirection: "column", gap: 14 },
   stat: { flex: 1, gap: 6, minWidth: 0 },
+  statStacked: { gap: 4 },
   statLabel: { fontSize: 12, lineHeight: 17, color: colors.muted },
   statValue: { fontSize: 20, fontWeight: "700", color: colors.ink },
   deadline: {
@@ -1049,13 +1034,7 @@ const s = StyleSheet.create({
     borderRadius: 12,
     minHeight: 50,
   },
-  saveLabel: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: colors.violet,
-    fontWeight: "600",
-    flexShrink: 1,
-  },
+  saveLabel: { ...theme.buttons.labelSmall, color: colors.violet, flexShrink: 1 },
   join: { flex: 1.4, borderRadius: 12, overflow: "hidden" },
   joinGradient: {
     flex: 1,
@@ -1066,15 +1045,8 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 7,
   },
-  joinLabel: {
-    color: theme.buttons.primaryText,
-    fontWeight: "700",
-    fontSize: 12,
-    lineHeight: 18,
-    flexShrink: 1,
-  },
+  joinLabel: { ...theme.buttons.labelSmall, color: theme.buttons.primaryText, flexShrink: 1 },
   white: { color: "white", fontSize: 12, fontWeight: "600" },
-  softButton: { minHeight: 44, padding: 12, alignItems: "center" },
   empty: {
     flex: 1,
     padding: 24,

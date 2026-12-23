@@ -386,9 +386,7 @@ export default function ContributionsScreen() {
               key={item.id}
               style={[
                 s.dot,
-                index === page && {
-                  backgroundColor: theme.colors.primary,
-                },
+                index === page && s.dotActive,
               ]}
             />
           ))}
@@ -514,12 +512,7 @@ const s = StyleSheet.create({
     borderWidth: 0,
   },
 
-  detailButtonText: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "700",
-    color: theme.buttons.primaryText,
-  },
+  detailButtonText: { ...theme.buttons.labelSmall, color: theme.buttons.primaryText },
 
   fill: { flex: 1 },
   content: {
@@ -611,7 +604,8 @@ const s = StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
   },
-  dot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: theme.soft.track },
+  dot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: theme.soft.violetStrong },
+  dotActive: { backgroundColor: theme.colors.primary, width: 9, height: 9, borderRadius: 4.5 },
   row: {
     flexDirection: "row",
     alignItems: "stretch",

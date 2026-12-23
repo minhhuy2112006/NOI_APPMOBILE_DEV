@@ -15,7 +15,7 @@ export function ScreenHeader({ title, fallback = '/', onBack, backLabel = 'Quay 
         <Ionicons name="chevron-back" size={26} color={theme.colors.text} />
       </Pressable>
     </View>
-    {title ? <Text accessibilityRole="header" numberOfLines={1} style={s.title}>{title}</Text> : <View style={{ flex: 1 }} />}
+    {title ? <Text accessibilityRole="header" maxFontSizeMultiplier={1.1} numberOfLines={2} style={s.title}>{title}</Text> : <View style={{ flex: 1 }} />}
     <View style={[s.actions, side]}>{children}</View>
   </View>;
 }
@@ -24,6 +24,6 @@ const s = StyleSheet.create({
   header: { width: '100%', maxWidth: 700, alignSelf: 'center', minHeight: 52, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center' },
   action: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.55 },
-  title: { flex: 1, textAlign: 'center', fontSize: 18, lineHeight: 26, fontWeight: '700', color: theme.colors.text },
+  title: { flex: 1, textAlign: 'center', fontSize: 18, lineHeight: 24, fontWeight: '700', color: theme.colors.text },
   actions: { flexDirection: 'row', justifyContent: 'flex-end' },
 });

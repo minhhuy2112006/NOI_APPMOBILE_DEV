@@ -1,5 +1,5 @@
 import { ShortList } from '../../components/ShortList';
-import { ActionBackground as BrandActionBackground, ActionBackground, Button, Chip, FilterBar, SectionHeader } from '../../components/ui';
+import { ActionBackground, Button, Chip, FilterBar, SectionHeader } from '../../components/ui';
 import { theme } from '../../theme/tokens';
 import { PageHeader } from "../../components/PageHeader";
 import { useRef, useState, type ComponentProps } from "react";
@@ -269,7 +269,7 @@ export default function CampaignsScreen() {
               accessibilityLabel={`Mở bộ lọc, ${activeCount} tiêu chí đang chọn`}
               onPress={startFilter}
               style={[s.filterButton, { overflow: 'hidden', borderColor: 'transparent' }]}
-            ><BrandActionBackground radius={0} disabled={false} />
+            ><ActionBackground />
               <Ionicons name="options-outline" size={25} color={theme.buttons.primaryText} />
               {activeCount > 0 && <Text style={[s.count, { color: theme.buttons.primaryText }]}>{activeCount}</Text>}
             </Pressable>
@@ -282,7 +282,7 @@ export default function CampaignsScreen() {
               accessibilityRole="button"
               onPress={clearFilters}
               style={[s.reset, { overflow: 'hidden', borderColor: 'transparent' }]}
-            ><BrandActionBackground radius={0} disabled={false} />
+            ><ActionBackground />
               <Text style={[s.moreText, { color: theme.buttons.primaryText }]}>
                 {search.data?.total ?? 0} kết quả · Xóa bộ lọc
               </Text>
@@ -668,7 +668,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 3,
   },
-  moreText: { fontSize: 12, fontWeight: "600", color: theme.buttons.text },
+  moreText: { ...theme.buttons.labelSmall, color: theme.buttons.text },
   reset: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: 14, borderRadius: 20, marginBottom: 10 },
   carouselViewport: { flexGrow: 0, flexShrink: 0 },
   carousel: { gap: 10, alignItems: "stretch", paddingHorizontal: 16 },
@@ -768,12 +768,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
 
-  detailText: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "700",
-    color: theme.buttons.primaryText,
-  },
+  detailText: { ...theme.buttons.labelSmall, color: theme.buttons.primaryText },
   dots: {
     flexDirection: "row",
     justifyContent: "center",
@@ -786,7 +781,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   dot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: theme.soft.violetStrong },
-  dotActive: { backgroundColor: theme.colors.primary, width: 9, height: 9 },
+  dotActive: { backgroundColor: theme.colors.primary, width: 9, height: 9, borderRadius: 4.5 },
   cityButton: {
     minHeight: 44,
     flexDirection: "row",
