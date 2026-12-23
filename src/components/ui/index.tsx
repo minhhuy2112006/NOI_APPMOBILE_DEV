@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   card: { padding: theme.space.lg, gap: theme.space.md, backgroundColor: theme.colors.surface, borderRadius: theme.radius.md, borderWidth: 1, borderColor: theme.colors.border },
   button: { minHeight: 48, padding: theme.space.md, borderRadius: theme.radius.sm, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: theme.buttons.secondaryBackground },
   secondary: { backgroundColor: theme.soft.blue, borderWidth: 1, borderColor: theme.colors.blueBorder, borderRadius: theme.radius.sm },
-  buttonText: { color: theme.buttons.primaryText, fontSize: 15, lineHeight: 21, fontWeight: '600', textAlign: 'center' },
+  buttonText: { ...theme.buttons.label, color: theme.buttons.primaryText, textAlign: 'center' },
   chip: { minHeight: 40, paddingHorizontal: 14, paddingVertical: 8, borderRadius: theme.radius.pill, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   filterBar: { gap: 8, paddingVertical: 4 },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44 },

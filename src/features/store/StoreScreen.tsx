@@ -1,6 +1,6 @@
 import { ShortList } from '../../components/ShortList';
 import { router } from 'expo-router';
-import { ActionBackground as BrandActionBackground, Button, FilterBar } from '../../components/ui';
+import { ActionBackground, Button, FilterBar } from '../../components/ui';
 import { theme } from '../../theme/tokens';
 import { EmptyState, QueryView } from '../../components/AsyncStates';
 import type { Gift } from '../../lib/api/types';
@@ -186,17 +186,12 @@ export default function StoreScreen() {
                             pressed && { opacity: 1 },
                           ])(state), { overflow: 'hidden', borderColor: 'transparent' }]}
                         >
-{({ pressed }) => <><BrandActionBackground radius={0} disabled={false} /><>
-<LinearGradient
-                            colors={(pressed ? theme.buttons.pressedGradient : theme.buttons.gradient)}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 0 }}
-                            style={s.redeemInner}
-                          >
+{({ pressed }) => <><ActionBackground pressed={pressed} /><>
+<View style={s.redeemInner}>
                             <Text style={[s.redeemText, { color: theme.buttons.primaryText }]}>
                               {unavailable === "Tạm hết quà" ? unavailable : unavailable ? "Xem quà" : "Đổi quà"}
                             </Text>
-                          </LinearGradient>
+                          </View>
 </></>}
 </Pressable>
                       </View>
@@ -247,7 +242,7 @@ export default function StoreScreen() {
                     {points.data?.levels.map((item) => {
                         const reached = earned >= item.minPoints;
                         return (
-                          <View key={item.key} style={[s.historyRow, { opacity: reached ? 1 : 0.45 }]}>
+                          <View key={item.key} style={[s.historyRow, { opacity: reached ? 1 : 0.7 }]}>
                             <Ionicons name={reached ? "leaf" : "lock-closed-outline"} size={24} color={theme.colors.success} />
                             <Text style={[s.productTitle, { flex: 1 }]}>{item.name}</Text>
                             <Text style={s.caption}>{format(item.minPoints)} điểm</Text>
@@ -436,7 +431,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     padding: 10,
   },
-  redeemText: { fontSize: 14, fontWeight: "600", color: theme.buttons.primaryText },
+  redeemText: { ...theme.buttons.labelSmall, color: theme.buttons.primaryText },
   overlay: {
     flex: 1,
     justifyContent: "flex-end",

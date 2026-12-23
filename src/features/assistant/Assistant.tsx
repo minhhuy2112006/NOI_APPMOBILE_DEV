@@ -452,7 +452,7 @@ function ChatBubble({ message }: { message: Message }) {
   const isUser = message.role === 'user';
   return <View style={[chat.messageRow, isUser && chat.userRow]}>
     {!isUser && <View style={chat.avatar}><Firefly size={30} /></View>}
-    {isUser ? <LinearGradient colors={theme.buttons.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={chat.userBubble}><Text selectable style={[chat.body, { color: '#FFFFFF' }]}>{message.content}</Text></LinearGradient> : <View style={chat.assistantBubble}><Text selectable style={chat.body}>{message.content}</Text></View>}
+    {isUser ? <View style={chat.userBubble}><Text selectable style={chat.body}>{message.content}</Text></View> : <View style={chat.assistantBubble}><Text selectable style={chat.body}>{message.content}</Text></View>}
   </View>;
 }
 
@@ -469,7 +469,7 @@ const chat = StyleSheet.create({
   userRow: { justifyContent: 'flex-end', paddingRight: 0, paddingLeft: 38 },
   avatar: { marginTop: 4 },
   assistantBubble: { flexShrink: 1, padding: 13, borderRadius: 20, borderTopLeftRadius: 8, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.soft.pink },
-  userBubble: { flexShrink: 1, padding: 13, borderRadius: 20, borderBottomRightRadius: 8 },
+  userBubble: { flexShrink: 1, padding: 13, borderRadius: 20, borderBottomRightRadius: 8, backgroundColor: theme.soft.pinkStrong },
   body: { color: theme.colors.text, fontSize: 15, lineHeight: 23 },
   caption: { color: theme.colors.muted, fontSize: 13, lineHeight: 20 },
   suggestions: { gap: 8, marginLeft: 38, alignItems: 'flex-start' },

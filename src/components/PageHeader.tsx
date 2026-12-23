@@ -8,7 +8,7 @@ export function PageHeader({ title, subtitle }: { title: string; subtitle: strin
     <View style={styles.header}>
       <Logo size={50} />
       <View style={styles.copy}>
-        <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.1} style={styles.title}>{title}</Text>
         <Text style={styles.subtitle}>{subtitle}</Text>
       </View>
     </View>

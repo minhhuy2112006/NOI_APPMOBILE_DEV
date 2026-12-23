@@ -144,7 +144,7 @@ export default function MissionScreen() {
               style={StyleSheet.absoluteFill}
             />
             <Text style={s.quoteMark}>“</Text>
-            <Text style={s.quoteText}>
+            <Text maxFontSizeMultiplier={1.1} style={s.quoteText}>
               Những hành động nhỏ{"\n"}hôm nay tạo nên những{"\n"}thay đổi lớn
               cho ngày mai.
             </Text>

@@ -1,3 +1,4 @@
+import { ActionBackground } from './ui';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -14,7 +15,7 @@ export function RecoveryScreen({ retry }: { retry?: () => void }) {
         <View style={s.icon}><Ionicons name={retry ? 'cloud-offline-outline' : 'compass-outline'} size={44} color={theme.colors.primary} /></View>
         <Text accessibilityRole="header" style={s.title}>{retry ? 'Chưa thể mở nội dung' : 'Không tìm thấy trang'}</Text>
         <Text style={s.copy}>{retry ? 'Đã có lỗi khi hiển thị trang. Bạn có thể thử tải lại để tiếp tục hành trình cùng NOI.' : 'Liên kết này không còn khả dụng. Hãy trở về trang chiến dịch để khám phá những hoạt động đang chờ bạn.'}</Text>
-        {retry ? <Pressable accessibilityRole="button" onPress={retry} style={s.button}><LinearGradient colors={theme.buttons.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.gradient}><Ionicons name="refresh-outline" color="white" size={19}/><Text style={s.buttonText}>Thử lại</Text></LinearGradient></Pressable> : null}
+        {retry ? <Pressable accessibilityRole="button" onPress={retry} style={s.button}><View style={s.gradient}><ActionBackground /><Ionicons name="refresh-outline" color="white" size={19}/><Text style={s.buttonText}>Thử lại</Text></View></Pressable> : null}
         <Pressable accessibilityRole="button" onPress={() => router.replace('/')} style={s.home}><Text style={s.homeText}>Về trang chiến dịch</Text><Ionicons name="arrow-forward" color={theme.colors.primary} size={18}/></Pressable>
       </View>
     </ScrollView>
@@ -37,7 +38,7 @@ const s = StyleSheet.create({
   copy: { fontSize: 14, lineHeight: 22, color: theme.colors.muted, textAlign: 'center' },
   button: { width: '100%', borderRadius: 12, overflow: 'hidden' },
   gradient: { minHeight: 46, padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  buttonText: { color: 'white', fontSize: 14, fontWeight: '600' },
+  buttonText: { ...theme.buttons.label, color: 'white' },
   home: { minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' },
   homeText: { color: theme.colors.primary, fontSize: 14, fontWeight: '600' },
   loading: { flex: 1, backgroundColor: theme.soft.neutral, alignItems: 'center', justifyContent: 'center', gap: 16 },

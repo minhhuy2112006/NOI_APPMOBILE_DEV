@@ -160,7 +160,7 @@ function MedicalForm() {
 }
 const s = StyleSheet.create({
   compactButton: { minHeight: 44, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  compactButtonText: { color: '#FFFFFF', fontSize: 14, lineHeight: 20, fontWeight: '600', textAlign: 'center' },
+  compactButtonText: { ...theme.buttons.label, color: '#FFFFFF', textAlign: 'center' },
   fundHero: { padding: 16, gap: 8, borderRadius: 24 },
   fundPanel: { borderRadius: 24, padding: 16, gap: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: theme.colors.border },
   purposeGrid: { flexDirection: 'row', gap: 8 },

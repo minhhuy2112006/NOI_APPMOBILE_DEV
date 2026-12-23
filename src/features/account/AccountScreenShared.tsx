@@ -1,4 +1,4 @@
-import { ActionBackground as BrandActionBackground } from '../../components/ui';
+import { ActionBackground } from '../../components/ui';
 import { theme } from '../../theme/tokens';
 import { useState, type ComponentProps, type PropsWithChildren } from "react";
 import {
@@ -84,31 +84,29 @@ export function Action({
   muted?: boolean;
   disabled?: boolean;
 }) {
+  const color = muted ? theme.colors.text : disabled ? theme.buttons.disabledText : theme.buttons.primaryText;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={(state) => [(({ pressed }) => [
+      style={({ pressed }) => [
         s.action,
         filled && s.filled,
-        { opacity: disabled ? 0.5 : pressed ? 0.65 : 1 },
-      ])(state), { overflow: 'hidden', borderColor: 'transparent' }]}
-    >{muted ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: theme.soft.blue, borderWidth: 1, borderColor: theme.colors.blueBorder, borderRadius: 12 }]} /> : <BrandActionBackground radius={0} disabled={false} />}
+        { opacity: muted && disabled ? 0.5 : pressed ? 0.7 : 1, borderWidth: 0, overflow: 'hidden' },
+      ]}
+    >{muted ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: theme.soft.blue, borderWidth: 1, borderColor: theme.colors.blueBorder, borderRadius: 12 }]} /> : <ActionBackground disabled={disabled} />}
       {icon && (
         <Icon
           name={icon}
           size={18}
-          color={muted ? theme.colors.muted : theme.buttons.primaryText}
+          color={color}
         />
       )}
 
       <Text
-        style={[[
-          s.actionText,
-          filled && { color: "#fff" },
-        ], { color: muted ? theme.colors.muted : theme.buttons.primaryText }]}
+        style={[s.actionText, { color }]}
       >
         {title}
       </Text>
@@ -117,7 +115,7 @@ export function Action({
         <Icon
           name="chevron-forward"
           size={16}
-          color={muted ? theme.colors.muted : theme.buttons.primaryText}
+          color={color}
         />
       )}
     </Pressable>
@@ -349,14 +347,7 @@ export const s = StyleSheet.create({
       alignItems: "center",
       gap: 5,
     },
-    actionText: {
-      color: pink,
-      fontWeight: "600",
-      fontSize: 13,
-      lineHeight: 18,
-      flexShrink: 1,
-      textAlign: "center",
-    },
+    actionText: { ...theme.buttons.labelSmall, color: pink, flexShrink: 1, textAlign: "center" },
     filled: { backgroundColor: "transparent" },
     actions: { flexDirection: "row", gap: 8 },
     searchPanel: { padding: 7, borderRadius: 16, backgroundColor: theme.colors.surface },
@@ -468,7 +459,7 @@ export const s = StyleSheet.create({
       gap: 13,
       overflow: "hidden",
     },
-    contactCopy: { width: "70%", gap: 5, zIndex: 1 },
+    contactCopy: { width: "62%", gap: 5, zIndex: 1 },
     envelope: {
       position: "absolute",
       top: 8,
@@ -548,12 +539,10 @@ export const s = StyleSheet.create({
     metaText: { flex: 1, color: theme.colors.muted, fontSize: 12, lineHeight: 17 },
     registrationActions: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
     registrationStatus: {
-      flex: 1,
-      minWidth: 86,
-      minHeight: 40,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
+      alignSelf: "flex-start",
+      paddingVertical: 5,
+      paddingHorizontal: 10,
+      borderRadius: 16,
       backgroundColor: theme.soft.neutral,
       flexDirection: "row",
       alignItems: "center",

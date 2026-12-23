@@ -1,9 +1,11 @@
 // NOI web palette, enriched pink/blue for mobile at user request.
 export const theme = {
   buttons: {
-    // Đủ đậm để chữ trắng đọc rõ ở mọi điểm (tương phản từ 4,5:1).
-    gradient: ['#CC3A84', '#9553C6', '#2B72D6'],
-    pressedGradient: ['#AE2D6E', '#7B42AA', '#1F5CB3'],
+    // Tông nhẹ, dùng cho mọi nút chính. Chữ trên nút luôn lấy label/labelSmall để độ đậm giống nhau.
+    gradient: ['#DE5A9C', '#A468CF', '#3D85E6'],
+    pressedGradient: ['#CD4B8D', '#9457C0', '#3176D6'],
+    label: { fontSize: 15, lineHeight: 21, fontWeight: '700' },
+    labelSmall: { fontSize: 14, lineHeight: 20, fontWeight: '700' },
     disabledGradient: ['#E8BFD5', '#D0C0E4', '#BDD2EE'],
     text: '#41466B',
     primaryText: '#FFFFFF',

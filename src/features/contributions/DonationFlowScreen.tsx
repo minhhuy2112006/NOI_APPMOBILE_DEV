@@ -256,7 +256,7 @@ const s = StyleSheet.create({
   copyButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 8, backgroundColor: theme.soft.blue },
   successFooter: { flexDirection: 'row', gap: 9, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   successAction: { flex: 1, minHeight: 44, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 10 },
-  successActionText: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: '#FFFFFF', textAlign: 'center' },
+  successActionText: { ...theme.buttons.labelSmall, color: '#FFFFFF', textAlign: 'center' },
   center: {
     flex: 1,
     gap: 16,
@@ -271,7 +271,7 @@ const s = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 8,
+    paddingBottom: 20,
   },
   campaignCard: {
     padding: 12,
@@ -586,11 +586,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 12,
   },
-  continueButtonText: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: theme.buttons.primaryText,
-  },
+  continueButtonText: { ...theme.buttons.label, color: theme.buttons.primaryText },
   successContent: {
     paddingHorizontal: 16,
     paddingTop: 14,

@@ -305,6 +305,7 @@ const s = StyleSheet.create({
   moneyCopy: {
     flex: 1,
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "baseline",
   },
   raised: {
@@ -627,11 +628,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: theme.buttons.secondaryBackground,
   },
-  donateButtonText: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: theme.buttons.primaryText,
-  },
+  donateButtonText: { ...theme.buttons.label, color: theme.buttons.primaryText },
   sectionDivider: {
     height: 1,
     backgroundColor: theme.soft.neutral,

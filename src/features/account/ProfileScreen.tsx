@@ -1,4 +1,4 @@
-import { ActionBackground as BrandActionBackground } from '../../components/ui';
+import { ActionBackground } from '../../components/ui';
 import { theme } from '../../theme/tokens';
 import {
   useRef,
@@ -627,17 +627,13 @@ function ProfileView({ profile }: { profile: Profile }) {
     s.bottomEditButton,
     { opacity: pressed ? 0.7 : 1 },
   ])(state), { overflow: 'hidden', borderColor: 'transparent' }]}
-><BrandActionBackground radius={0} disabled={false} />
-  <LinearGradient
-    colors={theme.buttons.gradient}
-    start={{ x: 0, y: 0 }}
-    end={{ x: 1, y: 0 }}
-    style={s.bottomEditGradient}
-  >
+>
+  <View style={s.bottomEditGradient}>
+    <ActionBackground />
     <Text style={[s.bottomEditText, { color: theme.buttons.primaryText }]}>
       Chỉnh sửa hồ sơ
     </Text>
-  </LinearGradient>
+  </View>
 </Pressable>
         </ScrollView>
       </SafeAreaView>
@@ -790,7 +786,7 @@ const s = StyleSheet.create({
   },
   bottomEditButton: {
     width: "100%",
-    borderRadius: 16,
+    borderRadius: 12,
     overflow: "hidden",
     marginTop: 6,
     marginBottom: -10,
@@ -798,15 +794,11 @@ const s = StyleSheet.create({
   
   bottomEditGradient: {
     height: 48,
-    borderRadius: 16,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 20,
   },
   
-  bottomEditText: {
-    color: theme.colors.text,
-    fontSize: 15,
-    fontWeight: "700",
-  },
+  bottomEditText: { ...theme.buttons.label, color: theme.colors.text },
 });

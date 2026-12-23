@@ -65,7 +65,7 @@ export default function HowItWorksScreen() {
             </View>
             <View style={s.finish}>
               <Text style={s.quote}>Sẵn sàng cho bước đầu tiên?</Text>
-              <Pressable accessibilityRole="button" onPress={() => router.navigate('/')} style={[s.cta, { overflow: 'hidden', borderColor: 'transparent' }]}>{({ pressed }) => <><ActionBackground pressed={pressed} radius={16} /><Text style={[s.ctaText, { color: theme.buttons.primaryText }]}>Khám phá chiến dịch</Text><Ionicons name="arrow-forward" size={18} color={theme.buttons.primaryText} /></>}</Pressable>
+              <Pressable accessibilityRole="button" onPress={() => router.navigate('/')} style={[s.cta, { overflow: 'hidden', borderColor: 'transparent' }]}>{({ pressed }) => <><ActionBackground pressed={pressed} /><Text style={[s.ctaText, { color: theme.buttons.primaryText }]}>Khám phá chiến dịch</Text><Ionicons name="arrow-forward" size={18} color={theme.buttons.primaryText} /></>}</Pressable>
             </View>
           </View>
         </ScrollView>
@@ -104,7 +104,7 @@ const styles = (u: number, t = Math.max(u, 0.43)) => StyleSheet.create({
   support: { borderRadius: 20, backgroundColor: '#FFFFFFBF', overflow: 'hidden', borderWidth: 1, borderColor: '#FFFFFF' },
   finish: { gap: 8, padding: 10, borderRadius: 20, backgroundColor: '#FBE2F780' },
   quote: { fontSize: 14, lineHeight: 21, textAlign: 'center', color: theme.colors.muted },
-  cta: { minHeight: 48, padding: 14, borderRadius: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  ctaText: { fontSize: 15, fontWeight: '700', color: theme.colors.text, flexShrink: 1 },
+  cta: { minHeight: 48, padding: 13, borderRadius: 12, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  ctaText: { ...theme.buttons.label, color: theme.colors.text, flexShrink: 1 },
 });
 
