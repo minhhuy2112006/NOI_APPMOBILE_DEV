@@ -1,5 +1,5 @@
 import { useState, type PropsWithChildren } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../components/Text';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -16,6 +16,7 @@ import { newId } from '../../lib/newId';
 import { cleanPhone, giftBlock, validateRecipient } from './model';
 import { ProductImage } from './StoreScreen';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { FormScroll } from '../../components/FormScroll';
 import { theme } from '../../theme/tokens';
 
 export default function RedeemVerificationScreen() {
@@ -36,11 +37,7 @@ function Shell({ children }: PropsWithChildren) {
     <Stack.Screen options={{ headerShown: false }}/>
     <SafeAreaView style={s.fill}>
       <ScreenHeader title="Xác thực đổi quà" fallback="/store" backLabel="Quay lại cửa hàng" />
-      <KeyboardAvoidingView style={s.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
-          {children}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <FormScroll contentContainerStyle={s.content}>{children}</FormScroll>
     </SafeAreaView>
   </LinearGradient>;
 }

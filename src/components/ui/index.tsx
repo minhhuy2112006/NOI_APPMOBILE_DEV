@@ -30,7 +30,7 @@ export type FilterOption<V extends string = string> = { value: V; label: string;
 /** Nút lọc dùng chung cho mọi trang. */
 export function Chip({ label, selected, onPress, icon, color = theme.colors.muted, role = 'button', onLayout }: { label: string; selected: boolean; onPress: () => void; icon?: FilterOption['icon']; color?: string; role?: 'button' | 'tab' | 'radio'; onLayout?: (event: LayoutChangeEvent) => void }) {
   return <Pressable accessibilityRole={role} accessibilityState={role === 'radio' ? { checked: selected } : { selected }} hitSlop={{ top: 3, bottom: 3 }} onPress={onPress} onLayout={onLayout}
-    style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && { opacity: 0.7 }]}>
+    style={({ pressed }) => [styles.chip, role === 'radio' && styles.fit, selected && styles.selected, pressed && { opacity: 0.7 }]}>
     {icon ? <Ionicons name={icon} size={16} color={selected ? theme.colors.primary : color} /> : null}
     <Text style={[styles.chipText, selected && { color: theme.colors.primary }]}>{label}</Text>
   </Pressable>;
@@ -59,16 +59,17 @@ export const typography = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  card: { padding: theme.space.lg, gap: theme.space.md, backgroundColor: theme.colors.surface, borderRadius: theme.radius.md, borderWidth: 1, borderColor: theme.colors.border },
+  card: { padding: 14, gap: 12, backgroundColor: theme.colors.surface, borderRadius: theme.radius.md, borderWidth: 1, borderColor: theme.colors.border },
   button: { minHeight: 48, padding: theme.space.md, borderRadius: theme.radius.sm, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: theme.buttons.secondaryBackground },
   secondary: { backgroundColor: theme.soft.blue, borderWidth: 1, borderColor: theme.colors.blueBorder, borderRadius: theme.radius.sm },
   buttonText: { ...theme.buttons.label, color: theme.buttons.primaryText, textAlign: 'center' },
   chip: { minHeight: 40, paddingHorizontal: 14, paddingVertical: 8, borderRadius: theme.radius.pill, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  fit: { maxWidth: '100%' },
   filterBar: { gap: 8, paddingVertical: 4 },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44 },
   sectionTitle: { fontSize: 18, lineHeight: 26, fontWeight: '800', color: theme.colors.primaryInk, flexShrink: 1 },
   sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingLeft: 12 },
   sectionActionText: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: theme.colors.primary },
   selected: { backgroundColor: theme.colors.primarySoft, borderColor: theme.colors.selectedBorder },
-  chipText: { fontSize: 13, lineHeight: 20, fontWeight: '600', color: theme.colors.text },
+  chipText: { flexShrink: 1, fontSize: 13, lineHeight: 20, fontWeight: '600', color: theme.colors.text },
 });

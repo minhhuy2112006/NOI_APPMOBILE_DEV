@@ -21,6 +21,7 @@ import { displayStatus, labels, nextAction, sortAssignments } from './model';
 import { TaskAction, TaskCard, TaskDetail } from './TaskPresentation';
 import { showMessage } from '../../lib/confirm';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { FormScroll } from '../../components/FormScroll';
 
 type Evidence = { id: string; originalName?: string; createdAt: string };
 const evidenceKey = (id: string) => [...keys.assignments, id, 'evidence'] as const;
@@ -63,9 +64,9 @@ function Assignments() {
     </ScrollView>
     <Modal visible={selectedId !== null} animationType="slide" onRequestClose={closeDetail}><SafeAreaProvider><LinearGradient colors={theme.gradients.page} style={{ flex: 1 }}><SafeAreaView style={{ flex: 1 }}>
       <ScreenHeader title="Chi tiết công việc" onBack={closeDetail} backLabel="Quay lại danh sách công việc" />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.detailContent}>
+      <FormScroll contentContainerStyle={s.detailContent}>
         <QueryView query={query}>{() => selected ? <Detail key={selected.assignmentId} item={selected} /> : <Card><Text style={typography.heading}>Không tìm thấy công việc</Text><Text style={s.body}>Công việc không còn tồn tại hoặc không thuộc tài khoản này.</Text><Button title="Về danh sách công việc" onPress={closeDetail} /></Card>}</QueryView>
-      </ScrollView>
+      </FormScroll>
     </SafeAreaView></LinearGradient></SafeAreaProvider></Modal>
   </>;
 }

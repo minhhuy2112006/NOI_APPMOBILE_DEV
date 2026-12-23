@@ -5,7 +5,7 @@ import { EmptyState, QueryView, SignedIn } from '../../components/AsyncStates';
 import { request } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { keys, useAction, useMyOrganizations, useProfile } from '../../lib/queries';
-import { Action, Copy, Heading, Layout, Panel } from '../account/AccountScreenShared';
+import { Action, ActionRow, Copy, Heading, Layout, Panel } from '../account/AccountScreenShared';
 import { openAccount } from '../account/navigation';
 import { roleLabels, verificationLabels } from './model';
 import { manageKey, useManaged, type Invitation, type Transfer } from './queries';
@@ -40,8 +40,8 @@ function Invitations() {
   const pending = query.data?.filter((item) => (item.status === 'PENDING' || item.status === 'PENDING_VERIFICATION') && Date.parse(item.expiresAt) > now) ?? [];
   return <>{pending.map((item) => <Row key={item.id} title={`Lời mời từ ${item.organizationName}`} lines={[`Vai trò: ${roleLabels[item.role] ?? item.role}`, `Hết hạn: ${formatDateTime(item.expiresAt)}`, item.status === 'PENDING_VERIFICATION' && 'Bạn cần xác minh danh tính, sau đó bấm Tham gia lần nữa.']}>
     {item.status === 'PENDING_VERIFICATION' && <Action title="Xác minh danh tính" icon="shield-checkmark-outline" onPress={() => openAccount('verification')} />}
-    <Action title="Tham gia" icon="checkmark" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: true })} />
-    <Action muted title="Từ chối" icon="close" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: false })} />
+    <ActionRow><Action title="Tham gia" icon="checkmark" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: true })} />
+    <Action muted title="Từ chối" icon="close" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: false })} /></ActionRow>
   </Row>)}<Failure error={answer.error} /></>;
 }
 
@@ -53,8 +53,8 @@ function Transfers() {
   const [now] = useState(Date.now);
   const pending = query.data?.filter((item) => item.toUserId === profile.data?.id && item.status === 'PENDING' && Date.parse(item.expiresAt) > now) ?? [];
   return <>{pending.map((item) => <Row key={item.id} title={`Nhận quyền đại diện ${item.organizationName}`} lines={[`${item.fromName} đề nghị bạn làm người đại diện chính.`, `Hết hạn: ${formatDateTime(item.expiresAt)}`]}>
-    <Action title="Đồng ý" icon="checkmark" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: true })} />
-    <Action muted title="Từ chối" icon="close" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: false })} />
+    <ActionRow><Action title="Đồng ý" icon="checkmark" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: true })} />
+    <Action muted title="Từ chối" icon="close" disabled={answer.isPending} onPress={() => answer.mutate({ id: item.id, accept: false })} /></ActionRow>
   </Row>)}<Failure error={answer.error} /></>;
 }
 

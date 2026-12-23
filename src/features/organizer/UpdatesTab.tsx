@@ -9,7 +9,7 @@ import type { Milestone, Post } from '../../lib/api/types';
 import { confirmAction } from '../../lib/confirm';
 import { formatDateTime, formatMoney, formatRange, parseLocalDateTime, toLocalInput } from '../../lib/format';
 import { keys, useAction, usePosts } from '../../lib/queries';
-import { Action, Copy, Heading } from '../account/AccountScreenShared';
+import { Action, ActionRow, Copy, Heading } from '../account/AccountScreenShared';
 import { parseAmount } from './model';
 import { manageKey, useManaged, type ManagedCampaign } from './queries';
 import { Chips, Expand, Failure, Field, Row } from './ui';
@@ -39,8 +39,8 @@ function MilestoneRow({ item, path, refresh, editable }: { item: Milestone; path
     {editable && <>
       {editing && <MilestoneForm path={path} refresh={refresh} item={item} onSaved={() => setEditing(false)} />}
       <Failure error={remove.error} />
-      <Action muted title={editing ? 'Đóng' : 'Sửa mốc'} icon={editing ? 'close' : 'create-outline'} onPress={() => setEditing(!editing)} />
-      {!editing && <Action muted title="Xóa mốc" icon="trash-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: 'Xóa mốc này?', message: item.title, action: 'Xóa', onConfirm: () => remove.mutate(undefined) })} />}
+      <ActionRow><Action muted title={editing ? 'Đóng' : 'Sửa mốc'} icon={editing ? 'close' : 'create-outline'} onPress={() => setEditing(!editing)} />
+      {!editing && <Action muted title="Xóa mốc" icon="trash-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: 'Xóa mốc này?', message: item.title, action: 'Xóa', onConfirm: () => remove.mutate(undefined) })} />}</ActionRow>
     </>}
   </Row>;
 }

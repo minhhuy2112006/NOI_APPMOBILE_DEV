@@ -1,8 +1,5 @@
 import { useState, type PropsWithChildren } from "react";
 import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -33,6 +30,7 @@ import VerificationScreen from "./VerificationScreen";
 import { isPublicSection, sections, splitTags, type Section } from "./model";
 import { validateProfile, type ProfileDraft } from "./profileValidation";
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { FormScroll } from "../../components/FormScroll";
 
 function Copy({ children }: PropsWithChildren) {
   return <Text style={s.body}>{children}</Text>;
@@ -143,15 +141,13 @@ export default function AccountDetailScreen() {
       <SafeAreaView edges={["top", "left", "right", "bottom"]} style={s.page}>
         <Stack.Screen options={{ headerShown: false }} />
         <ScreenHeader title={section ? sections[section] : "Không tìm thấy trang"} fallback="/account" />
-        <KeyboardAvoidingView style={s.fill} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+        <FormScroll contentContainerStyle={s.content}>
             {!section ? <EmptyState title="Trang không tồn tại" action={<Button title="Về Tài khoản" onPress={() => router.replace("/account")} />} /> : (
               <SignedIn copy="Đăng nhập để xem và quản lý thông tin của bạn.">
                 <QueryView query={profile}>{(data) => <EditProfile profile={data} />}</QueryView>
               </SignedIn>
             )}
-          </ScrollView>
-        </KeyboardAvoidingView>
+        </FormScroll>
       </SafeAreaView>
     </LinearGradient>
   );

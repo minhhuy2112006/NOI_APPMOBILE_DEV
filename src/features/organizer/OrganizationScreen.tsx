@@ -10,7 +10,7 @@ import { uploadImage } from '../../lib/api/upload';
 import { confirmAction } from '../../lib/confirm';
 import { formatDateTime, formatMoney, formatRange } from '../../lib/format';
 import { keys, useAction, useMyOrganizations } from '../../lib/queries';
-import { Action, Copy, Heading, Layout, Panel } from '../account/AccountScreenShared';
+import { Action, ActionRow, Copy, Heading, Layout, Panel } from '../account/AccountScreenShared';
 import { VerificationForm } from '../account/VerificationScreen';
 import { can, campaignLabels, roleLabels, verificationLabels } from './model';
 import { manageKey, useManaged, type BankConnection, type BankTransaction, type ManagedCampaign, type Member, type Organization, type Transfer } from './queries';
@@ -74,8 +74,8 @@ function Members({ organization }: { organization: Organization }) {
     <QueryView query={query}>{(items) => <><ShortList items={items} initial={6}>{(item) => <Row key={item.userId} title={item.name} lines={[item.email, roleLabels[item.role] ?? item.role]}>
       {owner && item.role !== 'PRIMARY_REPRESENTATIVE' && <>
         <Chips label="Vai trò" options={[['STAFF', 'Thành viên'], ['CAMPAIGN_MANAGER', 'Phụ trách chiến dịch'], ['MANAGER', 'Quản lý']] as const} value={item.role as 'STAFF'} onChange={(role) => { if (role !== item.role) change.mutate({ userId: item.userId, role }); }} />
-        {!outgoing && item.identityVerificationStatus === 'VERIFIED' && <Action muted title="Chuyển quyền đại diện" icon="swap-horizontal-outline" disabled={transfer.isPending} onPress={() => confirmAction({ title: `Chuyển quyền đại diện cho ${item.name}?`, message: 'Khi người này đồng ý, bạn trở thành thành viên thường và không tự lấy lại quyền được.', action: 'Gửi đề nghị', onConfirm: () => transfer.mutate(item.userId) })} />}
-        <Action muted title="Xóa khỏi tổ chức" icon="person-remove-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: `Xóa ${item.name} khỏi tổ chức?`, message: 'Người này sẽ không còn quản lý được chiến dịch của tổ chức.', action: 'Xóa', onConfirm: () => remove.mutate(item.userId) })} />
+        <ActionRow>{!outgoing && item.identityVerificationStatus === 'VERIFIED' && <Action muted title="Chuyển quyền đại diện" icon="swap-horizontal-outline" disabled={transfer.isPending} onPress={() => confirmAction({ title: `Chuyển quyền đại diện cho ${item.name}?`, message: 'Khi người này đồng ý, bạn trở thành thành viên thường và không tự lấy lại quyền được.', action: 'Gửi đề nghị', onConfirm: () => transfer.mutate(item.userId) })} />}
+        <Action muted title="Xóa" icon="person-remove-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: `Xóa ${item.name} khỏi tổ chức?`, message: 'Người này sẽ không còn quản lý được chiến dịch của tổ chức.', action: 'Xóa', onConfirm: () => remove.mutate(item.userId) })} /></ActionRow>
       </>}
     </Row>}</ShortList></>}</QueryView>
   </>;

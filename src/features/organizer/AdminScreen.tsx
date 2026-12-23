@@ -6,7 +6,7 @@ import type { Redemption, RedemptionStatus, Ticket } from '../../lib/api/types';
 import { confirmAction } from '../../lib/confirm';
 import { formatDateTime, formatNumber, formatRange } from '../../lib/format';
 import { keys, useAction, useCampaigns, useProfile } from '../../lib/queries';
-import { Action, Layout } from '../account/AccountScreenShared';
+import { Action, ActionRow, Layout } from '../account/AccountScreenShared';
 import { redemptionLabels } from '../store/model';
 import { manageKey, useManaged, type ManagedCampaign } from './queries';
 import { Check, Expand, Failure, Field, Row, Tabs } from './ui';
@@ -43,8 +43,8 @@ function PendingRow({ item }: { item: PendingCampaign }) {
   return <Row title={item.title} lines={[item.organizationName, formatRange(item.startAt, item.endAt), item.locationName, item.capacity ? `Cần ${item.capacity} tình nguyện viên` : null, item.summary, item.description, `Gửi lúc ${formatDateTime(item.submittedAt)}`]}>
     <Field label="Nội dung cần sửa (khi trả lại)" multiline maxLength={2000} value={note} onChangeText={setNote} />
     <Failure error={publish.error ?? reject.error} />
-    <Action title="Duyệt và đăng" icon="checkmark" disabled={busy} onPress={() => confirmAction({ title: 'Đăng chiến dịch?', message: `“${item.title}” sẽ hiển thị với mọi người.`, action: 'Đăng', onConfirm: () => publish.mutate(undefined) })} />
-    <Action muted title="Trả lại để sửa" icon="arrow-undo-outline" disabled={busy || note.trim().length < 5} onPress={() => reject.mutate(undefined)} />
+    <ActionRow><Action title="Duyệt và đăng" icon="checkmark" disabled={busy} onPress={() => confirmAction({ title: 'Đăng chiến dịch?', message: `“${item.title}” sẽ hiển thị với mọi người.`, action: 'Đăng', onConfirm: () => publish.mutate(undefined) })} />
+    <Action muted title="Trả lại để sửa" icon="arrow-undo-outline" disabled={busy || note.trim().length < 5} onPress={() => reject.mutate(undefined)} /></ActionRow>
   </Row>;
 }
 
@@ -60,8 +60,8 @@ function VerificationRow({ item }: { item: Verification }) {
   return <Row title={item.organizationName ?? item.legalName} status={{ label: item.organizationName ? 'Tổ chức' : 'Cá nhân', tone: 'info' }} lines={[`Tên trên giấy tờ: ${item.legalName}`, `${documents[item.documentType] ?? item.documentType} · …${item.documentLast4}`, `Người gửi: ${item.requesterName}`, [item.requesterPhone, item.requesterEmail].filter(Boolean).join(' · '), item.note, `Gửi lúc ${formatDateTime(item.createdAt)}`]}>
     <Field label="Lý do (khi từ chối)" multiline maxLength={1000} value={note} onChangeText={setNote} />
     <Failure error={review.error} />
-    <Action title="Xác minh" icon="shield-checkmark-outline" disabled={review.isPending} onPress={() => confirmAction({ title: 'Xác minh hồ sơ này?', message: 'Chỉ xác minh sau khi đã đối chiếu giấy tờ với người gửi.', action: 'Xác minh', onConfirm: () => review.mutate('APPROVE') })} />
-    <Action muted title="Từ chối" icon="close" disabled={review.isPending || !note.trim()} onPress={() => review.mutate('REJECT')} />
+    <ActionRow><Action title="Xác minh" icon="shield-checkmark-outline" disabled={review.isPending} onPress={() => confirmAction({ title: 'Xác minh hồ sơ này?', message: 'Chỉ xác minh sau khi đã đối chiếu giấy tờ với người gửi.', action: 'Xác minh', onConfirm: () => review.mutate('APPROVE') })} />
+    <Action muted title="Từ chối" icon="close" disabled={review.isPending || !note.trim()} onPress={() => review.mutate('REJECT')} /></ActionRow>
   </Row>;
 }
 
@@ -71,7 +71,7 @@ function Redemptions() {
   const query = useManaged<(Redemption & { userEmail: string })[]>(adminKey('redemptions'), '/admin/redemptions?limit=100');
   const move = useAction(({ id, status }: { id: string; status: RedemptionStatus }) => request<unknown>(`/admin/redemptions/${id}`, { method: 'PATCH', body: { status } }), [adminKey('redemptions')]);
   return <><Failure error={move.error} /><QueryView query={query}>{(items) => items.length ? <><ShortList items={items}>{(item) => <Row key={item.id} title={item.giftTitle} status={{ label: redemptionLabels[item.status], tone: item.status === 'DELIVERED' ? 'success' : item.status === 'CANCELLED' ? 'error' : 'info' }} lines={[`Mã ${item.code} · ${formatNumber(item.points)} điểm`, `${item.recipientName} · ${item.recipientPhone}`, item.recipientAddress, item.userEmail, formatDateTime(item.createdAt)]}>
-    {next[item.status].map((status) => <Action key={status} muted={status === 'CANCELLED'} title={moves[status]} icon={status === 'CANCELLED' ? 'close' : 'arrow-forward'} disabled={move.isPending} onPress={() => status === 'CANCELLED' ? confirmAction({ title: 'Hủy yêu cầu đổi quà?', message: `${formatNumber(item.points)} điểm sẽ được hoàn lại.`, action: 'Hủy yêu cầu', onConfirm: () => move.mutate({ id: item.id, status }) }) : move.mutate({ id: item.id, status })} />)}
+    {next[item.status].length > 0 && <ActionRow>{next[item.status].map((status) => <Action key={status} muted={status === 'CANCELLED'} title={moves[status]} icon={status === 'CANCELLED' ? 'close' : 'arrow-forward'} disabled={move.isPending} onPress={() => status === 'CANCELLED' ? confirmAction({ title: 'Hủy yêu cầu đổi quà?', message: `${formatNumber(item.points)} điểm sẽ được hoàn lại.`, action: 'Hủy yêu cầu', onConfirm: () => move.mutate({ id: item.id, status }) }) : move.mutate({ id: item.id, status })} />)}</ActionRow>}
   </Row>}</ShortList></> : <EmptyState icon="gift-outline" title="Chưa có yêu cầu đổi quà" />}</QueryView></>;
 }
 
@@ -98,7 +98,7 @@ function TicketRow({ item }: { item: AdminTicket }) {
 type AdminGift = { id: string; title: string; description: string; points: number; stock: number | null; isPartner: boolean; active: boolean; imageUrl: string | null; imageKey: string | null };
 function Gifts() {
   const query = useManaged<AdminGift[]>(adminKey('gifts'), '/admin/gifts');
-  return <><Expand title="Thêm quà"><GiftForm /></Expand><QueryView query={query}>{(items) => <><ShortList items={items}>{(item) => <Row key={item.id} title={item.title} status={item.active ? { label: 'Đang đổi được', tone: 'success' } : { label: 'Đang ẩn', tone: 'error' }} lines={[`${formatNumber(item.points)} điểm`, item.stock === null ? 'Không giới hạn số lượng' : `Còn ${formatNumber(item.stock)}`]}><Expand title="Sửa" icon="create-outline"><GiftForm gift={item} /></Expand></Row>}</ShortList></>}</QueryView></>;
+  return <><Expand title="Thêm quà"><GiftForm /></Expand><QueryView query={query}>{(items) => <><ShortList items={items}>{(item) => <Row key={item.id} title={item.title} status={item.active ? { label: 'Đang đổi được', tone: 'success' } : { label: 'Đang ẩn', tone: 'error' }} lines={[`${formatNumber(item.points)} điểm`, item.stock === null ? 'Không giới hạn số lượng' : `Còn ${formatNumber(item.stock)}`]}><Expand nested title="Sửa" icon="create-outline"><GiftForm gift={item} /></Expand></Row>}</ShortList></>}</QueryView></>;
 }
 function GiftForm({ gift }: { gift?: AdminGift }) {
   const [form, setForm] = useState({ title: gift?.title ?? '', description: gift?.description ?? '', points: gift ? String(gift.points) : '', stock: gift?.stock === null || !gift ? '' : String(gift.stock), isPartner: gift?.isPartner ?? false, active: gift?.active ?? true });

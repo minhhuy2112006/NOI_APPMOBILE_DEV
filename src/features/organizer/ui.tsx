@@ -35,21 +35,26 @@ export function Failure({ error }: { error: unknown }) {
 }
 export function Success({ children }: { children: ReactNode }) { return <Text accessibilityLiveRegion="polite" style={s.success}>{children}</Text>; }
 
+/** Khung con nằm trong một thẻ khác: nền nhạt để không lẫn vào thẻ cha. */
+function Frame({ nested, children }: { nested?: boolean; children: ReactNode }) {
+  return nested ? <View style={s.nested}>{children}</View> : <Panel>{children}</Panel>;
+}
+
 /** Một dòng thông tin có nhãn trạng thái, dùng cho mọi danh sách quản lý. */
-export function Row({ title, lines, status, onPress, children }: { title: string; lines?: (string | null | undefined | false)[]; status?: { label: string; tone: 'info' | 'success' | 'warning' | 'error' }; onPress?: () => void; children?: ReactNode }) {
+export function Row({ title, lines, status, onPress, nested, children }: { nested?: boolean; title: string; lines?: (string | null | undefined | false)[]; status?: { label: string; tone: 'info' | 'success' | 'warning' | 'error' }; onPress?: () => void; children?: ReactNode }) {
   const body = <><View style={s.rowHead}><Text style={s.rowTitle}>{title}</Text>{onPress ? <Icon name="chevron-forward" size={18} /> : null}</View>
     {status ? <StatusPill label={status.label} tone={status.tone} /> : null}
     {lines?.filter(Boolean).map((line, index) => <Text key={index} style={s.line}>{line}</Text>)}</>;
-  return <Panel>{onPress ? <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [s.rowBody, pressed && { opacity: 0.65 }]}>{body}</Pressable> : <View style={s.rowBody}>{body}</View>}{children}</Panel>;
+  return <Frame nested={nested}>{onPress ? <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [s.rowBody, pressed && { opacity: 0.65 }]}>{body}</Pressable> : <View style={s.rowBody}>{body}</View>}{children}</Frame>;
 }
 
 /** Biểu mẫu thu gọn: chỉ mở ra khi cần dùng. */
-export function Expand({ title, icon = 'add-circle-outline', initial = false, children }: { title: string; icon?: IconName; initial?: boolean; children: ReactNode }) {
+export function Expand({ title, icon = 'add-circle-outline', initial = false, nested, children }: { nested?: boolean; title: string; icon?: IconName; initial?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(initial);
-  return <Panel>
+  return <Frame nested={nested}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={s.expand}><Icon name={icon} /><Text style={s.expandText}>{title}</Text><Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} /></Pressable>
     {open ? children : null}
-  </Panel>;
+  </Frame>;
 }
 
 const s = StyleSheet.create({
@@ -59,6 +64,7 @@ const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   check: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 44 }, checkText: { flex: 1, fontSize: 14, lineHeight: 20, color: theme.colors.text },
   error: { color: theme.colors.danger, fontSize: 14, lineHeight: 21 }, success: { color: theme.colors.success, fontSize: 14, lineHeight: 21 },
+  nested: { gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, backgroundColor: theme.soft.neutral },
   rowBody: { gap: 6, alignItems: 'flex-start' }, rowHead: { flexDirection: 'row', alignItems: 'center', gap: 8, width: '100%' }, rowTitle: { flex: 1, fontSize: 16, lineHeight: 22, fontWeight: '700', color: theme.colors.text }, line: { fontSize: 13, lineHeight: 19, color: theme.colors.muted },
   expand: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 44 }, expandText: { flex: 1, fontSize: 15, fontWeight: '700', color: theme.colors.text },
 });
