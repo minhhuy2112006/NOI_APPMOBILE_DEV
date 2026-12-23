@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text, TextInput } from '../../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -21,6 +21,7 @@ import { KissThanks } from './KissThanks';
 import { amountError, donationBlock, isPaid, isWaiting } from './model';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { FormScroll } from '../../components/FormScroll';
 
 /*
  * Luồng quyên góp: nhập số tiền → xác nhận → chuyển khoản → cảm ơn.
@@ -85,8 +86,7 @@ function AmountStep({ campaign, limits, draft, setDraft, onContinue }: { campaig
   const problem = amountError(amount, limits);
   const quick = QUICK_AMOUNTS.filter(value => !amountError(value, limits));
   return <>
-    <KeyboardAvoidingView style={s.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+    <FormScroll contentContainerStyle={s.content}>
         <CampaignMiniCard campaign={campaign} />
         <SectionHeading icon="cash-outline" title="Số tiền đóng góp" />
         <View style={s.amountInput}>
@@ -109,8 +109,7 @@ function AmountStep({ campaign, limits, draft, setDraft, onContinue }: { campaig
           <Switch accessibilityLabel="Đóng góp ẩn danh" value={draft.anonymous} onValueChange={anonymous => setDraft({ ...draft, anonymous })} trackColor={{ false: '#E1E5ED', true: '#F3B5D9' }} thumbColor="#FFFFFF" />
         </View>}
         <View style={s.trustBox}><Ionicons name="shield-checkmark" size={25} color={PINK} /><Text style={s.trustText}>Tiền chuyển thẳng vào tài khoản của tổ chức tiếp nhận. Khoản đóng góp hiện trên trang chiến dịch sau khi ngân hàng xác nhận.</Text></View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    </FormScroll>
     <BottomButton title={problem ? 'Tiếp tục' : `Tiếp tục · ${formatMoney(amount)}`} disabled={!!problem} onPress={onContinue} />
   </>;
 }

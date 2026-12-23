@@ -7,7 +7,7 @@ import type { RecruitmentStatus } from '../../lib/api/types';
 import { confirmAction } from '../../lib/confirm';
 import { formatDateTime, formatRange } from '../../lib/format';
 import { keys, useAction } from '../../lib/queries';
-import { Action, Copy, Heading, Layout, Panel } from '../account/AccountScreenShared';
+import { Action, ActionRow, Copy, Heading, Layout, Panel } from '../account/AccountScreenShared';
 import { AttendanceTab } from './AttendanceTab';
 import { DonationTab } from './DonationTab';
 import { applicationLabels, campaignLabels } from './model';
@@ -85,8 +85,8 @@ function PositionRow({ item, path, refresh, editable }: { item: ManagedPosition;
     {editable && <>
       {editing && <PositionForm path={path} refresh={refresh} item={item} onSaved={() => setEditing(false)} />}
       <Failure error={remove.error} />
-      <Action muted title={editing ? 'Đóng' : 'Sửa vị trí'} icon={editing ? 'close' : 'create-outline'} onPress={() => setEditing(!editing)} />
-      {!editing && <Action muted title="Xóa vị trí" icon="trash-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: 'Xóa vị trí này?', message: item.name, action: 'Xóa', onConfirm: () => remove.mutate(undefined) })} />}
+      <ActionRow><Action muted title={editing ? 'Đóng' : 'Sửa vị trí'} icon={editing ? 'close' : 'create-outline'} onPress={() => setEditing(!editing)} />
+      {!editing && <Action muted title="Xóa vị trí" icon="trash-outline" disabled={remove.isPending} onPress={() => confirmAction({ title: 'Xóa vị trí này?', message: item.name, action: 'Xóa', onConfirm: () => remove.mutate(undefined) })} />}</ActionRow>
     </>}
   </Row>;
 }
@@ -135,9 +135,8 @@ function Person({ item, campaign }: { item: Application; campaign: ManagedCampai
   ]}>
     {reviewing && <Field label="Lời nhắn (không bắt buộc)" multiline maxLength={1000} value={note} onChangeText={setNote} />}
     <Failure error={act.error} />
-    {reviewing && <><Action title="Chọn" icon="checkmark" disabled={act.isPending} onPress={() => review('SELECT')} /><Action muted title="Đưa vào danh sách chờ" icon="time-outline" disabled={act.isPending} onPress={() => review('WAITLIST')} /></>}
+    {reviewing && <><Action title="Chọn" icon="checkmark" disabled={act.isPending} onPress={() => review('SELECT')} /><ActionRow><Action muted title="Danh sách chờ" icon="time-outline" disabled={act.isPending} onPress={() => review('WAITLIST')} /><Action muted title="Không phù hợp" icon="close" disabled={act.isPending} onPress={() => review('REJECT')} /></ActionRow></>}
     {recruiting && item.status === 'WAITLISTED' && <Action title="Mời tham gia" icon="mail-outline" disabled={act.isPending} onPress={() => act.mutate({ path: 'waitlist-invite' })} />}
-    {reviewing && <Action muted title="Không phù hợp" icon="close" disabled={act.isPending} onPress={() => review('REJECT')} />}
     {item.status === 'WITHDRAW_REQUESTED' && (recruiting || campaign.status === 'ONGOING') && <Action title="Đồng ý cho rút" icon="exit-outline" disabled={act.isPending} onPress={() => act.mutate({ path: 'withdraw/approve' })} />}
     {item.status === 'CONFIRMED' && campaign.status === 'COMPLETED' && <Action title="Xác nhận hoàn thành" icon="ribbon-outline" disabled={act.isPending} onPress={() => act.mutate({ path: 'participation-complete' })} />}
   </Row>;

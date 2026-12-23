@@ -1,5 +1,5 @@
 import { useState, type ComponentProps, type PropsWithChildren } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../components/Text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack } from 'expo-router';
 import { Logo } from '../../components/Logo';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { FormScroll } from '../../components/FormScroll';
 import { theme } from '../../theme/tokens';
 
 export function AuthLayout({ title, subtitle, children }: PropsWithChildren<{ title: string; subtitle: string }>) {
@@ -14,14 +15,12 @@ export function AuthLayout({ title, subtitle, children }: PropsWithChildren<{ ti
     <Stack.Screen options={{ headerShown: false }} />
     <SafeAreaView style={s.fill}>
       <ScreenHeader title="" />
-      <KeyboardAvoidingView style={s.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
+      <FormScroll contentContainerStyle={s.content}>
           <Logo size={76} style={{ alignSelf: 'center' }} />
           <Text accessibilityRole="header" style={s.title}>{title}</Text>
           <Text style={s.subtitle}>{subtitle}</Text>
           <View style={s.card}>{children}</View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </FormScroll>
     </SafeAreaView>
   </LinearGradient>;
 }

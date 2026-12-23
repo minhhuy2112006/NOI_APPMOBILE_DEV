@@ -9,7 +9,7 @@ import { fileForm } from '../../lib/api/upload';
 import { confirmAction } from '../../lib/confirm';
 import { formatDateTime, formatRange, parseLocalDateTime, toLocalInput } from '../../lib/format';
 import { useAction } from '../../lib/queries';
-import { Action, Copy } from '../account/AccountScreenShared';
+import { Action, ActionRow, Copy } from '../account/AccountScreenShared';
 import { assignmentLabels } from './model';
 import { manageKey, useManaged, type Application, type Assignment, type Evidence, type ImportResult, type ManagedCampaign, type ManagedPosition, type Task } from './queries';
 import { Check, Chips, Expand, Failure, Field, Row, Success } from './ui';
@@ -97,9 +97,9 @@ function TaskCard({ task, campaign, path, refresh, editable }: { task: Task; cam
   const [open, setOpen] = useState<'edit' | 'people' | null>(null);
   const remove = useAction(() => request<unknown>(path, { method: 'DELETE' }), [refresh]);
   const toggle = (panel: 'edit' | 'people') => setOpen(open === panel ? null : panel);
-  return <Row title={`${task.code} · ${task.title}`} lines={[priorities.find(([key]) => key === task.priority)?.[1], task.positionName ? `Vị trí: ${task.positionName}` : null, task.dueAt ? `Hạn ${formatDateTime(task.dueAt)}` : null, task.requiresEvidence ? 'Cần ảnh minh chứng' : null, task.instructions]}>
-    <Action muted title={open === 'people' ? 'Thu gọn' : 'Phân công và nghiệm thu'} icon="people-outline" onPress={() => toggle('people')} />
-    {editable && <Action muted title={open === 'edit' ? 'Đóng' : 'Sửa công việc'} icon={open === 'edit' ? 'close' : 'create-outline'} onPress={() => toggle('edit')} />}
+  return <Row title={`${task.code} · ${task.title}`} lines={[`Ưu tiên: ${priorities.find(([key]) => key === task.priority)?.[1] ?? 'Bình thường'}`, task.positionName ? `Vị trí: ${task.positionName}` : null, task.dueAt ? `Hạn ${formatDateTime(task.dueAt)}` : null, task.requiresEvidence ? 'Cần ảnh minh chứng' : null, task.instructions]}>
+    <ActionRow><Action muted title={open === 'people' ? 'Thu gọn' : 'Giao và nghiệm thu'} icon="people-outline" onPress={() => toggle('people')} />
+    {editable && <Action muted title={open === 'edit' ? 'Đóng' : 'Sửa'} icon={open === 'edit' ? 'close' : 'create-outline'} onPress={() => toggle('edit')} />}</ActionRow>
     <Failure error={remove.error} />
     {open === 'people' && <Assignments task={task} campaign={campaign} />}
     {open === 'edit' && <>
@@ -127,7 +127,7 @@ function Assignments({ task, campaign }: { task: Task; campaign: ManagedCampaign
   return <>
     <Failure error={query.error ?? people.error} />
     <ShortList items={query.data ?? []}>{(item) => <AssignmentCard key={item.id} item={item} base={base} refresh={key} campaignStatus={campaign.status} />}</ShortList>
-    {!active ? (campaign.status === 'DRAFT' || campaign.status === 'PENDING_REVIEW') && <Copy>Bạn giao việc được sau khi chiến dịch lên NOI.</Copy> : free.length ? <Expand title="Giao cho tình nguyện viên" icon="person-add-outline">
+    {!active ? (campaign.status === 'DRAFT' || campaign.status === 'PENDING_REVIEW') && <Copy>Bạn giao việc được sau khi chiến dịch lên NOI.</Copy> : free.length ? <Expand nested title="Giao cho tình nguyện viên" icon="person-add-outline">
       <Chips label="Tình nguyện viên" options={free.map((item) => [item.id, item.applicantName] as const)} value={picked} onChange={setPicked} />
       <Field label="Bắt đầu ca (không bắt buộc)" hint="31/12/2026 08:00" value={form.start} onChangeText={(value) => setForm({ ...form, start: value })} />
       <Field label="Kết thúc ca" hint="31/12/2026 11:00" value={form.end} onChangeText={(value) => setForm({ ...form, end: value })} />
@@ -144,13 +144,13 @@ function AssignmentCard({ item, base, refresh, campaignStatus }: { item: Assignm
   const review = useAction((action: 'APPROVE' | 'REWORK') => request<unknown>(`${base}/${item.id}/review`, { method: 'POST', body: { action, ...(note.trim() ? { reviewNote: note.trim() } : {}) } }), [refresh]);
   const waiting = item.status === 'PENDING_REVIEW';
   const evidence = useManaged<Evidence[]>([...refresh, item.id, 'evidence'], `/task-assignments/${item.id}/evidence`, { enabled: waiting || item.status === 'COMPLETED' });
-  return <Row title={item.applicantName} status={assignmentLabels[item.status]} lines={[item.scheduledStartAt ? formatRange(item.scheduledStartAt, item.scheduledEndAt) : null, item.workLocation, item.submissionNote ? `Báo cáo: ${item.submissionNote}` : null, item.reviewNote ? `Nhận xét: ${item.reviewNote}` : null]}>
+  return <Row nested title={item.applicantName} status={assignmentLabels[item.status]} lines={[item.scheduledStartAt ? formatRange(item.scheduledStartAt, item.scheduledEndAt) : null, item.workLocation, item.submissionNote ? `Báo cáo: ${item.submissionNote}` : null, item.reviewNote ? `Nhận xét: ${item.reviewNote}` : null]}>
     {evidence.data?.map((file) => <PrivateImage key={file.id} path={`/task-evidence/${file.id}/file`} label={`Ảnh minh chứng của ${item.applicantName}`} />)}
     {waiting && campaignStatus !== 'CANCELLED' && <>
-      <Field label="Nhận xét" multiline maxLength={3000} value={note} onChangeText={setNote} />
+      <Field label="Nhận xét (cần có khi yêu cầu làm lại)" multiline maxLength={3000} value={note} onChangeText={setNote} />
       <Failure error={review.error} />
-      <Action title="Đạt yêu cầu" icon="checkmark" disabled={review.isPending} onPress={() => review.mutate('APPROVE')} />
-      {campaignStatus !== 'COMPLETED' && <Action muted title="Yêu cầu làm lại" icon="refresh-outline" disabled={review.isPending || !note.trim()} onPress={() => review.mutate('REWORK')} />}
+      <ActionRow><Action title="Đạt yêu cầu" icon="checkmark" disabled={review.isPending} onPress={() => review.mutate('APPROVE')} />
+      {campaignStatus !== 'COMPLETED' && <Action muted title="Yêu cầu làm lại" icon="refresh-outline" disabled={review.isPending || !note.trim()} onPress={() => review.mutate('REWORK')} />}</ActionRow>
     </>}
   </Row>;
 }

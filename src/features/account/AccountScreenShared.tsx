@@ -4,7 +4,6 @@ import { useState, type ComponentProps, type PropsWithChildren } from "react";
 import {
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -14,6 +13,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Stack } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { FormScroll } from '../../components/FormScroll';
 
 export { Sheet } from '../../components/Sheet';
 
@@ -47,6 +47,11 @@ export function Copy({ children }: PropsWithChildren) {
 
 export function Panel({ children }: PropsWithChildren) {
   return <View style={s.panel}>{children}</View>;
+}
+
+/** Đặt các nút cạnh nhau; nút không vừa thì tự xuống hàng. */
+export function ActionRow({ children }: PropsWithChildren) {
+  return <View style={s.actionRow}>{children}</View>;
 }
 
 export function Link({
@@ -155,14 +160,12 @@ export function Layout({
           ) : null}
         </ScreenHeader>
 
-        <ScrollView
+        <FormScroll
           refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={() => void pull()} tintColor={pink} /> : undefined}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
           contentContainerStyle={s.content}
         >
           {children}
-        </ScrollView>
+        </FormScroll>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -256,8 +259,8 @@ export const s = StyleSheet.create({
     panel: {
       backgroundColor: theme.colors.surface,
       borderRadius: 20,
-      padding: 10,
-      gap: 9,
+      padding: 14,
+      gap: 10,
     },
     heading: {
       color: theme.colors.text,
@@ -295,6 +298,7 @@ export const s = StyleSheet.create({
     actionText: { ...theme.buttons.labelSmall, color: pink, flexShrink: 1, textAlign: "center" },
     filled: { backgroundColor: "transparent" },
     actions: { flexDirection: "row", gap: 8 },
+    actionRow: { width: "100%", flexDirection: "row", flexWrap: "wrap", gap: 8 },
     searchPanel: { padding: 7, borderRadius: 16, backgroundColor: theme.colors.surface },
     search: {
       flexDirection: "row",
@@ -449,7 +453,7 @@ export const s = StyleSheet.create({
     caption: { color: theme.colors.muted, fontSize: 12 },
     registration: {
       backgroundColor: theme.colors.surface,
-      padding: 11,
+      padding: 14,
       borderRadius: 20,
       gap: 14,
       marginBottom: 2,

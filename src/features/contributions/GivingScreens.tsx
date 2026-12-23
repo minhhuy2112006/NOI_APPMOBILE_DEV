@@ -1,6 +1,6 @@
 import { ShortList } from '../../components/ShortList';
 import { useState, type PropsWithChildren } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../components/Text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
@@ -18,6 +18,7 @@ import { CoinToss } from './CoinToss';
 import { openAccount } from '../account/navigation';
 import { medicalFilters, medicalFormValid, medicalState, medicalTicket, type MedicalFilter } from './model';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { FormScroll } from '../../components/FormScroll';
 import { theme } from '../../theme/tokens';
 
 
@@ -31,7 +32,7 @@ function Frame({ title, children, onBack }: PropsWithChildren<{ title: string; o
     <Stack.Screen options={{ headerShown: false }} />
     <SafeAreaView style={s.fill}>
       <ScreenHeader title={title} fallback="/contributions" onBack={onBack} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>{children}</ScrollView>
+      <FormScroll contentContainerStyle={s.content}>{children}</FormScroll>
     </SafeAreaView>
   </LinearGradient>;
 }
