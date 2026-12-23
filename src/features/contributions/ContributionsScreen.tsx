@@ -1,8 +1,9 @@
 import { ShortList } from '../../components/ShortList';
-import { theme as buttonTheme , theme } from '../../theme/tokens';
+import { theme } from '../../theme/tokens';
 import { PageHeader } from "../../components/PageHeader";
 import { useState, type ComponentProps } from "react";
 import {
+  Image,
   Modal,
   Pressable,
   RefreshControl,
@@ -22,7 +23,7 @@ import { useRequireSignIn } from "../../lib/auth/session";
 import { formatMoney as money, percent as percentOf, timeLeft } from "../../lib/format";
 import { useCampaigns, useFavorite, useFavorites } from "../../lib/queries";
 import { openAccount } from "../account/navigation";
-import { ActionBackground } from "../../components/ui";
+import { ActionBackground, FilterBar, SectionHeader } from '../../components/ui';
 
 import { router } from "expo-router";
 
@@ -42,38 +43,38 @@ const categories: { name: string; icon: Icon; color: string; tint: string }[] =
     {
       name: "Quỹ dự phòng",
       icon: "shield-checkmark",
-      color: "#5D459E",
-      tint: "#E0D6FA",
+      color: theme.colors.violet,
+      tint: theme.soft.violet,
     },
-    { name: "Trẻ em", icon: "person", color: "#A92C68", tint: "#FAD0E2" },
-    { name: "Người già", icon: "people", color: "#246D96", tint: "#CDE9FA" },
-    { name: "Thiên tai", icon: "rainy", color: "#905A1F", tint: "#FFE2B5" },
-    { name: "Xóa đói", icon: "restaurant", color: "#2C743C", tint: "#CDECC9" },
-    { name: "Y tế", icon: "medkit", color: "#7444A7", tint: "#E4D4F8" },
-    { name: "Giáo dục", icon: "school", color: "#246D96", tint: "#CDE9FA" },
-    { name: "Môi trường", icon: "leaf", color: "#2C743C", tint: "#CDECC9" },
-    { name: "Nhà ở", icon: "home", color: "#A92C68", tint: "#FAD0E2" },
+    { name: "Trẻ em", icon: "person", color: theme.colors.primaryInk, tint: theme.soft.pinkStrong },
+    { name: "Người già", icon: "people", color: theme.colors.blue, tint: theme.soft.blueStrong },
+    { name: "Thiên tai", icon: "rainy", color: theme.colors.warningInk, tint: theme.soft.warningStrong },
+    { name: "Xóa đói", icon: "restaurant", color: theme.colors.success, tint: theme.soft.successStrong },
+    { name: "Y tế", icon: "medkit", color: theme.colors.violet, tint: theme.soft.violet },
+    { name: "Giáo dục", icon: "school", color: theme.colors.blue, tint: theme.soft.blueStrong },
+    { name: "Môi trường", icon: "leaf", color: theme.colors.success, tint: theme.soft.successStrong },
+    { name: "Nhà ở", icon: "home", color: theme.colors.primaryInk, tint: theme.soft.pinkStrong },
   ];
 const contributionActions = [
-  { mode: "companion", title: "Thùng đồng hành NOI", icon: "heart-outline", color: "#D95399", tint: "#FDE9F3" },
-  { mode: "medical", title: "Y tế khẩn cấp", icon: "medkit-outline", color: "#4989B8", tint: "#E7F3FF" },
+  { mode: "companion", title: "Thùng đồng hành NOI", icon: "heart-outline", color: theme.colors.primary, tint: theme.soft.pink },
+  { mode: "medical", title: "Y tế khẩn cấp", icon: "medkit-outline", color: theme.colors.muted, tint: theme.soft.blue },
   {
     mode: "history",
     title: "Lịch sử đóng góp",
     icon: "time-outline",
-    color: "#B66B25",
-    tint: "#FFF1DF",
+    color: theme.colors.warningInk,
+    tint: theme.soft.warning,
   },
   {
     mode: "favorites",
     title: "Chiến dịch yêu thích",
     icon: "heart-outline",
-    color: "#D94F65",
-    tint: "#FDECEF",
+    color: theme.colors.danger,
+    tint: theme.soft.danger,
   },
 ] as const;
 const colorFor = (item: Campaign) =>
-  item.category === "Môi trường" ? "#61B875" : item.category === "Giáo dục" || item.category === "Thiên tai" ? "#488FDB" : "#E45C98";
+  item.category === "Môi trường" ? theme.colors.success : item.category === "Giáo dục" || item.category === "Thiên tai" ? theme.colors.blue : theme.colors.primary;
 const HERO_LIMIT = 6;
 function Photo({ item }: { item: Campaign }) {
   return <CampaignImage value={item.coverImageUrl} category={item.category} style={s.photo} />;
@@ -105,8 +106,8 @@ function Progress({ item }: { item: Campaign }) {
         <Text style={[s.percent, { color: colorFor(item) }]}>{percent}%</Text>
       </View>
       <View style={s.facts}>
-        <View style={s.factItem}><Ionicons name="people-outline" size={12} color="#5C6A80" /><Text style={s.fact}>{donorCount} người đóng góp</Text></View>
-        {left ? <View style={s.factItem}><Ionicons name="time-outline" size={12} color="#BB3195" /><Text style={[s.fact, s.days]}>{left}</Text></View> : null}
+        <View style={s.factItem}><Ionicons name="people-outline" size={12} color={theme.colors.muted} /><Text style={s.fact}>{donorCount} người đóng góp</Text></View>
+        {left ? <View style={s.factItem}><Ionicons name="time-outline" size={12} color={theme.colors.primary} /><Text style={[s.fact, s.days]}>{left}</Text></View> : null}
       </View>
     </View>
   );
@@ -122,7 +123,7 @@ function FavoriteButton({ item }: { item: Campaign }) {
       onPress={() => requireSignIn(toggle)}
       style={s.favorite}
     >
-      <Ionicons name={saved ? "heart" : "heart-outline"} size={23} color={saved ? "#E54491" : "#FFFFFF"} />
+      <Ionicons name={saved ? "heart" : "heart-outline"} size={23} color={saved ? theme.colors.primary : "#FFFFFF"} />
     </Pressable>
   );
 }
@@ -140,9 +141,9 @@ function DetailButton({ onPress }: { onPress: () => void }) {
       ])(state), { overflow: 'hidden', borderColor: 'transparent' }]}
     >
 {({ pressed }) => <>
-<ActionBackground pressed={pressed} radius={18} /><Text style={[s.detailButtonText, { color: buttonTheme.buttons.primaryText }]}>Xem chi tiết</Text>
+<ActionBackground pressed={pressed} radius={12} /><Text style={[s.detailButtonText, { color: theme.buttons.primaryText }]}>Xem chi tiết</Text>
 
-      <Ionicons name="arrow-forward" size={14} color={buttonTheme.buttons.primaryText} />
+      <Ionicons name="arrow-forward" size={14} color={theme.buttons.primaryText} />
 </>}
 </Pressable>
   );
@@ -164,7 +165,7 @@ export default function ContributionsScreen() {
   const featured = filtered.filter((item) => item.featured).slice(0, HERO_LIMIT);
   const inGroup = (group: string | null) => (group === "featured" ? filtered.filter((item) => item.featured) : filtered);
   const badge = (item: Campaign) => {
-    const cat = categories.find((c) => c.name === item.category) ?? { name: item.category ?? "Cộng đồng", color: "#7444A7", tint: "#E4D4F8" };
+    const cat = categories.find((c) => c.name === item.category) ?? { name: item.category ?? "Cộng đồng", color: theme.colors.violet, tint: theme.soft.violet };
     return (
       <View style={[s.badge, { backgroundColor: cat.tint }]}>
         <Text style={[s.badgeText, { color: cat.color }]}>{cat.name}</Text>
@@ -172,18 +173,7 @@ export default function ContributionsScreen() {
     );
   };
   const heading = (title: string, group?: string) => (
-    <View style={s.section}>
-      <Text accessibilityRole="header" style={s.sectionTitle}>
-        {title}
-      </Text>
-      {group ? <Pressable
-        accessibilityRole="button"
-        onPress={() => setAllGroup(group)}
-        style={s.link}
-      >
-        <Text style={s.linkText}>Xem tất cả ›</Text>
-      </Pressable> : null}
-    </View>
+    <SectionHeader title={title} action={group ? "Xem tất cả" : undefined} onAction={() => setAllGroup(group ?? null)} />
   );
   const row = (item: Campaign, hideArrow = false) => (
     <Pressable
@@ -226,7 +216,7 @@ export default function ContributionsScreen() {
       </View>
       {!hideArrow && (
         <View style={s.rowArrow}>
-          <Ionicons name="chevron-forward" size={18} color="#9B8FA4" />
+          <Ionicons name="chevron-forward" size={18} color={theme.colors.muted} />
         </View>
       )}
     </Pressable>
@@ -262,12 +252,14 @@ export default function ContributionsScreen() {
                 style={({ pressed }) => [
                   s.actionCard,
                   (pressed || (item.mode === "favorites" && savedOnly)) && {
-                    backgroundColor: "#FCEEF6",
+                    backgroundColor: theme.soft.pink,
                   },
                 ]}
               >
                 <View style={[s.actionIcon, { backgroundColor: item.tint }]}>
-                  <Ionicons name={item.icon} size={20} color={item.color} />
+                  {item.mode === "companion"
+                    ? <Image source={require("../../../assets/contributions/pig-icon.webp")} style={s.pigIcon} resizeMode="contain" />
+                    : <Ionicons name={item.icon} size={21} color={item.color} />}
                 </View>
                 <Text style={s.actionLabel}>
                   {item.mode === "companion" ? "Thùng đồng\nhành NOI" : item.mode === "medical" ? "Y tế\nkhẩn cấp" : item.mode === "history" ? "Lịch sử\nđóng góp" : "Chiến dịch\nyêu thích"}
@@ -276,46 +268,8 @@ export default function ContributionsScreen() {
             ))}
           </ScrollView>
           {heading("Danh mục thiện nguyện", "categories")}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={s.bleed}
-            contentContainerStyle={s.categories}
-          >
-            {categories.map((cat) => (
-              <Pressable
-                key={cat.name}
-                accessibilityRole="button"
-                accessibilityState={{ selected: category === cat.name }}
-                onPress={() => {
-                  setCategory(category === cat.name ? "" : cat.name);
-                  setPage(0);
-                }}
-                style={[
-                  s.category,
-                  {
-                    backgroundColor:
-                      cat.color === "#A92C68" ? theme.buttons.secondaryBackground : category === cat.name ? cat.color : cat.tint,
-                    borderColor: cat.color === "#A92C68" ? theme.buttons.border : cat.color,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={cat.icon}
-                  size={18}
-                  color={cat.color === "#A92C68" ? theme.buttons.text : category === cat.name ? "#FFFFFF" : cat.color}
-                />
-                <Text
-                  style={[
-                    s.categoryText,
-                    { color: cat.color === "#A92C68" ? theme.buttons.text : category === cat.name ? "#FFFFFF" : cat.color },
-                  ]}
-                >
-                  {cat.name}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+          <FilterBar bleed={16} role="button" value={category} onChange={(name) => { setCategory(category === name ? "" : name); setPage(0); }}
+            options={categories.map((cat) => ({ value: cat.name, label: cat.name, icon: cat.icon, color: cat.color }))} />
           {(category || savedOnly) && (
             <Pressable
               accessibilityRole="button"
@@ -433,7 +387,7 @@ export default function ContributionsScreen() {
               style={[
                 s.dot,
                 index === page && {
-                  backgroundColor: "#BB3195",
+                  backgroundColor: theme.colors.primary,
                 },
               ]}
             />
@@ -489,7 +443,7 @@ export default function ContributionsScreen() {
                       setAllGroup(null);
                     }}
                   >
-                    <Ionicons name="close" size={24} color="#17234F" />
+                    <Ionicons name="close" size={24} color={theme.colors.text} />
                   </Pressable>
                 </View>
               <ScrollView
@@ -529,7 +483,7 @@ export default function ContributionsScreen() {
 const s = StyleSheet.create({
   actionRow: {
     flexGrow: 0, alignSelf: "stretch", backgroundColor: "#FFFFFF",
-    borderRadius: 16, borderWidth: 1, borderColor: "#EAE2ED",
+    borderRadius: 16, borderWidth: 1, borderColor: theme.colors.border,
     marginTop: 0, marginBottom: 8,
   },
   actionCard: {
@@ -537,13 +491,14 @@ const s = StyleSheet.create({
     paddingHorizontal: 0, paddingVertical: 4, gap: 4, borderRadius: 12,
   },
   actionIcon: {
-    width: 34, height: 34, borderRadius: 17, backgroundColor: "#F8EDF6",
+    width: 40, height: 40, borderRadius: 20, backgroundColor: theme.soft.neutral,
     alignItems: "center", justifyContent: "center",
   },
-  actionLabel: { fontSize: 11, lineHeight: 14, fontWeight: "600", color: "#36323B", textAlign: "center" },
+  pigIcon: { width: 31, height: 28 },
+  actionLabel: { fontSize: 12, lineHeight: 17, fontWeight: "600", color: theme.colors.text, textAlign: "center" },
   detailButton: {
     width: "100%",
-    minHeight: 36,
+    minHeight: 40,
 
     flexDirection: "row",
     alignItems: "center",
@@ -554,23 +509,16 @@ const s = StyleSheet.create({
     paddingVertical: 8,
 
     backgroundColor: theme.buttons.secondaryBackground,
-    borderRadius: 18,
+    borderRadius: 12,
 
     borderWidth: 0,
   },
 
   detailButtonText: {
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: "700",
     color: theme.buttons.primaryText,
-  },
-
-  rowHeading: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 6,
   },
 
   fill: { flex: 1 },
@@ -581,50 +529,14 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 20,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingBottom: 10,
-  },
-  brandRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   menu: {
     minWidth: 44,
     minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
   },
-  title: {
-    flexShrink: 1,
-    fontSize: 29,
-    lineHeight: 37,
-    fontWeight: "900",
-    color: "#8F2F78",
-  },
-  subtitle: { fontSize: 12, lineHeight: 18, color: "#5C6A80" },
-  heartArt: {
-    alignItems: "center",
-    justifyContent: "center",
-    width: 85,
-    transform: [{ rotate: "10deg" }],
-  },
-  section: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 8,
-    minHeight: 44,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    lineHeight: 25,
-    fontWeight: "800",
-    color: "#8F2F78",
-    flexShrink: 1,
-  },
   link: { minHeight: 44, justifyContent: "center" },
-  linkText: { fontSize: 11, color: theme.buttons.text, fontWeight: "600" },
-  categories: { gap: 7, paddingTop: 3, paddingBottom: 9, paddingHorizontal: 16 },
+  linkText: { fontSize: 12, color: theme.buttons.text, fontWeight: "600" },
   category: {
     flexDirection: "row",
     alignItems: "center",
@@ -636,19 +548,18 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderBottomWidth: 3,
   },
-  categoryText: { fontSize: 11, fontWeight: "700" },
   list: { gap: 10 },
   bleed: { marginHorizontal: -16, flexGrow: 0 },
   photo: {
     width: "100%",
     aspectRatio: 1,
     overflow: "hidden",
-    backgroundColor: "#EDEAF3",
+    backgroundColor: theme.soft.neutral,
   },
   featured: {
-    borderRadius: 14,
+    borderRadius: 12,
     overflow: "hidden",
-    backgroundColor: "#FFFFFFE8",
+    backgroundColor: theme.colors.surface,
   },
   featuredBadge: { position: "absolute", left: 7, top: 8 },
   badge: {
@@ -657,7 +568,7 @@ const s = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 12,
   },
-  badgeText: { fontSize: 11, fontWeight: "600" },
+  badgeText: { fontSize: 12, fontWeight: "600" },
   favorite: {
     position: "absolute",
     right: 0,
@@ -674,15 +585,15 @@ const s = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     fontWeight: "800",
-    color: "#22304A",
+    color: theme.colors.text,
   },
-  description: { fontSize: 11, lineHeight: 17, color: "#5C6A80" },
+  description: { fontSize: 12, lineHeight: 17, color: theme.colors.muted },
   progressBlock: { gap: 4, marginTop: 3 },
-  amount: { fontSize: 11, lineHeight: 16, fontWeight: "700", color: "#22304A" },
-  target: { fontSize: 11, fontWeight: "400", color: "#5C6A80" },
+  amount: { fontSize: 12, lineHeight: 17, fontWeight: "700", color: theme.colors.text },
+  target: { fontSize: 12, fontWeight: "400", color: theme.colors.muted },
   progressRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  track: { flex: 1, height: 5, borderRadius: 5, backgroundColor: "#EDEEF5" },
-  percent: { fontSize: 11, fontWeight: "700" },
+  track: { flex: 1, height: 5, borderRadius: 5, backgroundColor: theme.soft.neutral },
+  percent: { fontSize: 12, fontWeight: "700" },
   facts: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -692,19 +603,19 @@ const s = StyleSheet.create({
     width: "100%",
   },
   factItem: { flexDirection: "row", alignItems: "center", gap: 3 },
-  fact: { fontSize: 11, lineHeight: 15, color: "#5C6A80" },
-  days: { color: "#BB3195", fontWeight: "600" },
+  fact: { fontSize: 12, lineHeight: 17, color: theme.colors.muted },
+  days: { color: theme.colors.primary, fontWeight: "600" },
   dots: {
     flexDirection: "row",
     justifyContent: "center",
     gap: 6,
     paddingVertical: 10,
   },
-  dot: { width: 5, height: 5, borderRadius: 4, backgroundColor: "#D3D3E0" },
+  dot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: theme.soft.track },
   row: {
     flexDirection: "row",
     alignItems: "stretch",
-    backgroundColor: "#FFFFFFE8",
+    backgroundColor: theme.colors.surface,
     borderRadius: 16,
     padding: 10,
     gap: 12,
@@ -712,14 +623,7 @@ const s = StyleSheet.create({
   rowPhoto: { flex: 1, minHeight: 92, borderRadius: 12 },
   rowBody: { flex: 1, gap: 3 },
   rowBadge: { position: "absolute", left: 5, top: 5 },
-  empty: { fontSize: 12, color: "#868399", paddingVertical: 15 },
-  disclaimer: {
-    fontSize: 11,
-    lineHeight: 16,
-    textAlign: "center",
-    color: "#8E829B",
-    marginTop: 8,
-  },
+  empty: { fontSize: 12, color: theme.colors.muted, paddingVertical: 15 },
   rowArrow: {
     width: 24,
 
@@ -734,10 +638,10 @@ const s = StyleSheet.create({
   sheet: {
     maxHeight: "82%",
   
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
   
-    backgroundColor: "#FFFAFE",
+    backgroundColor: theme.soft.neutral,
   
     overflow: "hidden",
   },
@@ -751,27 +655,19 @@ const s = StyleSheet.create({
     paddingRight: 8,
   
     borderBottomWidth: 1,
-    borderBottomColor: "#EEE8F0",
+    borderBottomColor: theme.colors.border,
   
-    backgroundColor: "#FFFAFE",
+    backgroundColor: theme.soft.neutral,
   },
   
   sheetTitle: {
     flex: 1,
   
-    fontSize: 16,
-    lineHeight: 21,
-    fontWeight: "800",
+    fontSize: 18,
+    lineHeight: 26,
+    fontWeight: "700",
   
-    color: "#122453",
-  },
-  
-  sheetClose: {
-    width: 40,
-    height: 40,
-  
-    alignItems: "center",
-    justifyContent: "center",
+    color: theme.colors.text,
   },
   
   sheetContent: {
@@ -779,48 +675,6 @@ const s = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 18,
     gap: 10,
-  },
-  detailButtonFeatured: {
-    alignSelf: "center",
-
-    minWidth: 118,
-    minHeight: 36,
-
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-
-    backgroundColor: theme.buttons.secondaryBackground,
-    borderRadius: 18,
-  },
-  donateButton: {
-    minHeight: 36,
-
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-
-    gap: 6,
-
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-
-    backgroundColor: theme.buttons.secondaryBackground,
-
-    borderRadius: 18,
-  },
-
-  donateButtonText: {
-    fontSize: 11,
-    lineHeight: 16,
-
-    fontWeight: "700",
-
-    color: theme.buttons.primaryText,
   },
 });
 

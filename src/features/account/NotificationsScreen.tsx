@@ -9,6 +9,7 @@ import { formatDateTime } from '../../lib/format';
 import { keys, useAction, useNotifications } from '../../lib/queries';
 import { Action, Icon, Layout, type IconName } from './AccountScreenShared';
 import { openAccount } from './navigation';
+import { theme } from '../../theme/tokens';
 
 const icons: Record<AppNotification['type'], IconName> = { CAMPAIGN: 'megaphone-outline', ATTENDANCE: 'camera-outline', DONATION: 'heart-outline', SYSTEM: 'notifications-outline' };
 
@@ -48,8 +49,8 @@ export default function NotificationsScreen() {
 }
 
 const s = StyleSheet.create({
-  item: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: 17, backgroundColor: '#FFFFFFB8' }, fresh: { backgroundColor: '#FFFFFF' },
-  icon: { width: 42, height: 42, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFEAF5' }, copy: { flex: 1, gap: 4 },
-  title: { fontSize: 15, lineHeight: 21, color: '#122453', fontWeight: '500' }, body: { fontSize: 14, lineHeight: 20, color: '#5B6B8C' }, time: { fontSize: 12, color: '#7A88A3' },
-  dot: { width: 9, height: 9, borderRadius: 5, marginTop: 6, backgroundColor: '#ED1685' },
+  item: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: 16, backgroundColor: '#FFFFFFB8' }, fresh: { backgroundColor: '#FFFFFF' },
+  icon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.soft.pink }, copy: { flex: 1, gap: 4 },
+  title: { fontSize: 15, lineHeight: 21, color: theme.colors.text, fontWeight: '500' }, body: { fontSize: 14, lineHeight: 20, color: theme.colors.muted }, time: { fontSize: 12, color: theme.colors.muted },
+  dot: { width: 9, height: 9, borderRadius: 4.5, marginTop: 6, backgroundColor: theme.colors.primary },
 });

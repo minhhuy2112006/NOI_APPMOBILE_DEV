@@ -10,35 +10,36 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack } from "expo-router";
+import { ScreenHeader } from '../../components/ScreenHeader';
 
 const transparencyItems = [
   {
     title: "Công khai thông tin",
     description: "Thông tin chiến dịch, mục tiêu và nhu cầu được trình bày rõ ràng.",
     icon: "document-text-outline",
-    iconColor: "#258CE0",
-    background: "#E4F3FF",
+    iconColor: theme.colors.blue,
+    background: theme.soft.blue,
   },
   {
     title: "Báo cáo định kỳ",
     description: "Tiến độ và kết quả hoạt động được cập nhật trong suốt chiến dịch.",
     icon: "stats-chart-outline",
-    iconColor: "#8B5DDD",
-    background: "#F0E8FF",
+    iconColor: theme.colors.violet,
+    background: theme.soft.violet,
   },
   {
     title: "Chứng từ rõ ràng",
     description: "Hóa đơn, hình ảnh và tài liệu liên quan được lưu trữ minh bạch.",
     icon: "folder-outline",
-    iconColor: "#F18B3C",
-    background: "#FFF0E2",
+    iconColor: theme.colors.warning,
+    background: theme.soft.warning,
   },
   {
     title: "Giám sát cộng đồng",
     description: "Cộng đồng có thể theo dõi, đặt câu hỏi và đóng góp ý kiến.",
     icon: "people-outline",
-    iconColor: "#DE4EA8",
-    background: "#FCE7F5",
+    iconColor: theme.colors.primary,
+    background: theme.soft.pink,
   },
 ];
 
@@ -51,23 +52,15 @@ export default function TransparencyScreen() {
       <Stack.Screen options={{ headerShown: false }} />
 
       <LinearGradient
-        colors={["#FFF8FC", "#FAF8FF", "#F3F9FF"]}
+        colors={theme.gradients.pale}
         style={s.screen}
       >
         <SafeAreaView style={s.safe} edges={["top", "left", "right"]}>
+          <ScreenHeader title="Cam kết minh bạch" fallback="/about" />
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={s.content}
           >
-            <View style={s.header}>
-              <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace("/about")} hitSlop={12} style={s.back}>
-                <Ionicons name="chevron-back" size={26} color="#122453" />
-              </Pressable>
-
-              <Text style={[s.headerTitle, typography.header]}>Cam kết minh bạch</Text>
-
-              <View style={s.headerSpace} />
-            </View>
 
             <View style={s.hero}>
   <View style={s.heroCopy}>
@@ -81,7 +74,7 @@ export default function TransparencyScreen() {
     </Text>
   </View>
 
-  <Image source={require('../../../assets/about/transparency.webp')} style={{ position: 'absolute', right: 0, top: 0, width: '30%', height: 110, borderRadius: 25 }} resizeMode="cover" accessibilityLabel="Ghi chép và công khai thông tin minh bạch" />
+  <Image source={require('../../../assets/about/transparency.webp')} style={{ position: 'absolute', right: 0, top: 0, width: '30%', height: 110, borderRadius: 24 }} resizeMode="cover" accessibilityLabel="Ghi chép và công khai thông tin minh bạch" />
 </View>
 
             <View style={s.list}>
@@ -107,7 +100,7 @@ export default function TransparencyScreen() {
                     <Text style={s.cardDescription}>{item.description}</Text>
                   </View>
 
-                  <Ionicons name="chevron-forward" size={20} color="#183D7A" />
+                  <Ionicons name="chevron-forward" size={20} color={theme.colors.text} />
                 </Pressable>
               ))}
             </View>
@@ -136,30 +129,8 @@ const s = StyleSheet.create({
   safe: { flex: 1 },
 
   content: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingBottom: 36,
-  },
-
-  header: {
-    height: 50,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  back: {
-    width: 42,
-    height: 42,
-    justifyContent: "center",
-  },
-
-  headerSpace: { width: 42 },
-
-  headerTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#122453",
   },
 
   hero: {
@@ -172,88 +143,23 @@ const s = StyleSheet.create({
   heroCopy: {
     width: "66%",
   },
-  
-  shieldArt: {
-    position: "absolute",
-  
-    right: -1,
-    top: -2,
-  
-    width: 92,
-    height: 94,
-  
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  
-  shieldGlow: {
-    position: "absolute",
-  
-    width: 80,
-    height: 80,
-  
-    borderRadius: 40,
-  
-    backgroundColor: "#F1E8FF",
-    opacity: 0.5,
-  },
-  
-  shieldChart: {
-    position: "absolute",
-  
-    bottom: 26,
-  
-    height: 34,
-  
-    flexDirection: "row",
-    alignItems: "flex-end",
-  
-    gap: 3,
-  },
-  
-  bar: {
-    width: 6,
-  
-    borderRadius: 3,
-  
-    backgroundColor: "#A17DE5",
-  },
-  
-  shieldSparkle: {
-    position: "absolute",
-  
-    left: 2,
-    top: 3,
-  },
-
-  heroText: {
-    width: "76%",
-    zIndex: 2,
-  },
 
   heroTitle: {
-    fontSize: 29,
+    fontSize: 28,
     lineHeight: 34,
     fontWeight: "900",
     letterSpacing: -0.65,
-    color: "#172033",
+    color: theme.colors.text,
   },
   heroPink: {
-    color: "#E957AE",
+    color: theme.colors.primary,
   },
   heroDescription: {
     marginTop: 11,
     fontSize: 14,
     lineHeight: 21,
     fontWeight: "400",
-    color: "#687A96",
-  },
-
-  shield: {
-    position: "absolute",
-    right: -1,
-    top: 21,
-    opacity: 0.72,
+    color: theme.colors.muted,
   },
 
   list: {
@@ -274,7 +180,7 @@ const s = StyleSheet.create({
     alignItems: "center",
   
     borderWidth: 1,
-    borderColor: "#E8E5ED",
+    borderColor: theme.colors.border,
   
     shadowColor: "#4B5E83",
     shadowOpacity: 0.025,
@@ -291,7 +197,7 @@ const s = StyleSheet.create({
     width: 57,
     height: 57,
   
-    borderRadius: 29,
+    borderRadius: 28.5,
   
     alignItems: "center",
     justifyContent: "center",
@@ -306,21 +212,21 @@ const s = StyleSheet.create({
   },
   
   cardTitle: {
-    fontSize: 15.5,
+    fontSize: 15,
     lineHeight: 20,
   
     fontWeight: "800",
   
-    color: "#123970",
+    color: theme.colors.text,
   },
   
   cardDescription: {
     marginTop: 3,
   
-    fontSize: 12.5,
+    fontSize: 13,
     lineHeight: 18,
   
-    color: "#6B7B94",
+    color: theme.colors.muted,
   },
 
   cta: {
@@ -328,7 +234,7 @@ const s = StyleSheet.create({
   
     marginTop: 13,
   
-    borderRadius: 18,
+    borderRadius: 20,
   
     flexDirection: "row",
     alignItems: "center",
@@ -338,10 +244,10 @@ const s = StyleSheet.create({
   },
   
   ctaText: {
-    fontSize: 15.5,
+    fontSize: 15,
   
     fontWeight: "800",
   
-    color: "#343A70",
+    color: theme.colors.text,
   },
 });

@@ -107,6 +107,14 @@ export const useDeviceSessions = () => useMine<T.DeviceSession[]>(keys.sessions,
 export const useTickets = () => useMine<T.Ticket[]>(keys.tickets, '/support/tickets');
 export const useMyOrganizations = () => useMine<T.MyOrganization[]>(keys.organizations, '/organizations/mine');
 
+/** Vai trò hiển thị cho người dùng, dùng chung để các trang không ghi khác nhau. */
+export function useRoleLabel() {
+  const profile = useProfile();
+  const organizations = useMyOrganizations();
+  if (profile.data?.role === 'ADMIN') return 'Quản trị viên';
+  return organizations.data?.length ? 'Ban tổ chức' : 'Tình nguyện viên';
+}
+
 export const useAssistantStatus = () => useMine<{ enabled: boolean }>(['me', 'assistant'], '/assistant/status');
 
 export function useNotifications() {

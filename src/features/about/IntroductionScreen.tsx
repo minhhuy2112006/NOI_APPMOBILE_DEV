@@ -1,9 +1,7 @@
-import { useAboutTypography } from './aboutTypography';
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   Image,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -11,20 +9,19 @@ import {
 } from "react-native";
 import { Text } from "../../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Stack, router } from "expo-router";
+import { Stack } from "expo-router";
 import { useAssistantContext } from "../assistant/Assistant";
 import { introductionCopy } from "./introductionCopy";
+import { ScreenHeader } from '../../components/ScreenHeader';
+import { theme } from '../../theme/tokens';
 
 /** Dedicated editorial layout: the original reference is 853 px wide.
  * Text remains native and scalable; only the decorative hero is an image. */
 export default function IntroductionScreen() {
-  const typography = useAboutTypography();
   const { width } = useWindowDimensions();
   const scale = Math.min(width, 520) / 853;
   const s = styles(scale);
   useAssistantContext("Về NOI", { page: "Về NOI", content: introductionCopy });
-  const back = () =>
-    router.canGoBack() ? router.back() : router.replace("/about");
   const heading = (title: string) => (
     <View style={s.heading}>
       <Text accessibilityRole="header" style={s.title}>
@@ -35,23 +32,12 @@ export default function IntroductionScreen() {
   );
   return (
     <LinearGradient
-      colors={["#FFF3FA", "#F0F0FF", "#EEF7FF", "#FFF0FA"]}
+      colors={theme.gradients.pale}
       style={s.fill}
     >
       <Stack.Screen options={{ headerShown: false }} />
       <SafeAreaView edges={["top", "left", "right"]} style={s.fill}>
-        <View style={s.header}>
-          <Pressable
-            onPress={back}
-            accessibilityRole="button"
-            accessibilityLabel="Quay lại Về NOI"
-            style={s.back}
-          >
-            <Ionicons name="chevron-back" size={24} color="#0C185C" />
-          </Pressable>
-          <Text style={[s.headerTitle, typography.header]}>Về NOI</Text>
-          <View style={s.back} />
-        </View>
+        <ScreenHeader title="Về NOI" fallback="/about" />
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={s.scroll}
@@ -90,8 +76,8 @@ export default function IntroductionScreen() {
                 {heading("NOI kết nối những ai?")}
               </View>
               {introductionCopy.audiences.map((item, index) => {
-                const color = ["#E842A1", "#297CFF", "#00AA85"][index];
-                const tint = ["#FDEBF7", "#EAF2FF", "#E8F5EE"][index];
+                const color = [theme.colors.primary, theme.colors.blue, theme.colors.success][index];
+                const tint = [theme.soft.pink, theme.soft.blue, theme.soft.success][index];
                 const icon = (["people", "business", "leaf"] as const)[index];
                 return (
                   <LinearGradient
@@ -136,7 +122,7 @@ export default function IntroductionScreen() {
               ))}
             </View>
             <LinearGradient
-              colors={["#FADEF9", "#FDEAF6", "#EDE7FF"]}
+              colors={theme.gradients.panel}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={s.quote}
@@ -149,7 +135,7 @@ export default function IntroductionScreen() {
               <Ionicons
                 name="heart"
                 size={36 * scale}
-                color="#F791D9"
+                color={theme.colors.primary}
                 style={s.quoteHeart}
               />
               <View style={s.quoteUnderline} />
@@ -165,30 +151,9 @@ export default function IntroductionScreen() {
     </LinearGradient>
   );
 }
-const styles = (u: number) =>
+const styles = (u: number, t = Math.max(u, 0.43)) =>
   StyleSheet.create({
     fill: { flex: 1 },
-    header: {
-      height: 44,
-      width: "100%",
-      maxWidth: 520,
-      alignSelf: "center",
-      flexDirection: "row",
-      alignItems: "center",
-    },
-    back: {
-      width: 44,
-      height: 44,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    headerTitle: {
-      flex: 1,
-      textAlign: "center",
-      color: "#08165E",
-      fontSize: 36 * u,
-      fontWeight: "700",
-    },
     scroll: {
       width: "100%",
       maxWidth: 520,
@@ -208,10 +173,10 @@ const styles = (u: number) =>
       borderColor: "#FFFFFFEF",
       overflow: "hidden",
     },
-    firstCard: { backgroundColor: "#FFFFFFC9" },
+    firstCard: { backgroundColor: theme.colors.surface },
     heading: { gap: 8 * u, alignItems: "flex-start" },
     title: {
-      color: "#07165B",
+      color: theme.colors.text,
       fontSize: 36 * u,
       lineHeight: 43 * u,
       fontWeight: "700",
@@ -221,10 +186,10 @@ const styles = (u: number) =>
       width: 62 * u,
       height: 5 * u,
       borderRadius: 3 * u,
-      backgroundColor: "#F7A1EB",
+      backgroundColor: theme.soft.pinkStrong,
     },
-    body: { color: "#617A9F", fontSize: 28 * u, lineHeight: 40 * u, textAlign: "left" },
-    beliefBody: { color: "#617A9F", fontSize: 28 * u, lineHeight: 40 * u, textAlign: "left" },
+    body: { color: theme.colors.muted, fontSize: 28 * t, lineHeight: 40 * t, textAlign: "left" },
+    beliefBody: { color: theme.colors.muted, fontSize: 28 * t, lineHeight: 40 * t, textAlign: "left" },
     bubbles: {
       position: "absolute",
       right: 0,
@@ -276,8 +241,8 @@ const styles = (u: number) =>
     },
     divider: { width: 2 * u, height: 65 * u, marginRight: 34 * u },
     audienceCopy: { flex: 1, gap: 4 * u },
-    audienceTitle: { fontSize: 30 * u, lineHeight: 40 * u, fontWeight: "700" },
-    audienceBody: { fontSize: 28 * u, lineHeight: 38 * u, color: "#617A9F", textAlign: "left" },
+    audienceTitle: { fontSize: 30 * t, lineHeight: 40 * t, fontWeight: "700" },
+    audienceBody: { fontSize: 28 * t, lineHeight: 38 * t, color: theme.colors.muted, textAlign: "left" },
     quote: {
       paddingHorizontal: 80 * u,
       paddingTop: 12 * u,
@@ -287,9 +252,9 @@ const styles = (u: number) =>
       borderColor: "#FFFFFFCC",
     },
     quoteText: {
-      color: "#AD55F6",
-      fontSize: 22 * u,
-      lineHeight: 28 * u,
+      color: theme.colors.violet,
+      fontSize: 27 * t,
+      lineHeight: 37 * t,
       textAlign: "center",
     },
     quoteMark: {
@@ -298,7 +263,7 @@ const styles = (u: number) =>
       top: 4 * u,
       fontSize: 80 * u,
       lineHeight: 90 * u,
-      color: "#F576D9",
+      color: theme.colors.primary,
       fontWeight: "800",
     },
     quoteHeart: { position: "absolute", right: 38 * u, top: 22 * u },
@@ -309,7 +274,7 @@ const styles = (u: number) =>
       width: 65 * u,
       height: 5 * u,
       borderRadius: 3 * u,
-      backgroundColor: "#F78DE4",
+      backgroundColor: theme.colors.primary,
     },
     waves: { height: 40 * u, marginTop: -5 * u, overflow: "hidden" },
     wavePink: {
@@ -318,7 +283,7 @@ const styles = (u: number) =>
       top: 4 * u,
       width: "75%",
       height: 130 * u,
-      backgroundColor: "#F7D9F8",
+      backgroundColor: theme.soft.pink,
       borderRadius: 180 * u,
       transform: [{ rotate: "12deg" }],
     },
@@ -328,7 +293,7 @@ const styles = (u: number) =>
       top: 20 * u,
       width: "100%",
       height: 110 * u,
-      backgroundColor: "#DDD9FA",
+      backgroundColor: theme.soft.violet,
       borderRadius: 180 * u,
     },
     waveBlue: {
@@ -337,7 +302,7 @@ const styles = (u: number) =>
       top: 5 * u,
       width: "45%",
       height: 130 * u,
-      backgroundColor: "#BED6FA",
+      backgroundColor: theme.soft.blueStrong,
       borderRadius: 150 * u,
       transform: [{ rotate: "-22deg" }],
     },

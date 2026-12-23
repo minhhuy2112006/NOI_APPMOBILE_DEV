@@ -15,7 +15,7 @@ export function LoadingState({ label = 'Đang tải…' }: { label?: string }) {
 }
 
 export function EmptyState({ icon = 'leaf-outline', title, copy, action }: { icon?: IconName; title: string; copy?: string; action?: ReactNode }) {
-  return <View style={s.box}><Ionicons name={icon} size={34} color="#A784BA" /><Text style={s.title}>{title}</Text>{copy ? <Text style={s.copy}>{copy}</Text> : null}{action}</View>;
+  return <View style={s.box}><Ionicons name={icon} size={34} color={theme.colors.violet} /><Text style={s.title}>{title}</Text>{copy ? <Text style={s.copy}>{copy}</Text> : null}{action}</View>;
 }
 
 export function ErrorState({ error, retry }: { error: unknown; retry: () => void }) {
@@ -34,7 +34,7 @@ export function SignInPrompt({ copy }: { copy: string }) {
   const { expired } = useSession();
   return <EmptyState icon="person-circle-outline" title={expired ? 'Phiên đăng nhập đã hết hạn' : 'Đăng nhập để tiếp tục'} copy={copy} action={<View style={s.actions}>
     <Button title="Đăng nhập" onPress={() => router.push({ pathname: '/auth/login', params: { next: pathname } })} />
-    {!expired && <Button title="Tạo tài khoản" onPress={() => router.push({ pathname: '/auth/register', params: { next: pathname } })} />}
+    {!expired && <Button secondary title="Tạo tài khoản" onPress={() => router.push({ pathname: '/auth/register', params: { next: pathname } })} />}
   </View>} />;
 }
 

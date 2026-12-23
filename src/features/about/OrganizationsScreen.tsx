@@ -6,7 +6,7 @@ import type { PublicOrganization as Organization } from '../../lib/api/types';
 import { useCampaigns, usePublicOrganizations } from '../../lib/queries';
 import { searchOrganizations } from './content';
 import { useAboutTypography } from './aboutTypography';
-import { theme as buttonTheme } from '../../theme/tokens';
+import { theme } from '../../theme/tokens';
 import { useMemo, useState } from "react";
 import {
   Image,
@@ -21,6 +21,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack } from "expo-router";
+import { ScreenHeader } from '../../components/ScreenHeader';
+import { FilterBar } from '../../components/ui';
 
 /* =========================================================
    CATEGORY
@@ -32,11 +34,11 @@ import { router, Stack } from "expo-router";
 ========================================================= */
 
 const categoryStyles: Record<string, { icon: "leaf" | "school" | "people" | "medkit"; color: string; background: string }> = {
-  "Môi trường": { icon: "leaf", color: "#259C69", background: "#E9F8EE" },
-  "Giáo dục": { icon: "school", color: "#8253C9", background: "#F4E7FC" },
-  "Y tế": { icon: "medkit", color: "#2673B8", background: "#E4F1FC" },
+  "Môi trường": { icon: "leaf", color: theme.colors.success, background: theme.soft.success },
+  "Giáo dục": { icon: "school", color: theme.colors.violet, background: theme.soft.violet },
+  "Y tế": { icon: "medkit", color: theme.colors.blue, background: theme.soft.blue },
 };
-const categoryStyle = (label: string) => categoryStyles[label] ?? { icon: "people" as const, color: "#D54DA5", background: "#FDE7F5" };
+const categoryStyle = (label: string) => categoryStyles[label] ?? { icon: "people" as const, color: theme.colors.primary, background: theme.soft.pink };
 
 /* =========================================================
    ORGANIZATION CARD
@@ -91,7 +93,7 @@ function OrganizationCard({
                   : "chevron-down"
               }
               size={20}
-              color="#6656A5"
+              color={theme.colors.violet}
             />
           </View>
 
@@ -136,7 +138,7 @@ function OrganizationCard({
               <Ionicons
                 name="stats-chart"
                 size={14}
-                color="#6869BA"
+                color={theme.colors.muted}
               />
 
               <Text style={styles.campaignCountText}>
@@ -156,7 +158,7 @@ function OrganizationCard({
             <Ionicons
               name="information-circle-outline"
               size={19}
-              color="#66789A"
+              color={theme.colors.muted}
             />
 
             <Text style={styles.expandedText}>
@@ -175,19 +177,19 @@ function OrganizationCard({
             ])(state), { overflow: 'hidden', borderColor: 'transparent' }]}
           >
             <LinearGradient
-              colors={buttonTheme.buttons.gradient}
+              colors={theme.buttons.gradient}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
               style={styles.detailButton}
             >
-              <Text style={[styles.detailButtonText, { color: buttonTheme.buttons.primaryText }]}>
+              <Text style={[styles.detailButtonText, { color: theme.buttons.primaryText }]}>
                 Xem tổ chức
               </Text>
 
               <Ionicons
                 name="arrow-forward"
                 size={17}
-                color={buttonTheme.buttons.primaryText}
+                color={theme.buttons.primaryText}
               />
             </LinearGradient>
           </Pressable>
@@ -229,19 +231,15 @@ export default function OrganizationsScreen() {
         }}
       />
       <LinearGradient
-  colors={[
-    "#FFF7FC",
-    "#F9F8FF",
-    "#F4F8FF",
-    "#FFF5FB",
-  ]}
+  colors={theme.gradients.pale}
   style={styles.screen}
 >
 <SafeAreaView
   style={styles.screen}
   edges={["top", "left", "right"]}
 >
-        <ScrollView
+        <ScreenHeader title="Tổ chức" fallback="/about" />
+          <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.content}
@@ -249,34 +247,6 @@ export default function OrganizationsScreen() {
           {/* =================================================
               HEADER
           ================================================= */}
-
-          <View style={styles.header}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Quay lại Về NOI"
-              onPress={() => router.canGoBack() ? router.back() : router.replace("/about")}
-              hitSlop={12}
-              style={({ pressed }) => [
-                styles.backButton,
-                pressed && {
-                  opacity: 0.55,
-                },
-              ]}
-            >
-              <Ionicons
-  name="chevron-back"
-  size={25}
-  color="#122453"
-/>
-            </Pressable>
-
-            <Text style={[styles.headerTitle, typography.header]}>
-              Tổ chức
-            </Text>
-
-            {/* giữ cân giữa title */}
-            <View style={styles.headerPlaceholder} />
-          </View>
 
           {/* =================================================
               HERO
@@ -292,7 +262,7 @@ export default function OrganizationsScreen() {
               </Text>
             </View>
 
-            <Image source={require('../../../assets/about/organizations.webp')} style={{ position: 'absolute', right: 0, top: 6, width: '30%', height: 112, borderRadius: 26 }} resizeMode="cover" accessibilityLabel="Các tổ chức chung tay cùng cộng đồng" />
+            <Image source={require('../../../assets/about/organizations.webp')} style={{ position: 'absolute', right: 0, top: 6, width: '30%', height: 112, borderRadius: 24 }} resizeMode="cover" accessibilityLabel="Các tổ chức chung tay cùng cộng đồng" />
           </View>
 
           {/* =================================================
@@ -303,14 +273,14 @@ export default function OrganizationsScreen() {
             <Ionicons
               name="search-outline"
               size={24}
-              color="#6756A6"
+              color={theme.colors.violet}
             />
 
             <TextInput
               value={search}
               onChangeText={setSearch}
               placeholder="Tìm tên tổ chức..."
-              placeholderTextColor="#929CAD"
+              placeholderTextColor={theme.colors.subtle}
               style={styles.searchInput}
               returnKeyType="search"
             />
@@ -324,7 +294,7 @@ export default function OrganizationsScreen() {
                 <Ionicons
                   name="close-circle"
                   size={21}
-                  color="#9A94B5"
+                  color={theme.colors.subtle}
                 />
               </Pressable>
             ) : (
@@ -332,7 +302,7 @@ export default function OrganizationsScreen() {
                 <Ionicons
                   name="options-outline"
                   size={22}
-                  color="#31519A"
+                  color={theme.colors.blue}
                 />
               </View>
             )}
@@ -342,85 +312,8 @@ export default function OrganizationsScreen() {
               CATEGORY FILTER
           ================================================= */}
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={
-              styles.categoryRow
-            }
-          >
-            {categories.map((item) => {
-              const active = selectedCategory === item;
-              const icon = item === "Tất cả" ? null : categoryStyle(item).icon;
-
-              if (active) {
-                return (
-                  <Pressable
-                    key={item}
- accessibilityRole="button"
- accessibilityState={{ selected: active }}
-                    onPress={() =>
-                      setSelectedCategory(item)
-                    }
-                  >
-                    <LinearGradient
-                      colors={buttonTheme.buttons.gradient}
-                      start={{ x: 0, y: 0.5 }}
-                      end={{ x: 1, y: 0.5 }}
-                      style={
-                        styles.categoryActive
-                      }
-                    >
-                      {icon && (
-                        <Ionicons
-                          name={icon}
-                          size={16}
-                          color={buttonTheme.buttons.primaryText}
-                        />
-                      )}
-
-                      <Text
-                        style={[styles.categoryActiveText, { color: buttonTheme.buttons.primaryText }]}
-                      >
-                        {item}
-                      </Text>
-                    </LinearGradient>
-                  </Pressable>
-                );
-              }
-
-              return (
-                <Pressable
-                  key={item}
- accessibilityRole="button"
- accessibilityState={{ selected: active }}
-                  onPress={() =>
-                    setSelectedCategory(item)
-                  }
-                  style={({ pressed }) => [
-                    styles.categoryButton,
-                    pressed && {
-                      opacity: 0.7,
-                    },
-                  ]}
-                >
-                  {icon && (
-                    <Ionicons
-                      name={icon}
-                      size={16}
-                      color="#707B8F"
-                    />
-                  )}
-
-                  <Text
-                    style={styles.categoryText}
-                  >
-                    {item}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <FilterBar bleed={16} role="button" value={selectedCategory} onChange={setSelectedCategory}
+            options={categories.map((item) => ({ value: item, label: item, icon: item === "Tất cả" ? undefined : categoryStyle(item).icon, color: item === "Tất cả" ? undefined : categoryStyle(item).color }))} />
 
           {/* =================================================
               SECTION HEADER
@@ -463,7 +356,7 @@ export default function OrganizationsScreen() {
                 <Ionicons
                   name="search-outline"
                   size={30}
-                  color="#8D82BA"
+                  color={theme.colors.violet}
                 />
               </View>
 
@@ -483,12 +376,12 @@ export default function OrganizationsScreen() {
                 }}
               >
                 <LinearGradient
-                  colors={buttonTheme.buttons.gradient}
+                  colors={theme.buttons.gradient}
                   start={{ x: 0, y: 0.5 }}
                   end={{ x: 1, y: 0.5 }}
                   style={styles.resetButton}
                 >
-                  <Text style={[styles.resetButtonText, { color: buttonTheme.buttons.primaryText }]}>
+                  <Text style={[styles.resetButtonText, { color: theme.buttons.primaryText }]}>
                     Xem tất cả
                   </Text>
                 </LinearGradient>
@@ -513,65 +406,21 @@ const styles = StyleSheet.create({
 
   screen: {
     flex: 1,
-    backgroundColor: "#FAF8FF",
+    backgroundColor: theme.soft.neutral,
   },
 
   content: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingTop: 2,
     paddingBottom: 28,
   },
-
-  /* =======================================================
-     HEADER
-  ======================================================= */
-
-  header: {
-    height: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  
-  backButton: {
-    width: 38,
-    height: 38,
-    alignItems: "flex-start",
-    justifyContent: "center",
-  },
-  
-  headerPlaceholder: {
-    width: 38,
-    height: 38,
-  },
-  
-  headerTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 18,
-    lineHeight: 23,
-    fontWeight: "700",
-    color: "#122453",
-  },
-
-  /* =======================================================
-     HERO
-  ======================================================= */
-
-  partnerIcon: { position: 'absolute', right: 4, top: 12 },
-  partnerIconInner: { width: 68, height: 68, borderRadius: 23, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#FFFFFF' },
-  pagination: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-  pageArrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  pageDisabled: { opacity: 0.3 },
-  pageLabel: { fontSize: 12, color: '#63559D' },
-  viewAll: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   hero: {
     position: "relative",
   
     minHeight: 100,
   
     marginTop: 6,
-    marginBottom: 8,
+    marginBottom: 20,
   },
   
   heroContent: {
@@ -580,104 +429,18 @@ const styles = StyleSheet.create({
   },
   
   heroTitle: {
-    fontSize: 29,
+    fontSize: 28,
     lineHeight: 33,
   
     fontWeight: "800",
   
     letterSpacing: -0.6,
   
-    color: "#0F376F",
+    color: theme.colors.text,
   },
   
   heroHighlight: {
-    color: "#E943A5",
-  },
-  
-  heroDescription: {
-    marginTop: 14,
-  
-    fontSize: 14,
-    lineHeight: 21,
-  
-    fontWeight: "400",
-  
-    color: "#687891",
-  },
-
-  heroArt: {
-    position: "absolute",
-  
-    right: -10,
-    top: 18,
-  
-    width: 135,
-    height: 165,
-  },
-  
-  blobBlue: {
-    position: "absolute",
-  
-    right: 0,
-    top: 7,
-  
-    width: 82,
-    height: 115,
-  
-    borderRadius: 50,
-  
-    backgroundColor: "#DCEAFF",
-  
-    opacity: 0.75,
-  
-    transform: [{ rotate: "26deg" }],
-  },
-  
-  blobPink: {
-    position: "absolute",
-  
-    left: 12,
-    bottom: 7,
-  
-    width: 67,
-    height: 84,
-  
-    borderRadius: 40,
-  
-    backgroundColor: "#F6DDF1",
-  
-    opacity: 0.85,
-  
-    transform: [{ rotate: "-28deg" }],
-  },
-  
-  heroHeartCircle: {
-    position: "absolute",
-  
-    right: 29,
-    top: 57,
-  
-    width: 52,
-    height: 52,
-  
-    borderRadius: 26,
-  
-    backgroundColor: "#FFF4FA",
-  
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  
-  smallHeart: {
-    position: "absolute",
-    right: 5,
-    top: 18,
-  },
-  
-  sparkle: {
-    position: "absolute",
-    left: 17,
-    top: 42,
+    color: theme.colors.primary,
   },
 
   /* =======================================================
@@ -687,7 +450,7 @@ const styles = StyleSheet.create({
   searchBox: {
     height: 52,
   
-    borderRadius: 18,
+    borderRadius: 20,
   
     backgroundColor: "#FFFFFF",
   
@@ -698,7 +461,7 @@ const styles = StyleSheet.create({
     paddingRight: 7,
   
     borderWidth: 1,
-    borderColor: "#E4E1EC",
+    borderColor: theme.colors.border,
   
     shadowColor: "#52648C",
     shadowOpacity: 0.035,
@@ -719,74 +482,19 @@ const styles = StyleSheet.create({
   
     fontSize: 14,
   
-    color: "#173B70",
+    color: theme.colors.text,
   },
   
   searchAction: {
     width: 38,
     height: 38,
   
-    borderRadius: 13,
+    borderRadius: 12,
   
     alignItems: "center",
     justifyContent: "center",
   
     backgroundColor: "transparent",
-  },
-
-  /* =======================================================
-     FILTER
-  ======================================================= */
-
-  categoryRow: {
-    gap: 8,
-    paddingTop: 13,
-    paddingBottom: 17,
-  },
-  
-  categoryButton: {
-    minHeight: 38,
-  
-    paddingHorizontal: 13,
-  
-    borderRadius: 14,
-  
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  
-    gap: 5,
-  
-    backgroundColor: "#F0F2F7",
-  
-    borderWidth: 1,
-    borderColor: "#EDF0F5",
-  },
-  
-  categoryActive: {
-    minHeight: 38,
-  
-    paddingHorizontal: 15,
-  
-    borderRadius: 14,
-  
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  
-    gap: 5,
-  },
-  
-  categoryText: {
-    fontSize: 12.5,
-    fontWeight: "500",
-    color: "#707B8F",
-  },
-  
-  categoryActiveText: {
-    fontSize: 12.5,
-    fontWeight: "700",
-    color: "#343A75",
   },
 
   /* =======================================================
@@ -812,24 +520,24 @@ const styles = StyleSheet.create({
   
     fontWeight: "800",
   
-    color: "#123970",
+    color: theme.colors.text,
   },
   
   sectionDescription: {
     marginTop: 4,
   
-    fontSize: 11.5,
+    fontSize: 12,
     lineHeight: 17,
   
-    color: "#8B97A9",
+    color: theme.colors.muted,
   },
   
   resultCount: {
     marginTop: 3,
   
-    fontSize: 11.5,
+    fontSize: 12,
   
-    color: "#98A2B1",
+    color: theme.colors.subtle,
   },
 
   /* =======================================================
@@ -848,7 +556,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   
     borderWidth: 1,
-    borderColor: "#E9E5EF",
+    borderColor: theme.colors.border,
   
     shadowColor: "#52648C",
     shadowOpacity: 0.04,
@@ -889,11 +597,11 @@ const styles = StyleSheet.create({
     width: 88,
     height: 100,
   
-    borderRadius: 15,
+    borderRadius: 12,
   
     alignSelf: "center",
   
-    backgroundColor: "#F0F2F5",
+    backgroundColor: theme.soft.neutral,
   },
   
   organizationContent: {
@@ -914,26 +622,27 @@ const styles = StyleSheet.create({
   organizationName: {
     flex: 1,
   
-    fontSize: 15.5,
+    fontSize: 15,
     lineHeight: 20,
   
     fontWeight: "700",
   
-    color: "#123970",
+    color: theme.colors.text,
   },
   
   organizationDescription: {
     marginTop: 5,
   
-    fontSize: 12.5,
+    fontSize: 13,
     lineHeight: 18,
   
     fontWeight: "400",
   
-    color: "#687891",
+    color: theme.colors.muted,
   },
   
   organizationBottom: {
+    flexWrap: "wrap",
     marginTop: "auto",
   
     paddingTop: 7,
@@ -950,7 +659,7 @@ const styles = StyleSheet.create({
   
     paddingHorizontal: 9,
   
-    borderRadius: 10,
+    borderRadius: 12,
   
     flexDirection: "row",
     alignItems: "center",
@@ -959,7 +668,7 @@ const styles = StyleSheet.create({
   },
   
   categoryBadgeText: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: "600",
   },
   
@@ -971,9 +680,9 @@ const styles = StyleSheet.create({
   },
   
   campaignCountText: {
-    fontSize: 11.5,
+    fontSize: 12,
   
-    color: "#66789A",
+    color: theme.colors.muted,
   },
 
   /* =======================================================
@@ -988,7 +697,7 @@ const styles = StyleSheet.create({
   expandedLine: {
     height: 1,
 
-    backgroundColor: "#EEEAF3",
+    backgroundColor: theme.soft.neutral,
 
     marginBottom: 12,
   },
@@ -1008,7 +717,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
 
-    color: "#718099",
+    color: theme.colors.muted,
   },
 
   detailButtonWrap: {
@@ -1018,7 +727,7 @@ const styles = StyleSheet.create({
   detailButton: {
     minHeight: 40,
 
-    borderRadius: 14,
+    borderRadius: 12,
 
     paddingHorizontal: 16,
 
@@ -1034,7 +743,7 @@ const styles = StyleSheet.create({
 
     fontWeight: "700",
 
-    color: "#3F467E",
+    color: theme.colors.muted,
   },
 
   /* =======================================================
@@ -1056,7 +765,7 @@ const styles = StyleSheet.create({
 
     borderRadius: 32,
 
-    backgroundColor: "#F3ECFA",
+    backgroundColor: theme.soft.violet,
 
     alignItems: "center",
     justifyContent: "center",
@@ -1069,7 +778,7 @@ const styles = StyleSheet.create({
 
     fontWeight: "800",
 
-    color: "#173B70",
+    color: theme.colors.text,
   },
 
   emptyDescription: {
@@ -1080,7 +789,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
 
-    color: "#7B879A",
+    color: theme.colors.muted,
   },
 
   resetButton: {
@@ -1090,7 +799,7 @@ const styles = StyleSheet.create({
 
     paddingHorizontal: 22,
 
-    borderRadius: 15,
+    borderRadius: 12,
 
     alignItems: "center",
     justifyContent: "center",
@@ -1101,10 +810,6 @@ const styles = StyleSheet.create({
 
     fontWeight: "700",
 
-    color: "#3F467E",
-  },
-  safeArea: {
-    flex: 1,
-    backgroundColor: "transparent",
+    color: theme.colors.muted,
   },
 });

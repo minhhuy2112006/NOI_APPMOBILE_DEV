@@ -39,7 +39,7 @@ export function ShortList<T>({ items, children, initial = 4, step = 10, total = 
 
 const s = StyleSheet.create({
   framed: { gap: 10, marginBottom: 10 },
-  button: { minHeight: 44, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: '#EBCDE4', backgroundColor: '#FFFFFFD9' },
+  button: { minHeight: 44, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
   pressed: { backgroundColor: theme.colors.primarySoft },
   text: { flexShrink: 1, fontSize: 13, lineHeight: 19, fontWeight: '700', color: theme.colors.primary, textAlign: 'center' },
 });

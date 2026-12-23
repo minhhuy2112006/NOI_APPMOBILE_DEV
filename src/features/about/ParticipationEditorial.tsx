@@ -1,5 +1,4 @@
-import { useAboutTypography } from './aboutTypography';
-import { theme as buttonTheme } from '../../theme/tokens';
+import { theme } from '../../theme/tokens';
 import { useMemo } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '../../components/Text';
@@ -10,6 +9,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ActionBackground } from '../../components/ui';
 import { useAssistantContext } from '../assistant/Assistant';
 import { showMessage } from '../../lib/confirm';
+import { ScreenHeader } from '../../components/ScreenHeader';
 
 const join = [
   { title: 'Tình nguyện viên', text: 'Đóng góp thời gian và trực tiếp tham gia các hoạt động cộng đồng.', image: require('../../../assets/about/join/join-volunteer.webp') },
@@ -39,45 +39,45 @@ const curve = Array.from({ length: 48 }, (_, i) => {
 });
 function Thread({ u, reverse, height }: { u: number; reverse: boolean; height: number }) {
   return <View pointerEvents="none" accessible={false} style={{ position: 'absolute', width: 620*u, height: height*u, transform: reverse ? [{ scaleX: -1 }] : [] }}>
-    {curve.map((p,i) => <View key={i} style={{ position:'absolute', left:(p.x-Math.hypot(p.dx,p.dy*height/250)/2)*u, top:p.y*height/250*u, width:(Math.hypot(p.dx,p.dy*height/250)+1)*u, height:Math.max(0.6,u), backgroundColor:'#FFB5DB', transform:[{rotate:`${Math.atan2(p.dy*height/250,p.dx)}rad`}] }} />)}
-    <View style={{ position:'absolute', left:161*u, top:-8*u, width:16*u, height:16*u, borderRadius:8*u, backgroundColor:'#F565AD', borderWidth:2*u, borderColor:'white' }} />
+    {curve.map((p,i) => <View key={i} style={{ position:'absolute', left:(p.x-Math.hypot(p.dx,p.dy*height/250)/2)*u, top:p.y*height/250*u, width:(Math.hypot(p.dx,p.dy*height/250)+1)*u, height:Math.max(0.6,u), backgroundColor:theme.soft.pinkStrong, transform:[{rotate:`${Math.atan2(p.dy*height/250,p.dx)}rad`}] }} />)}
+    <View style={{ position:'absolute', left:161*u, top:-8*u, width:16*u, height:16*u, borderRadius:8*u, backgroundColor:theme.colors.primary, borderWidth:2*u, borderColor:'white' }} />
   </View>;
 }
 
 export default function ParticipationEditorial({ kind }: { kind: 'join' | 'standards' }) {
   const isJoin = kind === 'join';
-  const typography = useAboutTypography();
   const { width, fontScale } = useWindowDimensions();
-  const u = Math.min(width, 520)/863;
-  const large = fontScale > 1.15;
+  const base = Math.min(width, 520)/863;
+  const large = fontScale > 1.15 || width < 350;
+  const u = large ? Math.max(base, 0.445) : base;
   const s = useMemo(() => styles(u), [u]);
   const items = isJoin ? join : standards;
   const title = isJoin ? 'Tham gia cùng NOI' : 'Tiêu chuẩn cộng đồng';
   useAssistantContext(title, { page:title, sections:items.map(({title,text}) => ({title,text})) });
   return <SafeAreaView edges={['top','left','right']} style={s.screen}>
     <Stack.Screen options={{ headerShown:false }} />
-    <View style={s.header}><Pressable accessibilityRole="button" accessibilityLabel="Quay lại Về NOI" onPress={() => router.canGoBack() ? router.back() : router.replace('/about')} style={s.back}><Ionicons name="chevron-back" size={25} color="#09265F" /></Pressable><Text style={[s.headerTitle, typography.header]}>{title}</Text><View style={s.back}/></View>
+    <ScreenHeader title={title} fallback="/about" />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.content}>
       <LinearGradient colors={isJoin ? ['#FFF8FB','#FFF9FB','#F2F8FF'] : ['#FFF8FB','#FFF8FA','#FFF8FA']}>
         <View style={[s.hero, {height:large ? undefined : (isJoin?515:380)*u}]}>
           <Image accessible={false} source={isJoin ? require('../../../assets/about/join/join-hero.webp') : require('../../../assets/about/standard/standards-hero.webp')} resizeMode="cover" style={[s.heroImage,{height:(isJoin?400:385)*u, width:(isJoin?370:290)*u,top:(isJoin?-15:-20)*u}]} />
-          <Text accessibilityRole="header" style={[s.heroTitle,{fontSize:(isJoin?84:70)*u,lineHeight:(isJoin?94:82)*u},large && s.largeHero]}>{isJoin ? <>Mỗi người{'\n'}đều có thể{'\n'}<Text style={s.pink}>góp sức</Text></> : <>Cùng giữ NOI{'\n'}<Text style={s.pink}>an toàn & tích cực</Text></>}</Text>
-          <Text style={[s.intro,{width:(isJoin?600:540)*u,marginTop:(isJoin?66:28)*u},large && s.fullWidth]}>{isJoin ? 'Bạn có thể tham gia theo nhiều cách phù hợp với khả năng và thời gian của mình.' : 'Để xây dựng một cộng đồng văn minh, thân thiện và tôn trọng lẫn nhau, chúng ta cùng thống nhất những nguyên tắc chung sau đây.'}</Text>
+          <Text accessibilityRole="header" style={[s.heroTitle,{fontSize:(isJoin?84:66)*u,lineHeight:(isJoin?94:82)*u},large && [s.largeHero,!isJoin && {fontSize:49*u,lineHeight:64*u}]]}>{isJoin ? <>Mỗi người{'\n'}đều có thể{'\n'}<Text style={s.pink}>góp sức</Text></> : <>Cùng giữ NOI{'\n'}<Text style={s.pink}>an toàn & tích cực</Text></>}</Text>
+          <Text style={[s.intro,{width:(isJoin?600:540)*u,marginTop:(isJoin?66:28)*u},large && [s.fullWidth,{marginTop:(isJoin?150:200)*u}]]}>{isJoin ? 'Bạn có thể tham gia theo nhiều cách phù hợp với khả năng và thời gian của mình.' : 'Để cộng đồng luôn văn minh, thân thiện, chúng ta cùng thống nhất những nguyên tắc sau.'}</Text>
         </View>
         {items.map((item,index) => {
           const reverse=index%2===1;
           const rowHeight=isJoin?250:210;
           const content=<>
             {!large && <Thread u={u} reverse={reverse} height={rowHeight} />}
-            <View style={[s.number,{left:(reverse?365:60)*u}]}><Text style={s.numberText}>{String(index+1).padStart(2,'0')}</Text></View>
-            <Image source={item.image} accessible={false} resizeMode="cover" style={[s.photo,{left:(reverse?48:isJoin?610:550)*u,width:(isJoin?235:275)*u,height:(isJoin?225:195)*u},large && s.readingPhoto]} />
-            <View style={[s.copy,{left:(reverse?isJoin?470:495:194)*u,width:(reverse?330:isJoin?405:345)*u,top:(isJoin?64:35)*u},large && s.readingCopy]}>
+            <View style={[s.number,{left:(reverse && !large?365:48)*u}]}><Text style={s.numberText}>{String(index+1).padStart(2,'0')}</Text></View>
+            <Image source={item.image} accessible={false} resizeMode="cover" style={[s.photo,{left:(reverse?48:isJoin?610:550)*u,width:(isJoin?235:275)*u,height:(isJoin?225:195)*u},large && [s.readingPhoto,{width:180*u,height:170*u}]]} />
+            <View style={[s.copy,{left:(reverse?isJoin?470:495:194)*u,width:(reverse?330:isJoin?405:345)*u,top:(isJoin?64:35)*u},large && [s.readingCopy,{left:0,top:0,width:undefined}]]}>
               <Text accessibilityRole="header" style={[s.rowTitle,!isJoin && s.pill]}>{item.title}</Text><Text style={s.body}>{item.text}</Text>
             </View>
           </>;
           return isJoin ? <Pressable accessibilityRole="button" accessibilityLabel={item.title} key={item.title} onPress={() => participate(index)} style={[{height:rowHeight*u},large && s.readingRow]}>{content}</Pressable> : <View key={item.title} style={[{height:rowHeight*u},large && s.readingRow]}>{content}</View>;
         })}
-        {isJoin ? <Pressable accessibilityRole="button" onPress={() => router.navigate('/')} style={[s.cta, { overflow: 'hidden', borderColor: 'transparent' }]}>{({pressed}) => <><ActionBackground pressed={pressed} radius={32*u}/><Text style={[s.ctaText, { color: buttonTheme.buttons.primaryText }]}>Tham gia ngay</Text><Ionicons name="arrow-forward" size={38*u} color={buttonTheme.buttons.primaryText} /></>}</Pressable> : <View style={[s.footer,large && {height:undefined,minHeight:280*u}]}>
+        {isJoin ? <Pressable accessibilityRole="button" onPress={() => router.navigate('/')} style={[s.cta, { overflow: 'hidden', borderColor: 'transparent' }]}>{({pressed}) => <><ActionBackground pressed={pressed} radius={32*u}/><Text style={[s.ctaText, { color: theme.buttons.primaryText }]}>Tham gia ngay</Text><Ionicons name="arrow-forward" size={38*u} color={theme.buttons.primaryText} /></>}</Pressable> : <View style={[s.footer,large && {height:undefined,minHeight:280*u}]}>
           <Image source={require('../../../assets/about/standard/standards-footer.webp')} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false}/>
           <LinearGradient colors={['#FCE8F3','#FCE8F3E8','#FCE8F300']} start={{x:0,y:0.5}} end={{x:1,y:0.5}} style={StyleSheet.absoluteFill}/>
           <Text style={s.footerText}>Một cộng đồng tốt đẹp{'\n'}<Text style={s.pink}>bắt đầu từ cách chúng ta{'\n'}đối xử với nhau.</Text></Text><View style={s.underline}/>
@@ -87,10 +87,10 @@ export default function ParticipationEditorial({ kind }: { kind: 'join' | 'stand
   </SafeAreaView>;
 }
 const styles=(u:number) => StyleSheet.create({
-  screen:{flex:1,backgroundColor:'#FFF8FB'},header:{height:48,flexDirection:'row',alignItems:'center',alignSelf:'center',width:'100%',maxWidth:520},back:{width:44,height:44,alignItems:'center',justifyContent:'center'},headerTitle:{flex:1,textAlign:'center',fontSize:30*u,fontWeight:'700',color:'#09265F'},content:{width:'100%',maxWidth:520,alignSelf:'center'},
-  hero:{paddingTop:40*u,paddingLeft:48*u},heroImage:{position:'absolute',right:-12*u,top:0,borderTopLeftRadius:260*u,borderBottomLeftRadius:190*u,borderBottomRightRadius:80*u},heroTitle:{fontFamily:'Lora_400Regular',color:'#081D4B',letterSpacing:-2*u},pink:{color:'#EF4C99',fontFamily:'Lora_400Regular_Italic',fontStyle:'normal'},intro:{color:'#596F8A',fontSize:25*u,lineHeight:36*u},
-  number:{position:'absolute',top:15*u,width:76*u,height:76*u,borderRadius:38*u,backgroundColor:'#FCE2F0',alignItems:'center',justifyContent:'center'},numberText:{fontFamily:'Lora_400Regular',fontSize:32*u,color:'#EC3989'},photo:{position:'absolute',top:8*u,borderTopLeftRadius:110*u,borderTopRightRadius:80*u,borderBottomLeftRadius:95*u,borderBottomRightRadius:100*u},copy:{position:'absolute'},rowTitle:{fontFamily:'Lora_400Regular',fontSize:38*u,lineHeight:48*u,color:'#0B2056',letterSpacing:-1.1*u},pill:{alignSelf:'flex-start',backgroundColor:'#FCE4F2',borderRadius:35*u,paddingHorizontal:22*u,marginLeft:-22*u},body:{fontSize:25*u,lineHeight:34*u,color:'#5C708B',marginTop:9*u},
-  cta:{minHeight:106*u,marginHorizontal:44*u,marginTop:15*u,marginBottom:16*u,flexDirection:'row',gap:22*u,alignItems:'center',justifyContent:'center'},ctaText:{fontSize:34*u,fontWeight:'700',color:'#09265F'},footer:{height:280*u,overflow:'hidden',borderTopLeftRadius:100*u,borderBottomLeftRadius:100*u,marginTop:0,paddingTop:40*u,paddingLeft:60*u},footerText:{fontFamily:'Lora_400Regular_Italic',fontSize:40*u,lineHeight:48*u,color:'#09265F'},underline:{width:110*u,height:2*u,backgroundColor:'#F052A2',marginTop:16*u,transform:[{rotate:'-7deg'}]},
-  largeHero:{fontSize:56*u,lineHeight:70*u,paddingRight:24*u},fullWidth:{width:'95%',paddingBottom:20*u},readingRow:{height:undefined,minHeight:230*u,padding:24*u,paddingLeft:150*u,gap:16*u},readingPhoto:{position:'relative',left:0,top:0,alignSelf:'flex-end'},readingCopy:{position:'relative',left:0,top:0,width:'100%'},
+  screen:{flex:1,backgroundColor:theme.soft.neutral},content:{width:'100%',maxWidth:520,alignSelf:'center'},
+  hero:{paddingTop:40*u,paddingLeft:48*u},heroImage:{position:'absolute',right:-12*u,top:0,borderTopLeftRadius:260*u,borderBottomLeftRadius:190*u,borderBottomRightRadius:80*u},heroTitle:{fontFamily:'Lora_400Regular',color:theme.colors.text,letterSpacing:-2*u},pink:{color:theme.colors.primary,fontFamily:'Lora_400Regular_Italic',fontStyle:'normal'},intro:{color:theme.colors.muted,fontSize:27.5*u,lineHeight:38*u},
+  number:{position:'absolute',top:15*u,width:76*u,height:76*u,borderRadius:38*u,backgroundColor:theme.soft.pink,alignItems:'center',justifyContent:'center'},numberText:{fontFamily:'Lora_400Regular',fontSize:32*u,color:theme.colors.primary},photo:{position:'absolute',top:8*u,borderTopLeftRadius:110*u,borderTopRightRadius:80*u,borderBottomLeftRadius:95*u,borderBottomRightRadius:100*u},copy:{position:'absolute'},rowTitle:{fontFamily:'Lora_400Regular',fontSize:38*u,lineHeight:48*u,color:theme.colors.text,letterSpacing:-1.1*u},pill:{alignSelf:'flex-start',backgroundColor:theme.soft.pink,borderRadius:35*u,paddingHorizontal:22*u,marginLeft:-22*u},body:{fontSize:27*u,lineHeight:35*u,color:theme.colors.muted,marginTop:5*u},
+  cta:{minHeight:106*u,marginHorizontal:44*u,marginTop:15*u,marginBottom:16*u,flexDirection:'row',gap:22*u,alignItems:'center',justifyContent:'center'},ctaText:{fontSize:34*u,fontWeight:'700',color:theme.colors.text},footer:{height:280*u,overflow:'hidden',borderTopLeftRadius:100*u,borderBottomLeftRadius:100*u,marginTop:0,paddingTop:40*u,paddingLeft:60*u},footerText:{fontFamily:'Lora_400Regular_Italic',fontSize:40*u,lineHeight:48*u,color:theme.colors.text},underline:{width:110*u,height:2*u,backgroundColor:theme.colors.primary,marginTop:16*u,transform:[{rotate:'-7deg'}]},
+  largeHero:{fontSize:56*u,lineHeight:70*u,paddingRight:24*u},fullWidth:{width:'95%',paddingBottom:20*u},readingRow:{height:undefined,minHeight:200*u,paddingVertical:14*u,paddingRight:36*u,paddingLeft:150*u,gap:20*u,flexDirection:'row-reverse',alignItems:'flex-start'},readingPhoto:{position:'relative',left:0,top:0},readingCopy:{position:'relative',flex:1},
 });
 

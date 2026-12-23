@@ -7,10 +7,11 @@ import { EmptyState, QueryView } from './AsyncStates';
 import { CampaignImage } from './CampaignImage';
 import { formatDateTime } from '../lib/format';
 import { usePosts } from '../lib/queries';
+import { theme } from '../theme/tokens';
 
-const PINK = '#E957AE';
-const NAVY = '#122453';
-const MUTED = '#66718D';
+const PINK = theme.colors.primary;
+const NAVY = theme.colors.text;
+const MUTED = theme.colors.muted;
 
 /** Tối đa ba ảnh xem trước; phần còn lại mở trong thư viện toàn màn hình. */
 export function Thumbnails({ title, images }: { title: string; images: string[] }) {
@@ -74,7 +75,7 @@ const s = StyleSheet.create({
   galleryItem: {
     borderRadius: 8,
     overflow: "hidden",
-    backgroundColor: "#F2F3F5",
+    backgroundColor: theme.soft.neutral,
     position: "relative",
   },
   absoluteImage: {
@@ -110,7 +111,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#EEF0F4",
+    borderBottomColor: theme.colors.border,
     position: "relative",
     zIndex: 20,
     elevation: 4,
@@ -139,8 +140,8 @@ const s = StyleSheet.create({
   },
   updateGalleryCount: {
     marginTop: 1,
-    fontSize: 11,
-    lineHeight: 13,
+    fontSize: 12,
+    lineHeight: 17,
     color: MUTED,
     textAlign: "center",
   },
@@ -157,19 +158,19 @@ const s = StyleSheet.create({
   updateGalleryGridItem: {
     width: "49%",
     aspectRatio: 1,
-    borderRadius: 10,
+    borderRadius: 12,
     overflow: "hidden",
-    backgroundColor: "#F2F3F5",
+    backgroundColor: theme.soft.neutral,
   },
   updateGalleryGridImage: {
     width: "100%",
     height: "100%",
-    borderRadius: 10,
-    backgroundColor: "#F2F3F5",
+    borderRadius: 12,
+    backgroundColor: theme.soft.neutral,
   },
   viewer: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: theme.colors.text,
   },
   viewerHeader: {
     height: 54,
@@ -179,7 +180,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
     zIndex: 100,
     elevation: 10,
-    backgroundColor: "#000000",
+    backgroundColor: theme.colors.text,
   },
   viewerButton: {
     width: 48,
@@ -216,13 +217,13 @@ const s = StyleSheet.create({
   },
   viewerArrowLeft: {
     left: 0,
-    borderTopRightRadius: 22,
-    borderBottomRightRadius: 22,
+    borderTopRightRadius: 20,
+    borderBottomRightRadius: 20,
   },
   viewerArrowRight: {
     right: 0,
-    borderTopLeftRadius: 22,
-    borderBottomLeftRadius: 22,
+    borderTopLeftRadius: 20,
+    borderBottomLeftRadius: 20,
   },
   timelineRow: {
     flexDirection: "row",
@@ -249,7 +250,7 @@ const s = StyleSheet.create({
   timelineLine: {
     flex: 1,
     width: 1,
-    backgroundColor: "#E3E5EB",
+    backgroundColor: theme.soft.neutral,
   },
   timelineContent: {
     flex: 1,
@@ -257,8 +258,8 @@ const s = StyleSheet.create({
     paddingBottom: 22,
   },
   timelineDate: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 17,
     color: MUTED,
   },
   timelineTitle: {

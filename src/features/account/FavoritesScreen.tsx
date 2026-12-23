@@ -8,6 +8,7 @@ import type { CampaignCard } from '../../lib/api/types';
 import { formatWeekday } from '../../lib/format';
 import { useFavorite, useFavorites } from '../../lib/queries';
 import { Action, Icon, Layout, s } from './AccountScreenShared';
+import { theme } from '../../theme/tokens';
 
 function Row({ item }: { item: CampaignCard }) {
   const favorite = useFavorite(item.id);
@@ -16,8 +17,8 @@ function Row({ item }: { item: CampaignCard }) {
       <CampaignImage value={item.coverImageUrl} category={item.category} style={s.campaignImage} />
       <View style={s.registrationCopy}>
         <Text style={s.campaignTitle}>{item.title}</Text>
-        <View style={s.meta}><Icon name="calendar-outline" size={17} color="#C33B7C" /><Text style={s.metaText}>{formatWeekday(item.startAt)}</Text></View>
-        <View style={s.meta}><Icon name="business-outline" size={17} color="#C33B7C" /><Text style={s.metaText}>{item.organizationName}</Text></View>
+        <View style={s.meta}><Icon name="calendar-outline" size={17} color={theme.colors.primary} /><Text style={s.metaText}>{formatWeekday(item.startAt)}</Text></View>
+        <View style={s.meta}><Icon name="business-outline" size={17} color={theme.colors.primary} /><Text style={s.metaText}>{item.organizationName}</Text></View>
       </View>
     </Pressable>
     <View style={s.registrationActions}><Action muted title="Bỏ lưu" icon="heart-dislike-outline" onPress={favorite.toggle} /></View>

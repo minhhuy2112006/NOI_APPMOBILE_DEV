@@ -3,9 +3,9 @@ import { openAccount } from "./navigation";
 import { PageHeader } from "../../components/PageHeader";
 import { ErrorState, LoadingState, SignInPrompt } from "../../components/AsyncStates";
 import { useSession } from "../../lib/auth/session";
-import { formatDuration, formatMoney, formatNumber } from "../../lib/format";
+import { formatDuration, formatShortMoney, formatNumber } from "../../lib/format";
 import { Avatar } from "../../components/Avatar";
-import { useMyOrganizations, useNotifications, usePoints, useProfile, useStats } from "../../lib/queries";
+import { useMyOrganizations, useNotifications, usePoints, useProfile, useRoleLabel, useStats } from "../../lib/queries";
 import { useState, type ComponentProps } from "react";
 import {
   Pressable,
@@ -38,48 +38,48 @@ const menus: {
     subtitle: "Xem và cập nhật thông tin của bạn",
     section: "profile",
     icon: "person",
-    color: "#B8459A",
-    tint: "#F7D4EF",
+    color: theme.colors.primary,
+    tint: theme.soft.pink,
   },
   {
     title: "Đăng ký của tôi",
     subtitle: "Chiến dịch đã đăng ký và công việc được giao",
     section: "registrations",
     icon: "clipboard",
-    color: "#9255D1",
-    tint: "#F1EAFB",
+    color: theme.colors.violet,
+    tint: theme.soft.violet,
   },
   {
     title: "Lịch sử quyên góp",
     subtitle: "Theo dõi lịch sử và đóng góp của bạn",
     section: "donations",
     icon: "heart",
-    color: "#D54C8D",
-    tint: "#FFD7E9",
+    color: theme.colors.primary,
+    tint: theme.soft.pink,
   },
   {
     title: "Điểm Phước",
     subtitle: "Xem điểm, hạng và các phần thưởng",
     section: "points",
     icon: "star",
-    color: "#B47A16",
-    tint: "#FFF4D8",
+    color: theme.colors.warningInk,
+    tint: theme.soft.warning,
   },
   {
     title: "Chiến dịch đã lưu",
     subtitle: "Những chiến dịch bạn muốn quay lại",
     section: "favorites",
     icon: "bookmark",
-    color: "#479779",
-    tint: "#E6F5ED",
+    color: theme.colors.success,
+    tint: theme.soft.success,
   },
   {
     title: "Hỗ trợ",
     subtitle: "Câu hỏi thường gặp và liên hệ với NOI",
     section: "support",
     icon: "headset",
-    color: "#3686CF",
-    tint: "#D5E9FF",
+    color: theme.colors.blue,
+    tint: theme.soft.blue,
   },
 ];
 
@@ -92,12 +92,12 @@ export default function AccountScreen() {
   const organizations = useMyOrganizations();
   const [refreshing, setRefreshing] = useState(false);
   const unread = notifications.data?.meta.unread ?? 0;
-  const role = profile.data?.role === "ADMIN" ? "Quản trị viên" : organizations.data?.length ? "Ban tổ chức" : "Tình nguyện viên";
+  const role = useRoleLabel();
   const currentStats: { value: string; label: string; icon: Icon; tint: string; color: string; section: Section }[] = [
-    { value: totals.data ? String(totals.data.completedActivities) : "—", label: "Hoạt động\nđã tham gia", icon: "clipboard", tint: "#F7D4EF", color: "#B8459A", section: "registrations" },
-    { value: totals.data ? formatDuration(totals.data.serviceMinutes) : "—", label: "Thời gian\ntình nguyện", icon: "time", tint: "#E6F5ED", color: "#479779", section: "registrations" },
-    { value: totals.data ? formatMoney(totals.data.donatedAmountVnd) : "—", label: "Đã quyên góp", icon: "heart", tint: "#FFD7E9", color: "#D54C8D", section: "donations" },
-    { value: points.data ? formatNumber(points.data.balance) : "—", label: "Điểm Phước", icon: "star", tint: "#FFF4D8", color: "#B47A16", section: "points" },
+    { value: totals.data ? String(totals.data.completedActivities) : "—", label: "Hoạt động\nđã tham gia", icon: "clipboard", tint: theme.soft.pink, color: theme.colors.primary, section: "registrations" },
+    { value: totals.data ? formatDuration(totals.data.serviceMinutes) : "—", label: "Thời gian\ntình nguyện", icon: "time", tint: theme.soft.success, color: theme.colors.success, section: "registrations" },
+    { value: totals.data ? formatShortMoney(totals.data.donatedAmountVnd) : "—", label: "Đã quyên góp", icon: "heart", tint: theme.soft.pink, color: theme.colors.primary, section: "donations" },
+    { value: points.data ? formatNumber(points.data.balance) : "—", label: "Điểm Phước", icon: "star", tint: theme.soft.warning, color: theme.colors.warningInk, section: "points" },
   ];
   const refresh = async () => {
     setRefreshing(true);
@@ -109,7 +109,7 @@ export default function AccountScreen() {
   const logout = () =>
     confirmAction({ title: "Bạn có chắc muốn đăng xuất?", message: "Bạn có thể đăng nhập lại bất cứ lúc nào.", action: "Đăng xuất", onConfirm: () => void session.signOut() });
   return (
-    <LinearGradient colors={theme.gradients.soft} style={s.fill}>
+    <LinearGradient colors={theme.gradients.page} style={s.fill}>
       <SafeAreaView edges={["top", "left", "right"]} style={s.fill}>
         <ScrollView
           contentContainerStyle={s.content}
@@ -119,7 +119,7 @@ export default function AccountScreen() {
           <View style={s.headerArea}>
   <PageHeader
     title="TÀI KHOẢN"
-    subtitle="Hồ sơ và hoạt động của bạn"
+    subtitle="Hồ sơ và hoạt động"
   />
 
   <View style={s.actions}>
@@ -245,8 +245,8 @@ export default function AccountScreen() {
               </View>
               <View style={s.menuList}>
                 <Pressable accessibilityRole="button" onPress={() => router.push("/organizer")} style={({ pressed }) => [s.menu, pressed && s.pressed]}>
-                  <View style={[s.menuIcon, { backgroundColor: "#F1EAFB" }]}>
-                    <Ionicons name="business" size={23} color="#9255D1" />
+                  <View style={[s.menuIcon, { backgroundColor: theme.soft.violet }]}>
+                    <Ionicons name="business" size={23} color={theme.colors.violet} />
                   </View>
                   <View style={s.menuCopy}>
                     <Text style={s.menuTitle}>{profile.data.role === "ADMIN" ? "Quản trị & tổ chức" : "Dành cho ban tổ chức"}</Text>
@@ -259,7 +259,7 @@ export default function AccountScreen() {
                   onPress={() => openAccount("settings")}
                   style={({ pressed }) => [s.menu, pressed && s.pressed]}
                 >
-                  <View style={[s.menuIcon, { backgroundColor: "#D5E9FF" }]}>
+                  <View style={[s.menuIcon, { backgroundColor: theme.soft.blue }]}>
                     <Ionicons
                       name="settings-outline"
                       size={23}
@@ -283,15 +283,15 @@ export default function AccountScreen() {
                   onPress={logout}
                   style={({ pressed }) => [s.menu, pressed && s.pressed]}
                 >
-                  <View style={[s.menuIcon, { backgroundColor: "#FFE0EC" }]}>
+                  <View style={[s.menuIcon, { backgroundColor: theme.soft.pink }]}>
                     <Ionicons
                       name="log-out-outline"
                       size={23}
-                      color="#C73F55"
+                      color={theme.colors.danger}
                     />
                   </View>
                   <View style={s.menuCopy}>
-                    <Text style={[s.menuTitle, { color: "#C73F55" }]}>
+                    <Text style={[s.menuTitle, { color: theme.colors.danger }]}>
                       Đăng xuất
                     </Text>
                     <Text style={s.subtitle}>Thoát khỏi tài khoản của bạn</Text>
@@ -313,7 +313,7 @@ export default function AccountScreen() {
 }
 
 const s = StyleSheet.create({
-  unread: { position: "absolute", top: 4, right: 2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center", backgroundColor: "#D7266F" },
+  unread: { position: "absolute", top: 4, right: 2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.primary },
   unreadText: { color: "#FFFFFF", fontSize: 11, lineHeight: 14, fontWeight: "700" },
   fill: { flex: 1 },
   content: {
@@ -323,12 +323,6 @@ const s = StyleSheet.create({
     width: "100%",
     maxWidth: 640,
     alignSelf: "center",
-  },
-  topbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
   },
   headerArea: {
     position: 'relative',
@@ -367,7 +361,7 @@ const s = StyleSheet.create({
     width: 82,
     height: 82,
     borderRadius: 41,
-    backgroundColor: "#FFF8FC",
+    backgroundColor: theme.soft.neutral,
     borderWidth: 3,
     borderColor: "#FFFFFF",
     alignItems: "center",
@@ -387,19 +381,19 @@ const s = StyleSheet.create({
     gap: 4,
     alignSelf: "flex-start",
     alignItems: "center",
-    backgroundColor: "#F2C6E7",
+    backgroundColor: theme.soft.pinkStrong,
     borderRadius: 20,
     paddingVertical: 4,
     paddingHorizontal: 9,
   },
-  roleText: { fontSize: 11, color: colors.primaryInk, fontWeight: "600" },
-  quote: { fontSize: 12, lineHeight: 19, color: colors.muted },
+  roleText: { fontSize: 12, color: colors.primaryInk, fontWeight: "600" },
+  quote: { fontSize: 13, lineHeight: 20, color: colors.text },
   stats: {
     flexDirection: "row",
     flexWrap: "wrap",
     paddingVertical: 14,
-    backgroundColor: "#FFFFFFE8",
-    borderRadius: 18,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
   },
   stat: {
     alignItems: "center",
@@ -407,7 +401,7 @@ const s = StyleSheet.create({
     paddingVertical: 3,
     gap: 4,
   },
-  divider: { borderLeftWidth: 1, borderLeftColor: "#EEEAF5" },
+  divider: { borderLeftWidth: 1, borderLeftColor: theme.colors.border },
   statIcon: {
     height: 32,
     width: 32,
@@ -417,8 +411,8 @@ const s = StyleSheet.create({
   },
   statValue: { fontSize: 13, lineHeight: 19, fontWeight: "700", color: colors.text },
   statLabel: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 17,
     color: colors.muted,
     textAlign: "center",
   },
@@ -430,8 +424,8 @@ const s = StyleSheet.create({
     paddingHorizontal: 13,
     paddingVertical: 12,
     minHeight: 64,
-    borderRadius: 15,
-    backgroundColor: "#FFFFFFF0",
+    borderRadius: 12,
+    backgroundColor: theme.colors.surface,
   },
   menuIcon: {
     width: 40,
@@ -442,42 +436,13 @@ const s = StyleSheet.create({
   },
   menuCopy: { flex: 1, gap: 3 },
   menuTitle: { fontSize: 14, fontWeight: "700", color: colors.text },
-  subtitle: { fontSize: 11, lineHeight: 17, color: colors.muted },
+  subtitle: { fontSize: 12, lineHeight: 17, color: colors.muted },
   pressed: { opacity: 0.65 },
   footer: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.muted,
     textAlign: "center",
     paddingTop: 5,
   },
   guest: { gap: 20, padding: 24, borderRadius: 20, backgroundColor: "white" },
-  body: { fontSize: 15, lineHeight: 24, color: colors.muted },
-  overlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "#17243B66",
-  },
-  sheet: {
-    maxHeight: "90%",
-    padding: 22,
-    paddingBottom: 36,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    backgroundColor: "#FFFFFF",
-  },
-  sheetTitle: { fontSize: 21, fontWeight: "700", color: colors.text, flex: 1 },
-  sheetContent: { gap: 15, paddingVertical: 10 },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    padding: 14,
-    fontSize: 16,
-    color: colors.text,
-    backgroundColor: "#FAF8FC",
-  },
-  pageHeaderWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
 });

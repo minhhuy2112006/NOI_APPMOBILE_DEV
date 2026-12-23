@@ -19,14 +19,15 @@ import { theme } from '../../theme/tokens';
 import { useAssistant, useAssistantContext } from '../assistant/Assistant';
 import { donationBlock } from './model';
 import { showMessage } from '../../lib/confirm';
+import { ScreenHeader } from '../../components/ScreenHeader';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type TabKey = 'intro' | 'updates' | 'transparent' | 'donors';
 
-const PINK = '#E957AE';
-const NAVY = '#122453';
-const MUTED = '#66718D';
-const BORDER = '#E8EAF0';
+const PINK = theme.colors.primary;
+const NAVY = theme.colors.text;
+const MUTED = theme.colors.muted;
+const BORDER = theme.colors.border;
 
 export default function ContributionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -50,14 +51,10 @@ function Detail({ campaign, refreshing, refresh }: { campaign: CampaignDetail; r
   const blocked = donationBlock(campaign);
   const share = () => { void Share.share({ message: `${campaign.title}\n${campaign.summary ?? ''}`.trim() }).catch(() => showMessage('Chưa thể chia sẻ', 'Vui lòng thử lại.')); };
   return <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
-    <View style={s.header}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={() => router.canGoBack() ? router.back() : router.replace('/contributions')} style={s.headerButton}><Ionicons name="chevron-back" size={25} color={NAVY} /></Pressable>
-      <Text numberOfLines={1} style={s.headerTitle}>{campaign.title}</Text>
-      <View style={s.headerActions}>
-        <Pressable accessibilityRole="button" accessibilityLabel={favorite.saved ? 'Bỏ yêu thích' : 'Yêu thích'} accessibilityState={{ selected: favorite.saved }} onPress={() => requireSignIn(favorite.toggle)} style={s.headerButton}><Ionicons name={favorite.saved ? 'heart' : 'heart-outline'} size={23} color={PINK} /></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Chia sẻ chiến dịch" onPress={share} style={s.headerButton}><Ionicons name="share-outline" size={23} color={NAVY} /></Pressable>
-      </View>
-    </View>
+    <ScreenHeader title={campaign.title} fallback="/contributions">
+      <Pressable accessibilityRole="button" accessibilityLabel={favorite.saved ? 'Bỏ yêu thích' : 'Yêu thích'} accessibilityState={{ selected: favorite.saved }} onPress={() => requireSignIn(favorite.toggle)} style={s.headerButton}><Ionicons name={favorite.saved ? 'heart' : 'heart-outline'} size={23} color={PINK} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Chia sẻ chiến dịch" onPress={share} style={s.headerButton}><Ionicons name="share-outline" size={23} color={NAVY} /></Pressable>
+    </ScreenHeader>
     <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={s.scrollContent} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.colors.primary} />}>
       <CampaignSummary campaign={campaign} />
       <Tabs active={tab} donors={donorCount} onChange={next => { setTab(next); requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false })); }} />
@@ -68,7 +65,7 @@ function Detail({ campaign, refreshing, refresh }: { campaign: CampaignDetail; r
     </ScrollView>
     <View style={s.bottomBar} onLayout={event => assistant.setBottomInset(event.nativeEvent.layout.height)}>
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!blocked }} disabled={!!blocked} onPress={() => router.push({ pathname: '/contributions/donate/[id]', params: { id: campaign.id } })} style={[s.donateButton, s.clip]}>
-        {({ pressed }) => <><ActionBackground pressed={pressed} disabled={!!blocked} radius={8} /><Text style={[s.donateButtonText, { color: blocked ? theme.buttons.disabledText : theme.buttons.primaryText }]}>{blocked ?? 'Đóng góp ngay'}</Text></>}
+        {({ pressed }) => <><ActionBackground pressed={pressed} disabled={!!blocked} radius={12} /><Text style={[s.donateButtonText, { color: blocked ? theme.buttons.disabledText : theme.buttons.primaryText }]}>{blocked ?? 'Đóng góp ngay'}</Text></>}
       </Pressable>
     </View>
   </SafeAreaView>;
@@ -88,7 +85,7 @@ function CampaignSummary({ campaign }: { campaign: CampaignDetail }) {
       <View style={s.organization}>
         <View style={s.organizationLogo}><Ionicons name="people" size={18} color={PINK} /></View>
         <View style={s.organizationCopy}>
-          <View style={s.organizationNameRow}><Text numberOfLines={1} style={s.organizationName}>{campaign.organizationName}</Text>{campaign.organizationVerified && <Ionicons accessibilityLabel="Tổ chức đã xác minh" name="checkmark-circle" size={15} color="#347CD5" />}</View>
+          <View style={s.organizationNameRow}><Text numberOfLines={1} style={s.organizationName}>{campaign.organizationName}</Text>{campaign.organizationVerified && <Ionicons accessibilityLabel="Tổ chức đã xác minh" name="checkmark-circle" size={15} color={theme.colors.blue} />}</View>
           <Text style={s.organizationType}>{campaign.organizationVerified ? 'Đơn vị tổ chức đã xác minh' : 'Đơn vị tổ chức'}</Text>
         </View>
       </View>
@@ -136,7 +133,7 @@ function Introduction({ campaign }: { campaign: CampaignDetail }) {
       <View style={s.separator} />
       <SectionTitle>Câu chuyện chiến dịch</SectionTitle>
       <Text style={s.paragraph} numberOfLines={expanded ? undefined : 4}>{story}</Text>
-      {story.length > 160 && <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)} style={s.readMoreButton}><Text style={[s.readMore, { color: '#E54698' }]}>{expanded ? 'Thu gọn' : 'Xem thêm'}</Text><Ionicons name={expanded ? 'chevron-up' : 'chevron-forward'} size={14} color="#E54698" /></Pressable>}
+      {story.length > 160 && <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)} style={s.readMoreButton}><Text style={[s.readMore, { color: theme.colors.primary }]}>{expanded ? 'Thu gọn' : 'Xem thêm'}</Text><Ionicons name={expanded ? 'chevron-up' : 'chevron-forward'} size={14} color={theme.colors.primary} /></Pressable>}
     </> : null}
     <View style={s.sectionDivider} />
     <SectionTitle>Hình ảnh thực tế</SectionTitle>
@@ -187,7 +184,7 @@ function Donors({ campaign }: { campaign: CampaignDetail }) {
   return <View style={s.tabContent}><QueryView query={query}>{({ items, total }) => <>
     <View style={s.donorHeading}><SectionTitle>Nhà hảo tâm</SectionTitle>{total > 0 && <Text style={s.donorSubtitle}>{formatNumber(total)} lượt đóng góp đã được xác nhận</Text>}</View>
     {items.length ? <ShortList items={items} initial={5} total={total} pages={query}>{item => <View key={item.id} style={s.donor}>
-      <View style={s.avatar}><Ionicons name="person" size={20} color="#77829A" /></View>
+      <View style={s.avatar}><Ionicons name="person" size={20} color={theme.colors.muted} /></View>
       <View style={s.donorCopy}><View style={s.donorTop}><Text numberOfLines={1} style={s.donorName}>{item.name}</Text><Text style={s.donorAmount}>{formatMoney(item.amountVnd)}</Text></View><Text style={s.donorTime}>{formatDateTime(item.paidAt ?? item.createdAt)}</Text>{item.message ? <Text style={s.donorMessage}>{item.message}</Text> : null}</View>
     </View>}</ShortList> : <EmptyState icon="people-outline" title="Hãy là người đóng góp đầu tiên" />}
   </>}</QueryView></View>;
@@ -197,10 +194,10 @@ function SectionTitle({ children }: { children: ReactNode }) {
   return <Text accessibilityRole="header" style={s.sectionTitle}>{children}</Text>;
 }
 function Stat({ icon, value, label }: { icon: IconName; value: string; label: string }) {
-  return <View style={s.stat}><Ionicons name={icon} size={17} color={NAVY} /><View style={s.statCopy}><Text numberOfLines={1} style={s.statValue}>{value}</Text><Text numberOfLines={2} style={s.statLabel}>{label}</Text></View></View>;
+  return <View style={s.stat}><Ionicons name={icon} size={17} color={NAVY} /><View style={s.statCopy}><Text numberOfLines={2} style={s.statValue}>{value}</Text><Text numberOfLines={2} style={s.statLabel}>{label}</Text></View></View>;
 }
 function InfoItem({ icon, title, value }: { icon: IconName; title: string; value: string }) {
-  return <View style={s.infoItem}><Ionicons name={icon} size={19} color="#526583" /><View style={s.infoCopy}><Text style={s.infoTitle}>{title}</Text><Text style={s.infoValue}>{value}</Text></View></View>;
+  return <View style={s.infoItem}><Ionicons name={icon} size={19} color={theme.colors.muted} /><View style={s.infoCopy}><Text style={s.infoTitle}>{title}</Text><Text style={s.infoValue}>{value}</Text></View></View>;
 }
 
 const s = StyleSheet.create({
@@ -210,33 +207,11 @@ const s = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FFFFFF",
   },
-  header: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-    paddingHorizontal: 6,
-    backgroundColor: "#FFFFFF",
-  },
   headerButton: {
     width: 42,
     height: 44,
     alignItems: "center",
     justifyContent: "center",
-  },
-  headerTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: "800",
-    color: NAVY,
-  },
-  headerActions: {
-    width: 84,
-    flexDirection: "row",
-    justifyContent: "flex-end",
   },
   scrollContent: {
     paddingBottom: 75,
@@ -244,7 +219,7 @@ const s = StyleSheet.create({
   hero: {
     width: "100%",
     aspectRatio: 1.72,
-    backgroundColor: "#ECEFF3",
+    backgroundColor: theme.soft.neutral,
     position: "relative",
     overflow: "hidden",
   },
@@ -263,7 +238,7 @@ const s = StyleSheet.create({
   },
   photoCountText: {
     color: "#FFFFFF",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   summary: {
@@ -272,7 +247,7 @@ const s = StyleSheet.create({
     paddingBottom: 10,
   },
   title: {
-    fontSize: 23,
+    fontSize: 22,
     lineHeight: 29,
     fontWeight: "900",
     color: NAVY,
@@ -294,7 +269,7 @@ const s = StyleSheet.create({
     height: 38,
     borderRadius: 19,
     borderWidth: 1,
-    borderColor: "#DDE3ED",
+    borderColor: theme.colors.border,
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
@@ -318,8 +293,8 @@ const s = StyleSheet.create({
   },
   organizationType: {
     marginTop: 1,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 17,
     color: MUTED,
   },
   moneyRow: {
@@ -333,7 +308,7 @@ const s = StyleSheet.create({
     alignItems: "baseline",
   },
   raised: {
-    fontSize: 22,
+    fontSize: 20,
     lineHeight: 27,
     fontWeight: "900",
     color: PINK,
@@ -350,14 +325,14 @@ const s = StyleSheet.create({
   progressTrack: {
     marginTop: 8,
     height: 7,
-    backgroundColor: "#E9EBF1",
+    backgroundColor: theme.soft.neutral,
     borderRadius: 10,
     overflow: "hidden",
   },
   progressFill: {
     height: "100%",
     backgroundColor: PINK,
-    borderRadius: 10,
+    borderRadius: 12,
   },
   stats: {
     marginTop: 17,
@@ -375,15 +350,15 @@ const s = StyleSheet.create({
     minWidth: 0,
   },
   statValue: {
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 17,
     fontWeight: "800",
     color: NAVY,
   },
   statLabel: {
     marginTop: 1,
-    fontSize: 11,
-    lineHeight: 13,
+    fontSize: 12,
+    lineHeight: 17,
     color: MUTED,
   },
   statDivider: {
@@ -407,14 +382,14 @@ const s = StyleSheet.create({
     paddingHorizontal: 4,
   },
   tabText: {
-    fontSize: 11,
-    lineHeight: 14,
-    color: "#59657B",
+    fontSize: 12,
+    lineHeight: 18,
+    color: theme.colors.muted,
     textAlign: "center",
   },
   tabTextActive: {
     color: PINK,
-    fontWeight: "800",
+    fontWeight: "700",
   },
   tabIndicator: {
     position: "absolute",
@@ -430,7 +405,7 @@ const s = StyleSheet.create({
     paddingTop: 16,
   },
   sectionTitle: {
-    fontSize: 17,
+    fontSize: 16,
     lineHeight: 23,
     fontWeight: "800",
     color: NAVY,
@@ -451,10 +426,10 @@ const s = StyleSheet.create({
     gap: 2,
   },
   readMore: {
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 12,
+    lineHeight: 17,
     fontWeight: "700",
-    color: "#347CD5",
+    color: theme.colors.blue,
   },
   infoGrid: {
     marginTop: 14,
@@ -486,8 +461,8 @@ const s = StyleSheet.create({
   },
   infoValue: {
     marginTop: 2,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 17,
     color: MUTED,
   },
   separator: {
@@ -535,13 +510,13 @@ const s = StyleSheet.create({
     flex: 1,
     height: 7,
     borderRadius: 10,
-    backgroundColor: "#E9EBF1",
+    backgroundColor: theme.soft.neutral,
     overflow: "hidden",
   },
   fundProgressFill: {
     height: "100%",
     backgroundColor: PINK,
-    borderRadius: 10,
+    borderRadius: 12,
   },
   fundPercent: {
     fontSize: 14,
@@ -585,7 +560,7 @@ const s = StyleSheet.create({
   },
   donorSubtitle: {
     marginTop: -3,
-    fontSize: 11,
+    fontSize: 12,
     color: MUTED,
   },
   donor: {
@@ -599,7 +574,7 @@ const s = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#F0F2F6",
+    backgroundColor: theme.soft.neutral,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -624,14 +599,14 @@ const s = StyleSheet.create({
   },
   donorTime: {
     marginTop: 2,
-    fontSize: 11,
-    color: "#9098A7",
+    fontSize: 12,
+    color: theme.colors.muted,
   },
   donorMessage: {
     marginTop: 5,
-    fontSize: 11,
-    lineHeight: 16,
-    color: "#5C6678",
+    fontSize: 12,
+    lineHeight: 17,
+    color: theme.colors.muted,
   },
   bottomBar: {
     position: "absolute",
@@ -641,25 +616,25 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 7,
     paddingBottom: 14,
-    backgroundColor: "#FFFFFFFA",
+    backgroundColor: theme.colors.surface,
     borderTopWidth: 1,
     borderTopColor: BORDER,
   },
   donateButton: {
-    height: 44,
-    borderRadius: 8,
+    height: 48,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: theme.buttons.secondaryBackground,
   },
   donateButtonText: {
-    fontSize: 13,
-    fontWeight: "800",
+    fontSize: 15,
+    fontWeight: "700",
     color: theme.buttons.primaryText,
   },
   sectionDivider: {
     height: 1,
-    backgroundColor: "#E6E8EC",
+    backgroundColor: theme.soft.neutral,
     marginTop: 14,
     marginBottom: 14,
   },
@@ -672,26 +647,26 @@ const s = StyleSheet.create({
     flex: 1,
     minHeight: 105,
     padding: 11,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E7EAF0",
+    borderColor: theme.colors.border,
     backgroundColor: "#FFFFFF",
   },
   evidenceIconBlue: {
     width: 34,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#EAF4FF",
+    backgroundColor: theme.soft.blue,
   },
   evidenceIconPink: {
     width: 34,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FCEAF6",
+    backgroundColor: theme.soft.pink,
   },
   evidenceTitle: {
     marginTop: 8,
@@ -707,8 +682,8 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
   },
   evidenceCount: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 17,
     color: MUTED,
   },
 });

@@ -26,8 +26,5 @@ export function KissThanks() {
 }
 const s = StyleSheet.create({
   art: { width: 160, height: 132, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center' },
   halo: { position: 'absolute', width: 120, height: 120, top: 6, alignItems: 'center', justifyContent: 'center' },
-  face: { fontSize: 52, lineHeight: 66 },
-  heart: { position: 'absolute', left: 95, top: 70 },
 });

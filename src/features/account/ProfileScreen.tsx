@@ -1,5 +1,5 @@
 import { ActionBackground as BrandActionBackground } from '../../components/ui';
-import { theme as buttonTheme } from '../../theme/tokens';
+import { theme } from '../../theme/tokens';
 import {
   useRef,
   useState,
@@ -17,8 +17,7 @@ import { Text } from "../../components/Text";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { router, Stack } from "expo-router";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Stack } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 
 import { QueryView } from "../../components/AsyncStates";
@@ -28,13 +27,14 @@ import type { Profile } from "../../lib/api/types";
 import { uploadImage } from "../../lib/api/upload";
 import { toDisplayBirthday } from "../../lib/format";
 import { Avatar } from "../../components/Avatar";
-import { keys, useAction, useProfile } from "../../lib/queries";
+import { keys, useAction, useProfile, useRoleLabel } from "../../lib/queries";
 import { openAccount } from "./navigation";
 import { showMessage } from '../../lib/confirm';
+import { ScreenHeader } from '../../components/ScreenHeader';
 
-const ink = "#0B2854";
-const muted = "#637A98";
-const pink = "#CC168F";
+const ink = theme.colors.text;
+const muted = theme.colors.muted;
+const pink = theme.colors.primary;
 
 type Detail = {
   label: string;
@@ -352,6 +352,7 @@ export default function ProfileScreen() {
 }
 
 function ProfileView({ profile }: { profile: Profile }) {
+  const role = useRoleLabel();
   const savePhoto = useAction(async (uri: string) => request<unknown>("/me/profile", { method: "PATCH", body: { avatarUrl: await uploadImage(uri) } }), [keys.profile]);
 
   const { width, fontScale } = useWindowDimensions();
@@ -398,14 +399,7 @@ function ProfileView({ profile }: { profile: Profile }) {
 
   return (
     <LinearGradient
-      colors={[
-        "#F9DFF0",
-        "#F3E7FB",
-        "#E6F0FF",
-        "#DCEEFF",
-      ]}
-      locations={[0, 0.24, 0.62, 1]}
-      style={s.fill}
+      colors={theme.gradients.page} style={s.fill}
     >
       <BackgroundDecor u={u} />
       <Stack.Screen
@@ -420,41 +414,7 @@ function ProfileView({ profile }: { profile: Profile }) {
       >
         {/* ================= HEADER ================= */}
 
-        <View style={s.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Quay lại"
-            style={s.back}
-            onPress={() =>
-              router.canGoBack()
-                ? router.back()
-                : router.replace("/account")
-            }
-          >
-            <Ionicons
-              name="chevron-back"
-              size={30}
-              color={pink}
-            />
-          </Pressable>
-
-          <Text
-            accessibilityRole="header"
-            style={[
-              s.title,
-              {
-                fontSize: Math.max(
-                  24,
-                  42 * u,
-                ),
-              },
-            ]}
-          >
-            Hồ sơ cá nhân
-          </Text>
-
-          <View style={s.back} />
-        </View>
+        <ScreenHeader title="Hồ sơ cá nhân" fallback="/account" />
 
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -547,7 +507,7 @@ function ProfileView({ profile }: { profile: Profile }) {
                     },
                   ]}
                 >
-                  Tình nguyện viên
+                  {role}
                 </Text>
               </View>
 
@@ -669,12 +629,12 @@ function ProfileView({ profile }: { profile: Profile }) {
   ])(state), { overflow: 'hidden', borderColor: 'transparent' }]}
 ><BrandActionBackground radius={0} disabled={false} />
   <LinearGradient
-    colors={buttonTheme.buttons.gradient}
+    colors={theme.buttons.gradient}
     start={{ x: 0, y: 0 }}
     end={{ x: 1, y: 0 }}
     style={s.bottomEditGradient}
   >
-    <Text style={[s.bottomEditText, { color: buttonTheme.buttons.primaryText }]}>
+    <Text style={[s.bottomEditText, { color: theme.buttons.primaryText }]}>
       Chỉnh sửa hồ sơ
     </Text>
   </LinearGradient>
@@ -694,30 +654,6 @@ const s = StyleSheet.create({
     flex: 1,
   },
 
-  header: {
-    height: 68,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  back: {
-    width: 52,
-    height: 52,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  title: {
-    flex: 1,
-    textAlign: "center",
-    fontWeight: "800",
-    color: ink,
-    letterSpacing: -0.6,
-  },
-
   content: {
     width: "100%",
     maxWidth: 640,
@@ -726,7 +662,7 @@ const s = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "#FFFFFFF6",
+    backgroundColor: theme.colors.surface,
 
     shadowColor: "#8FA8C8",
     shadowOffset: {
@@ -764,8 +700,8 @@ const s = StyleSheet.create({
 
   role: {
     alignSelf: "flex-start",
-    borderRadius: 30,
-    backgroundColor: "#FDEAF7",
+    borderRadius: 24,
+    backgroundColor: theme.soft.pink,
   },
 
   roleText: {
@@ -812,7 +748,7 @@ const s = StyleSheet.create({
   divider: {
     borderBottomWidth:
       StyleSheet.hairlineWidth,
-    borderBottomColor: "#DCE4EF",
+    borderBottomColor: theme.colors.border,
   },
 
   auto: {
@@ -828,7 +764,7 @@ const s = StyleSheet.create({
   },
 
   tag: {
-    backgroundColor: "#F2F4F8",
+    backgroundColor: theme.soft.neutral,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -869,7 +805,7 @@ const s = StyleSheet.create({
   },
   
   bottomEditText: {
-    color: "#122453",
+    color: theme.colors.text,
     fontSize: 15,
     fontWeight: "700",
   },

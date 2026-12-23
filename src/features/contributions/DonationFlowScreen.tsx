@@ -19,19 +19,20 @@ import { openAccount } from '../account/navigation';
 import { useAssistant, useAssistantContext } from '../assistant/Assistant';
 import { KissThanks } from './KissThanks';
 import { amountError, donationBlock, isPaid, isWaiting } from './model';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ScreenHeader } from '../../components/ScreenHeader';
 
 /*
  * Luồng quyên góp: nhập số tiền → xác nhận → chuyển khoản → cảm ơn.
  * Mã khoản quyên góp nằm trên URL (?donation=…) nên có thể mở lại đúng mã chuyển
  * khoản từ Lịch sử. Màn cảm ơn chỉ hiện khi backend báo ngân hàng đã xác nhận.
  */
-const PINK = '#E957AE';
-const BLUE = '#347CD5';
-const NAVY = '#122453';
-const TEXT = '#22304A';
-const MUTED = '#748097';
-const BORDER = '#E8EBF1';
-const BG = '#FFFFFF';
+const PINK = theme.colors.primary;
+const BLUE = theme.colors.blue;
+const NAVY = theme.colors.text;
+const TEXT = theme.colors.text;
+const MUTED = theme.colors.muted;
+const BORDER = theme.colors.border;
 const QUICK_AMOUNTS = [20000, 50000, 100000, 200000, 500000];
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -41,6 +42,7 @@ export default function DonationFlowScreen() {
   const params = useLocalSearchParams<{ id: string; amount?: string; donation?: string }>();
   const campaign = useCampaign(params.id);
   const summary = useDonationSummary(params.id);
+  const payment = useDonation(params.donation);
   const [draft, setDraft] = useState<Draft>({ amount: /^\d+$/.test(params.amount ?? '') ? params.amount! : '100000', message: '', anonymous: false });
   const [confirming, setConfirming] = useState(false);
   useAssistantContext('Quyên góp', { donationStep: params.donation ? 'payment' : confirming ? 'confirm' : 'amount', campaignId: params.id });
@@ -49,13 +51,9 @@ export default function DonationFlowScreen() {
     else if (router.canGoBack()) router.back();
     else router.replace('/contributions');
   };
-  const title = params.donation ? 'Chuyển khoản đóng góp' : confirming ? 'Xác nhận đóng góp' : 'Đóng góp';
-  return <SafeAreaView style={s.safe} edges={['top', 'left', 'right', 'bottom']}>
-    <View style={s.header}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={back} style={s.headerButton}><Ionicons name="chevron-back" size={26} color={NAVY} /></Pressable>
-      <Text accessibilityRole="header" numberOfLines={1} style={s.headerTitle}>{title}</Text>
-      <View style={s.headerRight}><Ionicons name="heart" size={22} color="#F4B8DB" /></View>
-    </View>
+  const title = params.donation ? (payment.data && isPaid(payment.data.donationStatus) ? 'Đóng góp thành công' : 'Chuyển khoản đóng góp') : confirming ? 'Xác nhận đóng góp' : 'Đóng góp';
+  return <LinearGradient colors={theme.gradients.page} style={s.fill}><SafeAreaView style={s.fill} edges={['top', 'left', 'right', 'bottom']}>
+    <ScreenHeader title={title} onBack={back} />
     <SignedIn copy="Đăng nhập để NOI ghi nhận và gửi xác nhận khoản đóng góp cho bạn.">
       <QueryView query={campaign}>{item => params.donation
         ? <PaymentStep campaign={item} donationId={params.donation} />
@@ -67,11 +65,11 @@ export default function DonationFlowScreen() {
             : <AmountStep campaign={item} limits={limits} draft={draft} setDraft={setDraft} onContinue={() => setConfirming(true)} />;
         }}</QueryView>}</QueryView>
     </SignedIn>
-  </SafeAreaView>;
+  </SafeAreaView></LinearGradient>;
 }
 
-function CampaignMiniCard({ campaign, compact = false }: { campaign: CampaignDetail; compact?: boolean }) {
-  return <View style={s.campaignCard}>
+function CampaignMiniCard({ campaign, compact = false, plain = false }: { campaign: CampaignDetail; compact?: boolean; plain?: boolean }) {
+  return <View style={[s.campaignCard, plain && { padding: 0 }]}>
     <CampaignImage value={campaign.coverImageUrl} category={campaign.category} style={compact ? s.campaignImageSmall : s.campaignImage} />
     <View style={s.campaignCopy}>
       {!compact && campaign.category ? <View style={s.categoryBadge}><Text style={s.categoryText}>{campaign.category}</Text></View> : null}
@@ -102,7 +100,7 @@ function AmountStep({ campaign, limits, draft, setDraft, onContinue }: { campaig
         })}</View>
         <SectionHeading icon="chatbubble-ellipses-outline" title="Lời nhắn" note="(không bắt buộc)" />
         <View style={s.messageBox}>
-          <TextInput accessibilityLabel="Lời nhắn" multiline maxLength={200} value={draft.message} onChangeText={message => setDraft({ ...draft, message })} placeholder="Gửi một lời nhắn yêu thương đến chiến dịch..." placeholderTextColor="#A2AABC" style={s.messageInput} />
+          <TextInput accessibilityLabel="Lời nhắn" multiline maxLength={200} value={draft.message} onChangeText={message => setDraft({ ...draft, message })} placeholder="Gửi một lời nhắn yêu thương đến chiến dịch..." placeholderTextColor={theme.colors.subtle} style={s.messageInput} />
           <Text style={s.counter}>{draft.message.length}/200</Text>
         </View>
         {limits.allowAnonymous && <View style={s.anonymousRow}>
@@ -190,7 +188,7 @@ function ExpiredStep({ campaign, donation }: { campaign: CampaignDetail; donatio
     <View style={s.paymentNotice}><Ionicons name="time-outline" size={23} color={BLUE} /><Text style={s.paymentNoticeText}>Mã chuyển khoản này đã hết hạn. Nếu bạn đã chuyển tiền, hãy gửi yêu cầu hỗ trợ kèm mã {donation.reference}.</Text></View>
     <View style={s.stack}>
       <Button title="Tạo khoản đóng góp mới" onPress={() => router.replace({ pathname: '/contributions/donate/[id]', params: { id: campaign.id, amount: String(donation.amountVnd) } })} />
-      <Button title="Liên hệ hỗ trợ" onPress={() => openAccount('support')} />
+      <Button secondary title="Liên hệ hỗ trợ" onPress={() => openAccount('support')} />
     </View>
   </ScrollView>;
 }
@@ -205,7 +203,7 @@ function SuccessStep({ campaign, donation }: { campaign: CampaignDetail; donatio
       <Text accessibilityRole="header" style={s.successTitle}>Cảm ơn bạn{'\n'}đã đóng góp!</Text>
       <Text style={s.successDescription}>Sự chung tay của bạn giúp tạo nên những thay đổi tích cực cho cộng đồng.</Text>
       <View style={s.receiptCard}>
-        <CampaignMiniCard campaign={campaign} compact />
+        <CampaignMiniCard campaign={campaign} compact plain />
         <ConfirmRow label="Số tiền đã nhận" value={formatMoney(donation.receivedAmountVnd)} highlight />
         <ConfirmRow label="Thời gian" value={formatDateTime(donation.paidAt)} />
         <ConfirmRow label="Mã đối chiếu" value={donation.reference} />
@@ -243,26 +241,22 @@ function useFooterInset() {
 function BottomButton({ title, onPress, disabled = false }: { title: string; onPress: () => void; disabled?: boolean }) {
   const setBottomInset = useFooterInset();
   return <View style={s.bottomBar} onLayout={event => setBottomInset(event.nativeEvent.layout.height)}><Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[s.continueButton, s.continuePressable]}>
-    {({ pressed }) => <><ActionBackground radius={14} pressed={pressed} disabled={disabled} /><Text style={[s.continueButtonText, { color: disabled ? theme.buttons.disabledText : theme.buttons.primaryText }]}>{title}</Text><Ionicons name="arrow-forward" size={21} color={disabled ? theme.buttons.disabledText : theme.buttons.primaryText} /></>}
+    {({ pressed }) => <><ActionBackground radius={12} pressed={pressed} disabled={disabled} /><Text style={[s.continueButtonText, { color: disabled ? theme.buttons.disabledText : theme.buttons.primaryText }]}>{title}</Text><Ionicons name="arrow-forward" size={21} color={disabled ? theme.buttons.disabledText : theme.buttons.primaryText} /></>}
   </Pressable></View>;
 }
 
 const s = StyleSheet.create({
   fill: { flex: 1 },
   stack: { gap: 10 },
-  problem: { marginTop: 6, marginBottom: 6, fontSize: 12, lineHeight: 18, color: '#B12C5F' },
+  problem: { marginTop: 6, marginBottom: 6, fontSize: 12, lineHeight: 18, color: theme.colors.danger },
   qrWrap: { alignItems: 'center', paddingVertical: 14 },
   qr: { width: 240, height: 240 },
   qrFallback: { padding: 14, fontSize: 12, lineHeight: 18, color: MUTED },
   copyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
-  copyButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 8, backgroundColor: '#EFF7FF' },
-  successFooter: { flexDirection: 'row', gap: 9, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 6 },
-  successAction: { flex: 1, minHeight: 40, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 10 },
+  copyButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 8, backgroundColor: theme.soft.blue },
+  successFooter: { flexDirection: 'row', gap: 9, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
+  successAction: { flex: 1, minHeight: 44, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 10 },
   successActionText: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: '#FFFFFF', textAlign: 'center' },
-  safe: {
-    flex: 1,
-    backgroundColor: BG,
-  },
   center: {
     flex: 1,
     gap: 16,
@@ -274,38 +268,15 @@ const s = StyleSheet.create({
     fontSize: 15,
     color: MUTED,
   },
-  header: {
-    height: 58,
-    flexDirection: "row",
-    alignItems: "center",
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: BORDER,
-    paddingHorizontal: 12,
-    backgroundColor: "#FFFFFF",
-  },
-  headerButton: {
-    width: 42,
-    height: 42,
-    justifyContent: "center",
-    alignItems: "flex-start",
-  },
-  headerTitle: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 17,
-    fontWeight: "800",
-    color: NAVY,
-  },
-  headerRight: {
-    width: 42,
-    alignItems: "flex-end",
-  },
   content: {
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 8,
   },
   campaignCard: {
+    padding: 12,
+    borderRadius: 20,
+    backgroundColor: theme.colors.surface,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
@@ -319,7 +290,7 @@ const s = StyleSheet.create({
   campaignImageSmall: {
     width: 82,
     height: 68,
-    borderRadius: 10,
+    borderRadius: 12,
   },
   campaignCopy: {
     flex: 1,
@@ -330,23 +301,23 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: "#FDEAF5",
+    backgroundColor: theme.soft.pink,
     marginBottom: 6,
   },
   categoryText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     color: PINK,
   },
   campaignTitle: {
-    fontSize: 17,
+    fontSize: 16,
     lineHeight: 22,
     fontWeight: "800",
     color: NAVY,
   },
   campaignOrg: {
     marginTop: 5,
-    fontSize: 11.5,
+    fontSize: 12,
     lineHeight: 16,
     color: MUTED,
   },
@@ -357,7 +328,7 @@ const s = StyleSheet.create({
     marginTop: 7,
   },
   donorText: {
-    fontSize: 11,
+    fontSize: 12,
     color: MUTED,
   },
   sectionHeading: {
@@ -373,14 +344,14 @@ const s = StyleSheet.create({
     color: NAVY,
   },
   sectionNote: {
-    fontSize: 11.5,
+    fontSize: 12,
     color: MUTED,
   },
   amountInput: {
     height: 64,
     borderWidth: 1,
-    borderColor: "#DDE1E9",
-    borderRadius: 10,
+    borderColor: theme.colors.border,
+    borderRadius: 12,
     paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
@@ -393,7 +364,7 @@ const s = StyleSheet.create({
     color: NAVY,
   },
   currency: {
-    fontSize: 22,
+    fontSize: 20,
     color: MUTED,
   },
   quickGrid: {
@@ -404,18 +375,19 @@ const s = StyleSheet.create({
     marginBottom: 20,
   },
   quickAmount: {
-    width: "31.5%",
-    minHeight: 45,
+    flexGrow: 1,
+    flexBasis: "30%",
+    minHeight: 44,
     borderWidth: 1,
     borderColor: BORDER,
-    borderRadius: 9,
+    borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#FFFFFF",
   },
   quickAmountSelected: {
-    borderColor: theme.buttons.text,
-    backgroundColor: theme.buttons.secondaryBackground,
+    borderColor: theme.colors.selectedBorder,
+    backgroundColor: theme.colors.primarySoft,
   },
   quickAmountText: {
     fontSize: 13,
@@ -423,13 +395,13 @@ const s = StyleSheet.create({
     color: NAVY,
   },
   quickAmountTextSelected: {
-    color: theme.buttons.text,
+    color: theme.colors.primary,
   },
   messageBox: {
     height: 100,
     borderWidth: 1,
     borderColor: BORDER,
-    borderRadius: 10,
+    borderRadius: 12,
     padding: 12,
     marginBottom: 8,
     backgroundColor: "#FFFFFF",
@@ -443,8 +415,8 @@ const s = StyleSheet.create({
   },
   counter: {
     textAlign: "right",
-    fontSize: 11,
-    color: "#98A1B3",
+    fontSize: 12,
+    color: theme.colors.subtle,
   },
   anonymousRow: {
     flexDirection: "row",
@@ -463,30 +435,31 @@ const s = StyleSheet.create({
   },
   rowDescription: {
     marginTop: 3,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 17,
     color: MUTED,
   },
   trustBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#FFF1FA",
-    borderRadius: 10,
+    backgroundColor: theme.soft.pink,
+    borderRadius: 12,
     padding: 11,
     marginTop: 12,
   },
   trustText: {
     flex: 1,
-    fontSize: 11.5,
+    fontSize: 12,
     lineHeight: 17,
     color: TEXT,
   },
   confirmTable: {
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: BORDER,
-    marginBottom: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: 20,
+    backgroundColor: theme.colors.surface,
+    marginBottom: 14,
   },
   confirmRow: {
     minHeight: 50,
@@ -499,25 +472,23 @@ const s = StyleSheet.create({
     paddingVertical: 10,
   },
   confirmLabel: {
-    fontSize: 12,
+    fontSize: 13,
     color: MUTED,
   },
   confirmValue: {
     flex: 1,
     textAlign: "right",
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "600",
     color: NAVY,
   },
   confirmHighlight: {
     fontSize: 18,
     fontWeight: "800",
-    color: BLUE,
+    color: PINK,
   },
   bankCard: {
-    borderWidth: 1,
-    borderColor: BORDER,
-    borderRadius: 11,
+    borderRadius: 20,
     overflow: "hidden",
     marginBottom: 14,
     backgroundColor: "#FFFFFF",
@@ -528,7 +499,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 12,
-    backgroundColor: "#F8FBFF",
+    backgroundColor: theme.soft.neutral,
   },
   bankHeaderTitle: {
     flex: 1,
@@ -537,9 +508,9 @@ const s = StyleSheet.create({
     color: NAVY,
   },
   vietqr: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: "900",
-    color: "#D71920",
+    color: theme.colors.danger,
   },
   bankInfo: {
     paddingHorizontal: 14,
@@ -547,13 +518,13 @@ const s = StyleSheet.create({
   },
   bankLabel: {
     marginTop: 5,
-    fontSize: 11,
+    fontSize: 12,
     color: MUTED,
   },
   bankValue: {
     marginTop: 1,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: "600",
     color: NAVY,
   },
@@ -571,8 +542,8 @@ const s = StyleSheet.create({
     flexDirection: "row",
     gap: 9,
     padding: 12,
-    borderRadius: 10,
-    backgroundColor: "#EEF7FF",
+    borderRadius: 12,
+    backgroundColor: theme.soft.blue,
   },
   noteTitle: {
     fontSize: 13,
@@ -581,16 +552,16 @@ const s = StyleSheet.create({
   },
   noteText: {
     marginTop: 4,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 12,
+    lineHeight: 17,
     color: MUTED,
   },
   paymentNotice: {
     flexDirection: "row",
     gap: 9,
     padding: 14,
-    borderRadius: 10,
-    backgroundColor: "#F2F8FF",
+    borderRadius: 12,
+    backgroundColor: theme.soft.blue,
     marginBottom: 14,
   },
   paymentNoticeText: {
@@ -609,7 +580,7 @@ const s = StyleSheet.create({
   },
   continueButton: {
     height: 54,
-    borderRadius: 14,
+    borderRadius: 12,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -621,14 +592,14 @@ const s = StyleSheet.create({
     color: theme.buttons.primaryText,
   },
   successContent: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 12,
   },
   successTitle: {
     marginTop: 8,
     textAlign: "center",
-    fontSize: 27,
+    fontSize: 28,
     lineHeight: 33,
     fontWeight: "900",
     color: NAVY,
@@ -643,10 +614,8 @@ const s = StyleSheet.create({
   },
   receiptCard: {
     marginTop: 20,
-    borderWidth: 1,
-    borderColor: BORDER,
-    borderRadius: 14,
-    padding: 12,
+    borderRadius: 20,
+    padding: 14,
     backgroundColor: "#FFFFFF",
   },
   successNotice: {
@@ -655,17 +624,17 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     padding: 12,
-    borderRadius: 10,
-    backgroundColor: "#FFF1FA",
+    borderRadius: 12,
+    backgroundColor: theme.soft.pink,
   },
   successNoticeText: {
     flex: 1,
-    fontSize: 11.5,
+    fontSize: 12,
     lineHeight: 17,
     color: TEXT,
   },
   continuePressable: {
-    borderRadius: 14,
+    borderRadius: 12,
     overflow: "hidden",
   },
 });
