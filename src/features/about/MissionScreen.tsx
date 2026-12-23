@@ -1,20 +1,20 @@
 import { Logo } from "../../components/Logo";
-import { useAboutTypography } from './aboutTypography';
 import { type PropsWithChildren } from "react";
 import {
   Image,
   ScrollView,
   StyleSheet,
   View,
-  Pressable,
   useWindowDimensions,
 } from "react-native";
 import { Text } from "../../components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
-import { router, Stack } from "expo-router";
+import { Stack } from "expo-router";
 import { useAssistantContext } from "../assistant/Assistant";
+import { ScreenHeader } from '../../components/ScreenHeader';
+import { theme } from '../../theme/tokens';
 
 
 
@@ -45,14 +45,11 @@ function PinkCard({ children, scale }: PropsWithChildren<{ scale: number }>) {
   );
 }
 export default function MissionScreen() {
-  const typography = useAboutTypography();
   const { width } = useWindowDimensions();
   const u = Math.min(width, 520) / 853;
 
   const s = styles(u);
   useAssistantContext("Sứ mệnh", { page: "Sứ mệnh", ...copy });
-  const back = () =>
-    router.canGoBack() ? router.back() : router.replace("/about");
   const label = (text: string) => (
     <View style={s.labelRow}>
       <Text style={s.label}>{text}</Text>
@@ -74,13 +71,13 @@ export default function MissionScreen() {
       <Ionicons
         name="leaf"
         size={44 * u}
-        color="#82B99C"
+        color={theme.colors.success}
         style={{ transform: [{ rotate: "-38deg" }] }}
       />
       <Ionicons
         name="leaf"
         size={35 * u}
-        color="#A5CFB3"
+        color={theme.colors.success}
         style={{
           marginLeft: 24 * u,
           marginTop: -14 * u,
@@ -91,23 +88,12 @@ export default function MissionScreen() {
   );
   return (
     <LinearGradient
-      colors={["#FFF4FC", "#F5F5FF", "#EFF7FF", "#FFF1FB"]}
+      colors={theme.gradients.pale}
       style={s.fill}
     >
       <Stack.Screen options={{ headerShown: false }} />
       <SafeAreaView edges={["top", "left", "right"]} style={s.fill}>
-        <View style={s.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Quay lại Về NOI"
-            onPress={back}
-            style={s.back}
-          >
-            <Ionicons name="chevron-back" size={23} color="#123A70" />
-          </Pressable>
-          <Text style={[s.headerTitle, typography.header]}>Sứ mệnh</Text>
-          <View style={s.back} />
-        </View>
+        <ScreenHeader title="Sứ mệnh" fallback="/about" />
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={s.content}
@@ -140,7 +126,7 @@ export default function MissionScreen() {
             <Ionicons
               name="leaf"
               size={28 * u}
-              color="#92C7AB"
+              color={theme.colors.success}
               style={s.floatingLeaf}
             />
           </View>
@@ -177,26 +163,26 @@ export default function MissionScreen() {
                     {
                       title: "Kết nối",
                       icon: "heart-outline",
-                      color: "#E94EA9",
-                      bg: "#F8C4DE",
+                      color: theme.colors.primary,
+                      bg: theme.soft.pinkStrong,
                     },
                     {
                       title: "Chia sẻ",
                       icon: "people",
-                      color: "#409CEA",
-                      bg: "#CCE6FF",
+                      color: theme.colors.blue,
+                      bg: theme.soft.blue,
                     },
                     {
                       title: "Hành động",
                       icon: "leaf",
-                      color: "#19AA6A",
-                      bg: "#D0F2D5",
+                      color: theme.colors.success,
+                      bg: theme.soft.successStrong,
                     },
                     {
                       title: "Bền vững",
                       icon: "flower-outline",
-                      color: "#F59828",
-                      bg: "#FCE8CC",
+                      color: theme.colors.warning,
+                      bg: theme.soft.warningStrong,
                     },
                   ] as const
                 ).map((value) => (
@@ -273,8 +259,6 @@ export default function MissionScreen() {
             </View>
             <View style={s.logoBlock}>
               <Logo size={88 * u} decorative />
-              <Text style={s.tagline}>Cùng nhau lan tỏa.</Text>
-              <View style={s.logoUnderline} />
             </View>
           </View>
           <View pointerEvents="none" style={s.waves}>
@@ -288,6 +272,8 @@ export default function MissionScreen() {
   );
 }
 const styles = (u: number) => {
+  // Chữ đọc không nhỏ hơn 12 điểm trên máy hẹp.
+  const t = Math.max(u, 0.43);
   const serif = "Lora_400Regular";
   const italic = "Lora_400Regular_Italic";
 
@@ -312,7 +298,7 @@ const styles = (u: number) => {
       textAlign: "center",
       fontSize: 36 * u,
       fontWeight: "700",
-      color: "#10376E",
+      color: theme.colors.text,
     },
     content: {
       width: "100%",
@@ -324,9 +310,9 @@ const styles = (u: number) => {
     pink: {
       fontFamily: italic,
       fontWeight: "400",
-      color: "#EE579D",
+      color: theme.colors.primary,
     },
-    blue: { color: "#3287E2" },
+    blue: { color: theme.colors.blue },
     center: { textAlign: "center" },
     hero: { paddingTop: 5 * u, overflow: "hidden" },
     heroTitle: {
@@ -336,13 +322,13 @@ const styles = (u: number) => {
       fontWeight: "400",
       letterSpacing: -1 * u,
       textAlign: "center",
-      color: "#0C2D67",
+      color: theme.colors.text,
     },
-    heart: { fontWeight: "400", color: "#EF47AF" },
+    heart: { fontWeight: "400", color: theme.colors.primary },
     heroUnderline: {
       width: 127 * u,
       height: 4 * u,
-      backgroundColor: "#EF4EAE",
+      backgroundColor: theme.colors.primary,
       borderRadius: 8 * u,
       alignSelf: "center",
       marginLeft: 120 * u,
@@ -350,9 +336,9 @@ const styles = (u: number) => {
       marginTop: 7 * u,
     },
     heroCopy: {
-      fontSize: 28 * u,
-      lineHeight: 40 * u,
-      color: "#365D8A",
+      fontSize: 28 * t,
+      lineHeight: 40 * t,
+      color: theme.colors.muted,
       textAlign: "center",
       marginHorizontal: 61 * u,
       marginTop: 20 * u,
@@ -363,7 +349,7 @@ const styles = (u: number) => {
       width: 180 * u,
       height: 240 * u,
       borderRadius: 120 * u,
-      backgroundColor: "#FFE1F8",
+      backgroundColor: theme.soft.pink,
       left: -75 * u,
       top: 68 * u,
     },
@@ -372,7 +358,7 @@ const styles = (u: number) => {
       width: 180 * u,
       height: 220 * u,
       borderRadius: 120 * u,
-      backgroundColor: "#D4E7FF",
+      backgroundColor: theme.soft.blue,
       right: -105 * u,
       top: 12 * u,
     },
@@ -400,7 +386,7 @@ const styles = (u: number) => {
       width: 250 * u,
       height: 65 * u,
       borderRadius: 100 * u,
-      backgroundColor: "#E4EFFF",
+      backgroundColor: theme.soft.blue,
       left: -60 * u,
       bottom: -30 * u,
       transform: [{ rotate: "16deg" }],
@@ -410,7 +396,7 @@ const styles = (u: number) => {
       width: 310 * u,
       height: 65 * u,
       borderRadius: 130 * u,
-      backgroundColor: "#EEEFFF",
+      backgroundColor: theme.soft.blue,
       right: -50 * u,
       bottom: -25 * u,
       transform: [{ rotate: "-14deg" }],
@@ -444,15 +430,15 @@ const styles = (u: number) => {
       fontSize: 80 * u,
       lineHeight: 90 * u,
       fontWeight: "800",
-      color: "#F6BCF2",
+      color: theme.soft.pinkStrong,
     },
     quoteText: {
       position: "absolute",
       top: 26 * u,
       left: 86 * u,
       color: "#FFFFFF",
-      fontSize: 28 * u,
-      lineHeight: 35 * u,
+      fontSize: 28 * t,
+      lineHeight: 35 * t,
       fontFamily: italic,
       transform: [{ rotate: "-4deg" }],
     },
@@ -487,9 +473,9 @@ const styles = (u: number) => {
       width: "100%",
       textAlign: "center",
     
-      color: "#123970",
-      fontSize: 25 * u,
-      lineHeight: 30 * u,
+      color: theme.colors.text,
+      fontSize: 27 * t,
+      lineHeight: 34 * t,
       fontWeight: "700",
       letterSpacing: 0.25 * u,
     },
@@ -498,17 +484,17 @@ const styles = (u: number) => {
       width: 250 * u,
       height: 5 * u,
       borderRadius: 2 * u,
-      backgroundColor: "#F281C5",
+      backgroundColor: theme.colors.primary,
       marginTop: 5 * u,
     },
     sectionTitle: {
-      color: "#113971",
+      color: theme.colors.text,
       fontSize: 36 * u,
       lineHeight: 43 * u,
       fontWeight: "700",
       textAlign: "center",
     },
-    body: { color: "#48658C", fontSize: 28 * u, lineHeight: 40 * u, textAlign: "left" },
+    body: { color: theme.colors.muted, fontSize: 28 * t, lineHeight: 40 * t, textAlign: "left" },
     values: {
       flexDirection: "row",
       gap: 13 * u,
@@ -536,7 +522,7 @@ const styles = (u: number) => {
       alignItems: "center",
       justifyContent: "center",
     },
-    valueTitle: { fontSize: 28 * u, lineHeight: 38 * u, color: "#233F6B" },
+    valueTitle: { fontSize: 28 * t, lineHeight: 38 * t, color: theme.colors.text },
     whySection: { marginTop: 0 * u },
     whyCopy: {
       marginHorizontal: 35 * u,
@@ -548,9 +534,9 @@ const styles = (u: number) => {
       zIndex: 1,
     },
     whyBody: {
-      color: "#42618C",
-      fontSize: 28 * u,
-      lineHeight: 40 * u,
+      color: theme.colors.muted,
+      fontSize: 28 * t,
+      lineHeight: 40 * t,
       textAlign: "left",
     },
     communityFrame: {
@@ -587,7 +573,7 @@ const styles = (u: number) => {
     footer: {
       flexDirection: "row",
       alignItems: "center",
-      paddingHorizontal: 69 * u,
+      paddingHorizontal: 44 * u,
       paddingTop: 19 * u,
       paddingBottom: 22 * u,
       gap: 20 * u,
@@ -595,39 +581,31 @@ const styles = (u: number) => {
     footerMark: {
       fontSize: 78 * u,
       lineHeight: 90 * u,
-      color: "#ED4BA5",
+      color: theme.colors.primary,
       fontWeight: "800",
       alignSelf: "flex-start",
     },
     footerCopy: { flex: 1 },
     footerQuote: {
-      fontSize: 23 * u,
-      lineHeight: 31 * u,
-      color: "#163970",
+      fontSize: 27 * t,
+      lineHeight: 37 * t,
+      color: theme.colors.text,
       fontFamily: italic,
     },
     footerUnderline: {
       width: 103 * u,
       height: 3 * u,
       borderRadius: 4 * u,
-      backgroundColor: "#F45DB8",
+      backgroundColor: theme.colors.primary,
       alignSelf: "center",
       marginTop: 4 * u,
       transform: [{ rotate: "-9deg" }],
     },
     logoBlock: {
       borderLeftWidth: 1,
-      borderLeftColor: "#8CB5EF",
-      paddingLeft: 36 * u,
-      width: 156 * u,
-    },
-    tagline: { fontSize: 14 * u, lineHeight: 20 * u, color: "#33598B" },
-    logoUnderline: {
-      width: 49 * u,
-      height: 3 * u,
-      borderRadius: 3 * u,
-      backgroundColor: "#EF49AD",
-      marginTop: 10 * u,
+      borderLeftColor: theme.colors.blueBorder,
+      paddingLeft: 28 * u,
+      width: 116 * u,
     },
     waves: { height: 68 * u, marginTop: -10 * u, overflow: "hidden" },
     wavePink: {
@@ -635,7 +613,7 @@ const styles = (u: number) => {
       width: "100%",
       height: 150 * u,
       borderRadius: 200 * u,
-      backgroundColor: "#FCE0FB",
+      backgroundColor: theme.soft.pink,
       left: "-15%",
       top: 14 * u,
       transform: [{ rotate: "8deg" }],
@@ -645,7 +623,7 @@ const styles = (u: number) => {
       width: "70%",
       height: 100 * u,
       borderRadius: 170 * u,
-      backgroundColor: "#CCDEFB",
+      backgroundColor: theme.soft.blueStrong,
       right: "-12%",
       top: 13 * u,
       transform: [{ rotate: "-12deg" }],
@@ -655,7 +633,7 @@ const styles = (u: number) => {
       width: "80%",
       height: 100 * u,
       borderRadius: 200 * u,
-      backgroundColor: "#E0DBFA",
+      backgroundColor: theme.soft.violet,
       left: "-10%",
       top: 36 * u,
     },

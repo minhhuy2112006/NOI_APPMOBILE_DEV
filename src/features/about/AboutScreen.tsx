@@ -29,7 +29,7 @@ export default function AboutScreen() {
   const { width } = useWindowDimensions();
   const contentWidth = Math.max(0, Math.min(width, 680) - 32);
   return (
-    <LinearGradient colors={theme.gradients.soft} style={s.fill}>
+    <LinearGradient colors={theme.gradients.page} style={s.fill}>
       <SafeAreaView edges={["top", "left", "right"]} style={s.fill}>
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -91,10 +91,10 @@ export default function AboutScreen() {
                       {
                         backgroundColor:
                           index < 3
-                            ? "#F8E1F0"
+                            ? theme.soft.pink
                             : index < 6
-                              ? "#EDE5F8"
-                              : "#DCE8FF",
+                              ? theme.soft.violet
+                              : theme.soft.blue,
                       },
                     ]}
                   >
@@ -103,10 +103,10 @@ export default function AboutScreen() {
                       size={29}
                       color={
                         index < 3
-                          ? "#B75A9F"
+                          ? theme.colors.primary
                           : index < 6
-                            ? "#8B65B8"
-                            : "#627EC0"
+                            ? theme.colors.violet
+                            : theme.colors.muted
                       }
                     />
                   </View>
@@ -131,18 +131,18 @@ const s = StyleSheet.create({
   },
   hero: {
     width: "100%",
-    borderRadius: 18,
+    borderRadius: 20,
     marginBottom: 6,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#EDEAF4",
+    backgroundColor: theme.soft.neutral,
   },
   play: {
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: "#FFFFFFE8",
+    backgroundColor: theme.colors.surface,
     alignItems: "center",
     justifyContent: "center",
     paddingLeft: 3,
@@ -160,7 +160,7 @@ const s = StyleSheet.create({
   },
   heroTitle: {
     color: "white",
-    fontSize: 17,
+    fontSize: 16,
     lineHeight: 22,
     fontWeight: "700",
   },
@@ -173,7 +173,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 13,
     borderRadius: 16,
-    backgroundColor: "#FFFFFFED",
+    backgroundColor: theme.colors.surface,
     alignItems: "center",
     justifyContent: "center",
     gap: 9,
@@ -186,7 +186,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   label: {
-    color: "#22304A",
+    color: theme.colors.text,
     fontSize: 12,
     lineHeight: 17,
     fontWeight: "600",

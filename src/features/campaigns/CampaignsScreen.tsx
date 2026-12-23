@@ -1,6 +1,6 @@
 import { ShortList } from '../../components/ShortList';
-import { ActionBackground as BrandActionBackground , ActionBackground, Button, Chip } from '../../components/ui';
-import { theme as buttonTheme , theme } from '../../theme/tokens';
+import { ActionBackground as BrandActionBackground, ActionBackground, Button, Chip, FilterBar, SectionHeader } from '../../components/ui';
+import { theme } from '../../theme/tokens';
 import { PageHeader } from "../../components/PageHeader";
 import { useRef, useState, type ComponentProps } from "react";
 import {
@@ -39,20 +39,20 @@ const categoryStyles: Record<
 > = {
   "Môi trường": {
     icon: "leaf-outline",
-    color: "#267637",
-    background: "#D8F6D3",
+    color: theme.colors.success,
+    background: theme.soft.successStrong,
   },
   "Giáo dục": {
     icon: "school-outline",
-    color: "#395CCC",
-    background: "#E7EDFF",
+    color: theme.colors.blue,
+    background: theme.soft.blue,
   },
-  "Cộng đồng": { icon: "people", color: "#BB3595", background: "#FCE4F4" },
-  "Y tế": { icon: "medkit-outline", color: "#2F6FB5", background: "#E2F0FF" },
+  "Cộng đồng": { icon: "people", color: theme.colors.primary, background: theme.soft.pink },
+  "Y tế": { icon: "medkit-outline", color: theme.colors.blue, background: theme.soft.blue },
   "Khẩn cấp": {
     icon: "heart-outline",
-    color: "#B54864",
-    background: "#FFE9EE",
+    color: theme.colors.danger,
+    background: theme.soft.danger,
   },
 };
 const fields: { key: keyof typeof options; label: string; all: string }[] = [
@@ -68,7 +68,7 @@ const openCampaign = (item: Campaign) => router.push({ pathname: "/campaigns/[id
 /** Trạng thái chỉ hiện khi có điều cần nói, nên thẻ không phải chừa chỗ trống. */
 function StateTag({ joined, full }: { joined: boolean; full: boolean }) {
   if (!joined && !full) return null;
-  return <View style={[s.stateTag, { backgroundColor: joined ? "#2F8A5B" : "#6B5C7D" }]}><Text style={s.stateText}>{joined ? "Đã đăng ký" : "Đã đủ người"}</Text></View>;
+  return <View style={[s.stateTag, { backgroundColor: joined ? theme.colors.success : theme.colors.subtle }]}><Text style={s.stateText}>{joined ? "Đã đăng ký" : "Đã đủ người"}</Text></View>;
 }
 
 /** Dòng gọn cho danh sách đầy đủ: ảnh bên trái, thông tin bên phải, kín bề ngang mọi máy. */
@@ -81,9 +81,9 @@ function CampaignRow({ item }: { item: Campaign }) {
       <View style={s.rowPhoto}><CampaignImage value={item.coverImageUrl} category={item.category} style={StyleSheet.absoluteFill} /></View>
       <View style={s.rowBody}>
         <Text numberOfLines={2} style={s.rowTitle}>{item.title}</Text>
-        <View style={s.metaRow}><Ionicons name="calendar-outline" size={14} color="#5C6A80" /><Text numberOfLines={1} style={s.meta}>{formatDays(item.startAt, item.endAt)}</Text></View>
-        <View style={s.metaRow}><Ionicons name="location" size={14} color="#5C6A80" /><Text numberOfLines={1} style={s.meta}>{placeOf(item)}</Text></View>
-        <View style={s.metaRow}><Ionicons name="people" size={14} color="#5C6A80" /><Text numberOfLines={1} style={s.meta}>{seatsLabel(item)} tình nguyện viên</Text></View>
+        <View style={s.metaRow}><Ionicons name="calendar-outline" size={14} color={theme.colors.muted} /><Text numberOfLines={1} style={s.meta}>{formatDays(item.startAt, item.endAt)}</Text></View>
+        <View style={s.metaRow}><Ionicons name="location" size={14} color={theme.colors.muted} /><Text numberOfLines={1} style={s.meta}>{placeOf(item)}</Text></View>
+        <View style={s.metaRow}><Ionicons name="people" size={14} color={theme.colors.muted} /><Text numberOfLines={1} style={s.meta}>{seatsLabel(item)} tình nguyện viên</Text></View>
         <View style={s.rowTags}>
           <View style={[s.categoryBadge, { backgroundColor: badge.background }]}><Ionicons name={badge.icon} size={12} color={badge.color} /><Text style={[s.categoryLabel, { color: badge.color }]}>{item.category ?? "Cộng đồng"}</Text></View>
           <StateTag joined={joined} full={full} />
@@ -134,19 +134,19 @@ function CampaignCard({ item }: { item: Campaign }) {
           {item.summary ?? item.description}
         </Text>
         <View style={s.metaRow}>
-          <Ionicons name="calendar-outline" size={14} color="#5C6A80" />
+          <Ionicons name="calendar-outline" size={14} color={theme.colors.muted} />
           <Text style={s.meta}>
             {formatDays(item.startAt, item.endAt)}
           </Text>
         </View>
         <View style={s.metaRow}>
-          <Ionicons name="time-outline" size={14} color="#5C6A80" />
+          <Ionicons name="time-outline" size={14} color={theme.colors.muted} />
           <Text style={s.meta}>
             {formatTime(item.startAt)}{item.endAt ? `–${formatTime(item.endAt)}` : ""}
           </Text>
         </View>
         <View style={s.metaRow}>
-          <Ionicons name="location" size={14} color="#5C6A80" />
+          <Ionicons name="location" size={14} color={theme.colors.muted} />
           <Text
             numberOfLines={2}
             style={s.meta}
@@ -155,14 +155,14 @@ function CampaignCard({ item }: { item: Campaign }) {
           </Text>
         </View>
         <View style={s.metaRow}>
-          <Ionicons name="people" size={16} color="#5C6A80" />
+          <Ionicons name="people" size={16} color={theme.colors.muted} />
           <Text style={s.capacity}>
             {seatsLabel(item)}
             <Text style={s.meta}>{" tình nguyện viên"}</Text>
           </Text>
         </View>
           <View style={s.detailButton}>
-            <ActionBackground pressed={pressed} radius={18} /><Text style={s.detailText}>Xem chi tiết</Text>
+            <ActionBackground pressed={pressed} radius={12} /><Text style={s.detailText}>Xem chi tiết</Text>
             <Ionicons name="arrow-forward" size={14} color={theme.buttons.primaryText} />
           </View>
       </View>
@@ -228,7 +228,7 @@ export default function CampaignsScreen() {
       <SafeAreaView edges={["top", "left", "right"]} style={s.fill}>
         <ScrollView
           contentContainerStyle={s.content}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor="#BB3195" />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={theme.colors.primary} />}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -238,11 +238,11 @@ export default function CampaignsScreen() {
           />
           <View style={s.searchRow}>
             <View style={s.search}>
-              <Ionicons name="search-outline" size={23} color="#18295F" />
+              <Ionicons name="search-outline" size={23} color={theme.colors.text} />
               <TextInput
                 accessibilityLabel="Tìm chiến dịch"
                 placeholder="Tìm chiến dịch…"
-                placeholderTextColor="#5C6A80"
+                placeholderTextColor={theme.colors.muted}
                 value={filters.query}
                 onChangeText={(query) => {
                   setFilters({ ...filters, query });
@@ -260,7 +260,7 @@ export default function CampaignsScreen() {
                   }}
                   style={s.clear}
                 >
-                  <Ionicons name="close-circle" size={18} color="#8C82A3" />
+                  <Ionicons name="close-circle" size={18} color={theme.colors.muted} />
                 </Pressable>
               ) : null}
             </View>
@@ -270,72 +270,20 @@ export default function CampaignsScreen() {
               onPress={startFilter}
               style={[s.filterButton, { overflow: 'hidden', borderColor: 'transparent' }]}
             ><BrandActionBackground radius={0} disabled={false} />
-              <Ionicons name="options-outline" size={25} color={buttonTheme.buttons.primaryText} />
-              {activeCount > 0 && <Text style={[s.count, { color: buttonTheme.buttons.primaryText }]}>{activeCount}</Text>}
+              <Ionicons name="options-outline" size={25} color={theme.buttons.primaryText} />
+              {activeCount > 0 && <Text style={[s.count, { color: theme.buttons.primaryText }]}>{activeCount}</Text>}
             </Pressable>
           </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={s.bleed}
-            contentContainerStyle={s.chips}
-          >
-            {["", ...options.category].map((category) => {
-              const selected = filters.category === category;
-              const badge = categoryStyles[category];
-              return (
-                <Pressable
-                  key={category}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    setFilters({ ...filters, category });
-                    setSlide(0);
-                  }}
-                  style={[
-                    s.categoryChip,
-                    selected && { backgroundColor: theme.buttons.secondaryBackground },
-                  ]}
-                >
-                  {badge && (
-                    <Ionicons
-                      name={badge.icon}
-                      size={18}
-                      color={selected ? theme.buttons.text : badge.color}
-                    />
-                  )}
-                  <Text style={[s.chipText, selected && { color: theme.buttons.text }]}>
-                    {category || "Tất cả"}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-          <View style={s.section}>
-            <Text accessibilityRole="header" style={s.sectionTitle}>
-              {showAll ? "Tất cả chiến dịch" : "Chiến dịch nổi bật"}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setShowAll(!showAll);
-                setSlide(0);
-              }}
-              style={s.more}
-            >
-              <Text style={s.moreText}>
-                {showAll ? "Thu gọn" : "Xem tất cả"}
-              </Text>
-              <Ionicons name={showAll ? "chevron-up" : "chevron-forward"} size={16} color="#BB3195" />
-            </Pressable>
-          </View>
+          <FilterBar bleed={16} role="button" value={filters.category} onChange={(category) => { setFilters({ ...filters, category }); setSlide(0); }}
+            options={["", ...options.category].map((category) => ({ value: category, label: category || "Tất cả", icon: categoryStyles[category]?.icon, color: categoryStyles[category]?.color }))} />
+          <SectionHeader title={showAll ? "Tất cả chiến dịch" : "Chiến dịch nổi bật"} action={showAll ? "Thu gọn" : "Xem tất cả"} icon={showAll ? "chevron-up" : "chevron-forward"} onAction={() => { setShowAll(!showAll); setSlide(0); }} />
           {activeCount > 0 && (
             <Pressable
               accessibilityRole="button"
               onPress={clearFilters}
               style={[s.reset, { overflow: 'hidden', borderColor: 'transparent' }]}
             ><BrandActionBackground radius={0} disabled={false} />
-              <Text style={[s.moreText, { color: buttonTheme.buttons.primaryText }]}>
+              <Text style={[s.moreText, { color: theme.buttons.primaryText }]}>
                 {search.data?.total ?? 0} kết quả · Xóa bộ lọc
               </Text>
             </Pressable>
@@ -346,7 +294,7 @@ export default function CampaignsScreen() {
             <ErrorState error={search.error} retry={() => void search.refetch()} />
           ) : results.length === 0 ? (
             <View style={s.empty}>
-              <Ionicons name="search-outline" size={28} color="#A784BA" />
+              <Ionicons name="search-outline" size={28} color={theme.colors.violet} />
               <Text style={s.note}>
                 Chưa có chiến dịch phù hợp. Thử tiêu chí khác nhé.
               </Text>
@@ -422,11 +370,11 @@ export default function CampaignsScreen() {
               accessibilityRole="button"
               accessibilityLabel="Chọn địa phương"
               onPress={() => setCityPicker(true)}
-              style={[s.cityButton, { overflow: 'hidden', borderColor: 'transparent' }]}
-            ><BrandActionBackground radius={0} disabled={false} />
-              <Ionicons name="location" size={16} color={buttonTheme.buttons.primaryText} />
-              <Text style={[s.cityText, { color: buttonTheme.buttons.primaryText }]}>{filters.city || localCity}</Text>
-              <Ionicons name="chevron-down" size={15} color={buttonTheme.buttons.primaryText} />
+              style={[s.cityButton]}
+            >
+              <Ionicons name="location" size={16} color={theme.colors.primary} />
+              <Text style={s.cityText}>{filters.city || localCity}</Text>
+              <Ionicons name="chevron-down" size={15} color={theme.colors.muted} />
             </Pressable>
           </View>
           {around.isPending ? (
@@ -458,17 +406,17 @@ export default function CampaignsScreen() {
             </View>
           )}
           <LinearGradient
-            colors={["#F9CDEA", "#F3E6FF", "#E4DDFF"]}
+            colors={theme.gradients.panel}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={s.banner}
           >
             <View style={s.bannerArt}>
-              <Ionicons name="heart" size={38} color="#EE6DA9" />
+              <Ionicons name="heart" size={38} color={theme.colors.primary} />
               <Ionicons
                 name="hand-left-outline"
                 size={25}
-                color="#CE7CAE"
+                color={theme.colors.primary}
                 style={{ marginTop: -9, transform: [{ rotate: "-25deg" }] }}
               />
             </View>
@@ -479,7 +427,7 @@ export default function CampaignsScreen() {
               accessible={false}
               name="heart-outline"
               size={20}
-              color="#C44B9E"
+              color={theme.colors.primary}
             />
           </LinearGradient>
         </ScrollView>
@@ -505,7 +453,7 @@ export default function CampaignsScreen() {
                   style={s.more}
                   onPress={() => setCityPicker(false)}
                 >
-                  <Ionicons name="close" size={23} color="#18295F" />
+                  <Ionicons name="close" size={23} color={theme.colors.text} />
                 </Pressable>
               </View>
               <ScrollView
@@ -529,7 +477,7 @@ export default function CampaignsScreen() {
                   >
                     <Text style={s.cityText}>{city}</Text>
                     {city === (filters.city || localCity) && (
-                      <Ionicons name="checkmark" size={20} color="#BB3195" />
+                      <Ionicons name="checkmark" size={20} color={theme.colors.primary} />
                     )}
                   </Pressable>
                 ))}
@@ -607,7 +555,7 @@ export default function CampaignsScreen() {
                       }
                       style={s.field}
                     >
-                      <Text style={s.fieldLabel}>{field.label}</Text>
+                      <Text style={[s.fieldLabel, { width: 90 }]}>{field.label}</Text>
                       <View style={s.select}>
                         <Text style={s.selectText}>
                           {draft[field.key] || field.all}
@@ -615,7 +563,7 @@ export default function CampaignsScreen() {
                         <Ionicons
                           name="chevron-down"
                           size={17}
-                          color="#8A50DB"
+                          color={theme.colors.violet}
                         />
                       </View>
                     </Pressable>
@@ -668,11 +616,11 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#FFFFFFE8",
+    backgroundColor: theme.colors.surface,
     borderRadius: 24,
     paddingHorizontal: 13,
   },
-  searchInput: { flex: 1, minWidth: 0, minHeight: 46, fontSize: 14, color: "#22304A" },
+  searchInput: { flex: 1, minWidth: 0, minHeight: 46, fontSize: 14, color: theme.colors.text },
   clear: {
     minHeight: 44,
     minWidth: 28,
@@ -691,26 +639,13 @@ const s = StyleSheet.create({
     position: "absolute",
     top: 0,
     right: 0,
-    backgroundColor: "#BB3195",
+    backgroundColor: theme.colors.primary,
     color: "white",
-    fontSize: 11,
+    fontSize: 12,
     paddingHorizontal: 4,
     borderRadius: 8,
   },
   bleed: { marginHorizontal: -16, flexGrow: 0 },
-  chips: { gap: 7, paddingVertical: 12, paddingHorizontal: 16 },
-  categoryChip: {
-    minHeight: 44,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    backgroundColor: "#FFFFFFD9",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    borderRadius: 24,
-  },
-  chipText: { fontSize: 12, fontWeight: "600", color: "#22304A" },
   section: {
     flexDirection: "row",
     alignItems: "center",
@@ -719,10 +654,10 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   sectionTitle: {
-    fontSize: 20,
-    lineHeight: 27,
+    fontSize: 18,
+    lineHeight: 26,
     fontWeight: "800",
-    color: "#8F2F78",
+    color: theme.colors.primaryInk,
     flexShrink: 1,
   },
   more: {
@@ -739,14 +674,14 @@ const s = StyleSheet.create({
   carousel: { gap: 10, alignItems: "stretch", paddingHorizontal: 16 },
   card: {
     flexGrow: 1,
-    backgroundColor: "#FFFFFFE8",
-    borderRadius: 15,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 12,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "#FFFFFF",
   },
   photoFrame: {
-    backgroundColor: "#F0EAF6",
+    backgroundColor: theme.soft.violet,
     width: "100%",
     aspectRatio: 1.5,
     overflow: "hidden",
@@ -754,12 +689,12 @@ const s = StyleSheet.create({
   },
   photoTag: { position: "absolute", top: 8, left: 8 },
   stateTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 },
-  stateText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: "#FFFFFF" },
+  stateText: { fontSize: 12, lineHeight: 17, fontWeight: "700", color: "#FFFFFF" },
   list: { gap: 10 },
-  row: { flexDirection: "row", gap: 12, padding: 10, backgroundColor: "#FFFFFFE8", borderRadius: 16 },
-  rowPhoto: { width: 104, minHeight: 116, borderRadius: 12, overflow: "hidden", backgroundColor: "#F0EAF6" },
+  row: { flexDirection: "row", gap: 12, padding: 10, backgroundColor: theme.colors.surface, borderRadius: 16 },
+  rowPhoto: { width: 104, minHeight: 116, borderRadius: 12, overflow: "hidden", backgroundColor: theme.soft.violet },
   rowBody: { flex: 1, gap: 4 },
-  rowTitle: { fontFamily: "Lora_700Bold", fontSize: 15, lineHeight: 20, color: "#22304A" },
+  rowTitle: { fontWeight: "700", fontSize: 15, lineHeight: 20, color: theme.colors.text },
   rowTags: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 2 },
   cardBody: {
     flexGrow: 1,
@@ -782,49 +717,49 @@ const s = StyleSheet.create({
   },
 
   categoryLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     flexShrink: 1,
   },
 
   cardTitle: {
-    fontFamily: "Lora_700Bold",
+    fontWeight: "700",
     fontSize: 16,
     lineHeight: 21,
-    color: "#22304A",
+    color: theme.colors.text,
 
     width: "100%",
   },
 
   description: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: "#5C6A80",
+    fontSize: 12,
+    lineHeight: 17,
+    color: theme.colors.muted,
   },
 
   metaRow: { flexDirection: "row", alignItems: "flex-start", gap: 5 },
 
   meta: {
-    fontSize: 11,
-    lineHeight: 15,
-    color: "#5C6A80",
+    fontSize: 12,
+    lineHeight: 17,
+    color: theme.colors.muted,
     flexShrink: 1,
   },
 
   capacity: {
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 12,
+    lineHeight: 17,
     fontWeight: "700",
-    color: "#22304A",
+    color: theme.colors.text,
     flexShrink: 1,
   },
   detailButton: {
     marginTop: "auto",
     overflow: "hidden",
     backgroundColor: theme.buttons.secondaryBackground,
-    borderRadius: 18,
+    borderRadius: 12,
 
-    height: 36,
+    height: 40,
     paddingHorizontal: 10,
 
     gap: 6,
@@ -834,8 +769,8 @@ const s = StyleSheet.create({
   },
 
   detailText: {
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: "700",
     color: theme.buttons.primaryText,
   },
@@ -850,27 +785,27 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  dot: { width: 7, height: 7, borderRadius: 5, backgroundColor: "#DCD5EE" },
-  dotActive: { backgroundColor: "#BB3195", width: 9, height: 9 },
+  dot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: theme.soft.violetStrong },
+  dotActive: { backgroundColor: theme.colors.primary, width: 9, height: 9 },
   cityButton: {
     minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "#FFFFFFDE",
+    backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: "#E3E3F8",
+    borderColor: theme.colors.border,
     borderRadius: 22,
     paddingHorizontal: 10,
   },
-  cityText: { fontSize: 11, color: "#22304A", flexShrink: 1 },
+  cityText: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: theme.colors.text, flexShrink: 1 },
   cityOption: {
     minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     borderBottomWidth: 1,
-    borderBottomColor: "#EEE5F5",
+    borderBottomColor: theme.colors.border,
   },
   banner: {
     marginTop: 12,
@@ -883,17 +818,17 @@ const s = StyleSheet.create({
   bannerArt: { alignItems: "center", width: 46 },
   bannerText: {
     flex: 1,
-    fontSize: 17,
+    fontSize: 16,
     lineHeight: 25,
     fontStyle: "italic",
     fontWeight: "600",
-    color: "#8F2F78",
+    color: theme.colors.primaryInk,
     textAlign: "center",
   },
-  note: { fontSize: 12, lineHeight: 18, color: "#6F6C87" },
+  note: { fontSize: 12, lineHeight: 18, color: theme.colors.muted },
   empty: {
     padding: 18,
-    backgroundColor: "#FFFFFFD9",
+    backgroundColor: theme.colors.surface,
     gap: 12,
     borderRadius: 16,
     marginBottom: 10,
@@ -904,9 +839,9 @@ const s = StyleSheet.create({
     backgroundColor: "#211A365E",
   },
   sheet: {
-    backgroundColor: "#FCF9FF",
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
+    backgroundColor: theme.soft.neutral,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     maxHeight: "88%",
     paddingHorizontal: 16,
     paddingBottom: 16,
@@ -915,12 +850,12 @@ const s = StyleSheet.create({
     height: 4,
     width: 38,
     borderRadius: 4,
-    backgroundColor: "#CECEE0",
+    backgroundColor: theme.soft.track,
     alignSelf: "center",
     marginTop: 10,
   },
   sheetTitle: {
-    fontSize: 22,
+    fontSize: 18,
     fontWeight: "700",
     color: theme.colors.text,
     flex: 1,
@@ -928,7 +863,7 @@ const s = StyleSheet.create({
   form: { paddingVertical: 14, gap: 12 },
   field: { flexDirection: "row", alignItems: "center", gap: 10 },
   fieldLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "600",
     color: theme.colors.text,
     flexShrink: 1,
@@ -937,17 +872,17 @@ const s = StyleSheet.create({
     flex: 1,
     minHeight: 44,
     borderWidth: 1,
-    borderColor: "#E7DEFC",
+    borderColor: theme.colors.border,
     borderRadius: 12,
     flexDirection: "row",
     alignItems: "center",
     padding: 10,
     gap: 5,
   },
-  selectText: { flex: 1, fontSize: 12, color: theme.colors.text },
+  selectText: { flex: 1, fontSize: 13, color: theme.colors.text },
   input: {
     borderWidth: 1,
-    borderColor: "#E7DEFC",
+    borderColor: theme.colors.border,
     borderRadius: 12,
     padding: 12,
     minHeight: 44,

@@ -40,6 +40,13 @@ export function formatRange(start: string | null | undefined, end: string | null
 export const formatNumber = (value: number) => String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export const formatMoney = (value: number) => `${formatNumber(value)}đ`;
 
+/** Rút gọn cho ô hẹp: 16.020.000 → "16,02 triệu"; luôn làm tròn xuống để không báo dư. */
+export function formatShortMoney(value: number) {
+  const [unit, name] = value >= 1e9 ? [1e9, 'tỷ'] : [1e6, 'triệu'];
+  if (value < unit) return formatMoney(value);
+  return `${String(Math.floor((value * 100) / unit) / 100).replace('.', ',')} ${name}`;
+}
+
 /** Làm tròn xuống: 45 phút không thể thành 1 giờ. */
 export function formatDuration(minutes: number) {
   const total = Math.max(0, Math.floor(minutes));

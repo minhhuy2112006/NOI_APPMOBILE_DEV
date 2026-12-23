@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { imageSource, spriteIndex } from '../lib/images';
+import { theme } from '../theme/tokens';
 
 /** Ảnh chiến dịch phủ kín khung chứa; tự lùi về ảnh minh họa khi tải lỗi. */
 export function CampaignImage({ value, category, style, label, fit = 'cover' }: { value: string | null | undefined; category?: string | null; style?: StyleProp<ViewStyle>; label?: string; fit?: 'cover' | 'contain' }) {
@@ -18,4 +19,4 @@ export function CampaignImage({ value, category, style, label, fit = 'cover' }: 
     <Image accessible={!!label} accessibilityLabel={label} source={failed === value ? imageSource(null, category) : imageSource(value, category)} onError={() => setFailed(value ?? null)} resizeMode={fit} style={s.fill} />
   </View>;
 }
-const s = StyleSheet.create({ frame: { overflow: 'hidden', backgroundColor: '#EDE8F6' }, clear: { backgroundColor: 'transparent' }, fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } });
+const s = StyleSheet.create({ frame: { overflow: 'hidden', backgroundColor: theme.soft.violet }, clear: { backgroundColor: 'transparent' }, fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } });

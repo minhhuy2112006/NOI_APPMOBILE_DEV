@@ -3,10 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Image, Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { ScreenHeader } from '../../components/ScreenHeader';
 import { ActivityPhoto, CaptureSteps, StatusPill } from '../../components/ActivityPresentation';
 import { EmptyState, ErrorState, LoadingState, SignedIn } from '../../components/AsyncStates';
-import { Button, Card, Chip, typography } from '../../components/ui';
+import { Button, Card, FilterBar, typography } from '../../components/ui';
 import { ApiError, errorMessage } from '../../lib/api/client';
 import type { MyAttendance } from '../../lib/api/types';
 import { dayKey, formatDateTime, formatDuration, formatRange, formatTime } from '../../lib/format';
@@ -21,13 +23,14 @@ import { attendanceState, blockReason, labels, monthCells, nextKind, servedMinut
 
 type Filter = 'all' | 'today' | 'upcoming' | 'active' | 'history';
 type Pending = { item: MyAttendance; kind: Kind; capture: Capture; distance: number };
-const FILTERS: readonly (readonly [Filter, string])[] = [['all', 'Tất cả'], ['today', 'Hôm nay'], ['upcoming', 'Sắp tới'], ['active', 'Đang tham gia'], ['history', 'Đã hoàn thành']];
+const FILTERS: readonly { value: Filter; label: string }[] = [{ value: 'all', label: 'Tất cả' }, { value: 'today', label: 'Hôm nay' }, { value: 'upcoming', label: 'Sắp tới' }, { value: 'active', label: 'Đang tham gia' }, { value: 'history', label: 'Đã hoàn thành' }];
 
 export default function AttendanceScreen() {
-  return <SafeAreaView edges={['left', 'right', 'bottom']} style={s.fill}>
-    <Stack.Screen options={{ title: 'Điểm danh', headerShown: true, headerTintColor: '#122453', headerBackButtonDisplayMode: 'minimal' }} />
+  return <LinearGradient colors={theme.gradients.page} style={s.fill}><SafeAreaView style={s.fill}>
+    <Stack.Screen options={{ headerShown: false }} />
+    <ScreenHeader title="Điểm danh" fallback="/account" />
     <SignedIn copy="Đăng nhập để điểm danh các chiến dịch bạn đã được xác nhận tham gia."><Attendance /></SignedIn>
-  </SafeAreaView>;
+  </SafeAreaView></LinearGradient>;
 }
 
 /** Hoạt động nhiều ngày vẫn được tính cho mọi ngày nằm giữa. */
@@ -117,18 +120,18 @@ function Attendance() {
       {!pending && error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
       {permission && <><Text style={s.body}>Bạn có thể cấp quyền trong Cài đặt rồi thử lại.</Text><Button title="Mở cài đặt quyền" onPress={() => void Linking.openSettings().catch(() => setError('Không mở được Cài đặt. Vui lòng mở thủ công.'))} /></>}
       <Card>
-        <View style={s.row}><Pressable accessibilityRole="button" accessibilityLabel="Tháng trước" onPress={() => shiftMonth(-1)} style={s.monthArrow}><Text style={s.title}>‹</Text></Pressable><Text style={s.title}>Tháng {monthNumber}, {year}</Text><Pressable accessibilityRole="button" accessibilityLabel="Tháng sau" onPress={() => shiftMonth(1)} style={s.monthArrow}><Text style={s.title}>›</Text></Pressable></View>
+        <View style={s.row}><Pressable accessibilityRole="button" accessibilityLabel="Tháng trước" onPress={() => shiftMonth(-1)} style={s.monthArrow}><Ionicons name="chevron-back" size={20} color={theme.colors.primary} /></Pressable><Text style={s.title}>Tháng {monthNumber}, {year}</Text><Pressable accessibilityRole="button" accessibilityLabel="Tháng sau" onPress={() => shiftMonth(1)} style={s.monthArrow}><Ionicons name="chevron-forward" size={20} color={theme.colors.primary} /></Pressable></View>
         <View style={s.calendar}>
           {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d) => <Text key={d} style={s.weekday}>{d}</Text>)}
           {monthCells(year, monthNumber - 1).map((d, index) => {
             const busyDay = !!d && items.some((item) => onDay(item, d));
             const chosen = !!d && day === d;
-            return <Pressable key={d ?? `blank-${index}`} disabled={!d} accessibilityRole="button" accessibilityLabel={d ? `${d}${busyDay ? ', có hoạt động' : ''}` : undefined} accessibilityState={{ selected: chosen }} onPress={() => setDay(chosen ? null : d)} style={[s.cell, chosen && s.selected]}><Text style={[s.calendarDay, chosen && { color: '#FFFFFF' }]}>{d ? Number(d.slice(-2)) : ''}</Text>{busyDay ? <View style={s.dot} /> : null}</Pressable>;
+            return <Pressable key={d ?? `blank-${index}`} disabled={!d} accessibilityRole="button" accessibilityLabel={d ? `${d}${busyDay ? ', có hoạt động' : ''}` : undefined} accessibilityState={{ selected: chosen }} onPress={() => setDay(chosen ? null : d)} style={[s.cell, chosen && s.selected]}><Text style={[s.calendarDay, chosen && { color: '#FFFFFF' }]}>{d ? Number(d.slice(-2)) : ''}</Text>{busyDay ? <View style={[s.dot, chosen && { backgroundColor: '#FFFFFF' }]} /> : null}</Pressable>;
           })}
         </View>
-        {day ? <Button title={`Bỏ lọc ngày ${day.split('-').reverse().join('/')}`} onPress={() => setDay(null)} /> : null}
+        {day ? <Button secondary title={`Bỏ lọc ngày ${day.split('-').reverse().join('/')}`} onPress={() => setDay(null)} /> : null}
       </Card>
-      <View style={s.row}>{FILTERS.map(([value, label]) => <Chip key={value} label={label} selected={filter === value} onPress={() => setFilter(value)} />)}</View>
+      <FilterBar bleed={16} value={filter} onChange={setFilter} options={FILTERS} />
       {sections.every(([, list]) => !list.length) && <EmptyState icon="calendar-outline" title="Chưa có hoạt động phù hợp" copy="Chỉ đăng ký đã được xác nhận tham gia mới xuất hiện ở đây." action={items.length ? undefined : <Button title="Tìm chiến dịch" onPress={() => router.replace('/')} />} />}
       {sections.map(([heading, list]) => list.length ? <View key={heading} style={s.section}>
         <Text style={typography.heading}>{heading}</Text>
@@ -144,26 +147,27 @@ function Attendance() {
             <Text style={s.body}>{item.locationName ?? 'Địa điểm sẽ cập nhật'}</Text>
             <StatusPill label={labels[state]} tone={state === 'DONE' ? 'success' : state === 'ABSENT' ? 'error' : record ? 'info' : 'warning'} />
             {record?.checkInAt && <View style={s.attendanceTrack}>
-              <View style={s.attendanceStep}><Ionicons name="checkmark-circle" size={18} color="#2F8A5B" /><Text style={s.stepLabel}>Check-in</Text><Text style={s.stepLabel}>{formatTime(record.checkInAt)}</Text></View>
-              <View style={s.stepLine} /><View style={s.attendanceStep}><Ionicons name="ellipse" size={18} color={record.checkOutAt ? '#2F8A5B' : theme.colors.primary} /><Text style={s.stepLabel}>{record.checkOutAt ? 'Hoàn tất' : 'Đang tham gia'}</Text></View><View style={s.stepLine} />
-              <View style={s.attendanceStep}><Ionicons name={record.checkOutAt ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={record.checkOutAt ? '#2F8A5B' : '#9AA6B8'} /><Text style={s.stepLabel}>Check-out</Text>{record.checkOutAt && <Text style={s.stepLabel}>{formatTime(record.checkOutAt)}</Text>}</View>
+              <View style={s.attendanceStep}><Ionicons name="checkmark-circle" size={18} color={theme.colors.success} /><Text style={s.stepLabel}>Check-in</Text><Text style={s.stepLabel}>{formatTime(record.checkInAt)}</Text></View>
+              <View style={s.stepLine} /><View style={s.attendanceStep}><Ionicons name="ellipse" size={18} color={record.checkOutAt ? theme.colors.success : theme.colors.primary} /><Text style={s.stepLabel}>{record.checkOutAt ? 'Hoàn tất' : 'Đang tham gia'}</Text></View><View style={s.stepLine} />
+              <View style={s.attendanceStep}><Ionicons name={record.checkOutAt ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={record.checkOutAt ? theme.colors.success : theme.colors.subtle} /><Text style={s.stepLabel}>Check-out</Text>{record.checkOutAt && <Text style={s.stepLabel}>{formatTime(record.checkOutAt)}</Text>}</View>
             </View>}
             {state === 'DONE' && <Text style={s.success}>Tổng thời gian: {formatDuration(servedMinutes(item))}</Text>}
             {!blocked ? <><Button title={`${item.settings?.requiresPhoto === false ? 'Lấy vị trí' : 'Chụp ảnh'} ${record ? 'check-out' : 'check-in'}`} disabled={busy} onPress={() => begin(item)} />{item.settings?.requiresLocation && <Text style={s.stepLabel}>{item.settings.requiresPhoto ? 'Ảnh mới và GPS' : 'GPS'} trong bán kính {item.settings.radiusMeters} m</Text>}</> : state !== 'DONE' && <Text style={s.body}>{blocked}</Text>}
-            <Button title={open ? 'Thu gọn' : 'Xem chi tiết hoạt động'} onPress={() => setSelected(open ? null : item.campaignId)} />
+            <Button secondary title={open ? 'Thu gọn' : 'Xem chi tiết hoạt động'} onPress={() => setSelected(open ? null : item.campaignId)} />
             {open && <>
               {item.settings && <Text style={s.body}>Check-in: {formatDateTime(item.settings.checkInOpensAt)} – {formatDateTime(item.settings.checkInClosesAt)}{'\n'}Check-out trước: {formatDateTime(item.settings.checkOutClosesAt)}</Text>}
               {record?.checkInAt && <Text style={s.body}>Đã check-in: {formatDateTime(record.checkInAt)}</Text>}
               {record?.checkOutAt && <Text style={s.body}>Đã check-out: {formatDateTime(record.checkOutAt)}</Text>}
-              <Button title="Mở trang chiến dịch" onPress={() => router.push({ pathname: '/campaigns/[id]', params: { id: item.campaignId } })} />
+              <Button secondary title="Mở trang chiến dịch" onPress={() => router.push({ pathname: '/campaigns/[id]', params: { id: item.campaignId } })} />
             </>}
           </Card>;
         }}</ShortList>
       </View> : null)}
     </ScrollView>
     <Modal visible={!!pending || !!result} animationType="slide" onRequestClose={() => { if (!busy) { setPending(null); setResultId(null); } }}>
-      <SafeAreaProvider><SafeAreaView style={s.fill}><ScrollView contentContainerStyle={s.content}>
-        <Button title="Đóng" disabled={busy} onPress={() => { setPending(null); setResultId(null); }} />
+      <SafeAreaProvider><LinearGradient colors={theme.gradients.page} style={s.fill}><SafeAreaView style={s.fill}>
+      <ScreenHeader title={pending?.kind === 'out' ? 'Check-out' : pending ? 'Check-in' : 'Kết quả điểm danh'} backLabel="Đóng" onBack={() => { if (!busy) { setPending(null); setResultId(null); } }} />
+      <ScrollView contentContainerStyle={s.content}>
         {pending && <>
           <CaptureSteps step={2} />
           {pending.capture.photo && <Image source={{ uri: pending.capture.photo }} resizeMode="contain" style={s.photo} />}
@@ -180,9 +184,9 @@ function Attendance() {
           <Button title="Quay về điểm danh" onPress={() => setResultId(null)} />
         </>}
         {pending && error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
-      </ScrollView></SafeAreaView></SafeAreaProvider>
+      </ScrollView></SafeAreaView></LinearGradient></SafeAreaProvider>
     </Modal>
   </>;
 }
-const s = StyleSheet.create({ monthArrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, calendarDay: { fontSize: 13, color: '#122453' }, attendanceTrack: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 10 }, attendanceStep: { alignItems: 'center', gap: 4, flex: 1 }, stepLine: { height: 1, width: 20, marginTop: 13, backgroundColor: '#C9D5E8' }, stepLabel: { fontSize: 11, lineHeight: 16, color: '#62708A', textAlign: 'center' }, stepDone: { fontSize: 18, color: '#329968' }, stepActive: { fontSize: 18, color: '#7871E8' }, stepIdle: { fontSize: 18, color: '#B6BED0' }, fill: { flex: 1, backgroundColor: '#F8FAFF' }, content: { padding: 16, paddingBottom: 84, gap: 16, maxWidth: 680, width: '100%', alignSelf: 'center' }, section: { gap: 12 }, row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }, title: { fontSize: 15, fontWeight: '700', color: '#122453' }, body: { fontSize: 14, lineHeight: 21, color: theme.colors.muted }, calendar: { flexDirection: 'row', flexWrap: 'wrap' }, weekday: { width: '14.2857%', textAlign: 'center', paddingVertical: 8, color: '#122453' }, cell: { width: '14.2857%', minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10 }, selected: { backgroundColor: '#6B9FF7' }, dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#41466B' }, error: { color: '#B12E46', lineHeight: 21 }, success: { color: '#267050', lineHeight: 21 }, photo: { width: '100%', height: 400 } });
+const s = StyleSheet.create({ monthArrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, calendarDay: { fontSize: 13, color: theme.colors.text }, attendanceTrack: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 10 }, attendanceStep: { alignItems: 'center', gap: 4, flex: 1 }, stepLine: { height: 1, width: 20, marginTop: 13, backgroundColor: theme.soft.blueStrong }, stepLabel: { fontSize: 12, lineHeight: 17, color: theme.colors.muted, textAlign: 'center' }, fill: { flex: 1 }, content: { padding: 16, paddingTop: 4, paddingBottom: 84, gap: 16, maxWidth: 680, width: '100%', alignSelf: 'center' }, section: { gap: 12 }, row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }, title: { fontSize: 15, fontWeight: '700', color: theme.colors.text }, body: { fontSize: 14, lineHeight: 21, color: theme.colors.muted }, calendar: { flexDirection: 'row', flexWrap: 'wrap' }, weekday: { width: '14.2857%', textAlign: 'center', paddingVertical: 8, color: theme.colors.text }, cell: { width: '14.2857%', minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12 }, selected: { backgroundColor: theme.colors.primary }, dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: theme.colors.primary }, error: { color: theme.colors.danger, lineHeight: 21 }, success: { color: theme.colors.success, lineHeight: 21 }, photo: { width: '100%', height: 400 } });
 

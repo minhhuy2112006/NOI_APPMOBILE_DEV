@@ -1,6 +1,6 @@
 import { ShortList } from "../../components/ShortList";
 import { ActionBackground as BrandActionBackground } from '../../components/ui';
-import { theme as buttonTheme , theme } from '../../theme/tokens';
+import { theme } from '../../theme/tokens';
 import { useAssistant, useAssistantContext } from '../assistant/Assistant';
 import CampaignTimeline from '../schedule/CampaignTimeline';
 
@@ -34,13 +34,13 @@ import { showMessage } from '../../lib/confirm';
 
 type Icon = ComponentProps<typeof Ionicons>["name"];
 const colors = {
-  ink: "#122453",
-  muted: "#66718D",
-  blue: "#347CD5",
-  teal: "#168F89",
-  violet: "#7852C5",
-  amber: "#BF8128",
-  pale: "#F5F6FC",
+  ink: theme.colors.text,
+  muted: theme.colors.muted,
+  blue: theme.colors.blue,
+  teal: "#0F6F6A",
+  violet: theme.colors.violet,
+  amber: theme.colors.warningInk,
+  pale: theme.soft.neutral,
 };
 const accents = [colors.blue, colors.teal, colors.violet, colors.amber];
 const tabs = [
@@ -127,9 +127,9 @@ export default function CampaignDetailScreen() {
         <Pressable
           accessibilityRole="button"
           onPress={() => router.replace("/")}
-          style={[s.softButton, { overflow: 'hidden', borderColor: 'transparent', borderRadius: 14 }]}
-        ><BrandActionBackground radius={14} disabled={false} />
-          <Text style={[s.link, { color: buttonTheme.buttons.primaryText }]}>Về danh sách chiến dịch</Text>
+          style={[s.softButton, { overflow: 'hidden', borderColor: 'transparent', borderRadius: 12 }]}
+        ><BrandActionBackground radius={12} disabled={false} />
+          <Text style={[s.link, { color: theme.buttons.primaryText }]}>Về danh sách chiến dịch</Text>
         </Pressable>
       </SafeAreaView>
     );
@@ -308,7 +308,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
             <View
               style={[
                 s.badge,
-                { backgroundColor: full ? "#FFF2DF" : "#EAF4FF" },
+                { backgroundColor: full ? theme.soft.warning : theme.soft.blue },
               ]}
             >
               <Ionicons
@@ -330,7 +330,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
             {campaign.title}
           </Text>
           <Text style={s.subtitle}>Cùng NOI lan tỏa những điều tốt đẹp.</Text>
-          <Text style={s.organizer}>{campaign.organizationName}{campaign.organizationVerified ? " " : ""}{campaign.organizationVerified ? <Ionicons name="checkmark-circle" size={14} color="#2475C2" /> : null}</Text>
+          <Text style={s.organizer}>{campaign.organizationName}{campaign.organizationVerified ? " " : ""}{campaign.organizationVerified ? <Ionicons name="checkmark-circle" size={14} color={theme.colors.blue} /> : null}</Text>
           <View style={[s.info, wide && s.infoWide]}>
             <InfoRow
               icon="calendar-outline"
@@ -349,7 +349,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
             />
           </View>
           <LinearGradient
-            colors={["#F8F2FC", "#F0F7FF"]}
+            colors={theme.gradients.panel}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={[s.stats, fontScale > 1.3 && s.statsStack]}
@@ -389,7 +389,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
                 style={s.track}
               >
                 <LinearGradient
-                  colors={["#E957AE", "#7950C6"]}
+                  colors={theme.buttons.gradient}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={[
@@ -510,7 +510,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
                     onPress={() => setPreparationExpanded(!preparationExpanded)}
                     style={[s.showMorePreparation, { backgroundColor: "#FFFFFF" }]}
                   >
-                    <Text style={[s.showMorePreparationText, { color: "#E54698" }]}>
+                    <Text style={[s.showMorePreparationText, { color: theme.colors.primary }]}>
                       {preparationExpanded
                         ? "Thu gọn"
                         : `Xem thêm ${hiddenPreparationCount} mục`}
@@ -577,7 +577,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
         {campaign.contactName ?? campaign.organizationName}
       </Text>
       {campaign.contactPhone ? (
-        <Text accessibilityRole="link" style={[s.importantDescription, { color: colors.blue }]} onPress={() => { void Linking.openURL(`tel:${campaign.contactPhone}`).catch(() => showMessage("Liên hệ", campaign.contactPhone ?? "")); }}>
+        <Text accessibilityRole="link" style={[s.importantDescription, { color: colors.blue, fontSize: 15, lineHeight: 32, fontWeight: "600" }]} onPress={() => { void Linking.openURL(`tel:${campaign.contactPhone}`).catch(() => showMessage("Liên hệ", campaign.contactPhone ?? "")); }}>
           {campaign.contactPhone}
         </Text>
       ) : (
@@ -841,7 +841,7 @@ function Detail({ campaign }: { campaign: Campaign }) {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#FFFFFF" },
   scroll: { paddingBottom:8, width: "100%", maxWidth: 760, alignSelf: "center" },
-  hero: { width: "100%", aspectRatio: 1.9, backgroundColor: "#E3EAF3" },
+  hero: { width: "100%", aspectRatio: 1.9, backgroundColor: theme.soft.blue },
   heroToolbar: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -851,8 +851,8 @@ const s = StyleSheet.create({
   iconButton: {
     width: 44,
     height: 44,
-    borderRadius: 14,
-    backgroundColor: "#FFFFFFF5",
+    borderRadius: 12,
+    backgroundColor: theme.colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -865,7 +865,7 @@ const s = StyleSheet.create({
     gap: 5,
     backgroundColor: "#17243BAA",
     padding: 9,
-    borderRadius: 13,
+    borderRadius: 12,
     minHeight: 44,
   },
   sheet: {
@@ -883,7 +883,7 @@ const s = StyleSheet.create({
     flexWrap: "wrap",
   },
   badge: {
-    backgroundColor: "#F1EAFB",
+    backgroundColor: theme.soft.violet,
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -891,10 +891,10 @@ const s = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  badgeText: { color: colors.violet, fontSize: 11, fontWeight: "600" },
+  badgeText: { color: colors.violet, fontSize: 12, fontWeight: "600" },
   title: { fontSize: 24, lineHeight: 31, fontWeight: "800", color: colors.ink },
   subtitle: { fontSize: 13, lineHeight: 20, color: colors.muted },
-  organizer: { fontSize: 11, color: colors.teal },
+  organizer: { fontSize: 12, color: colors.teal },
   info: { gap: 10, paddingVertical: 5 },
   infoWide: { flexDirection: "row", flexWrap: "wrap", columnGap: 20 },
   infoRow: {
@@ -907,7 +907,7 @@ const s = StyleSheet.create({
   stats: { flexDirection: "row", padding: 12, borderRadius: 16, gap: 8 },
   statsStack: { flexDirection: "column" },
   stat: { flex: 1, gap: 6, minWidth: 0 },
-  statLabel: { fontSize: 11, lineHeight: 15, color: colors.muted },
+  statLabel: { fontSize: 12, lineHeight: 17, color: colors.muted },
   statValue: { fontSize: 20, fontWeight: "700", color: colors.ink },
   deadline: {
     fontSize: 13,
@@ -918,31 +918,31 @@ const s = StyleSheet.create({
   track: {
     height: 6,
     borderRadius: 8,
-    backgroundColor: "#DDE5F4",
+    backgroundColor: theme.soft.blue,
     overflow: "hidden",
   },
   progress: { height: "100%", borderRadius: 8 },
   tabScroll: { flexGrow: 0 },
-  tabBar: { backgroundColor: "#F7F8FC", borderRadius: 12, gap: 3 },
+  tabBar: { flexGrow: 1, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
   tab: {
     minHeight: 46,
     paddingHorizontal: 13,
     justifyContent: "center",
-    borderBottomWidth: 3,
+    flexGrow: 1,
+    alignItems: "center",
+    borderBottomWidth: 2,
     borderBottomColor: "transparent",
   },
   activeTab: {
-    borderBottomColor: colors.blue,
-    backgroundColor: "#EFF5FF",
-    borderRadius: 10,
+    borderBottomColor: theme.colors.primary,
   },
-  tabText: { color: colors.muted, fontSize: 12 },
-  activeTabText: { color: colors.blue, fontWeight: "700" },
+  tabText: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  activeTabText: { color: theme.colors.primary, fontWeight: "700" },
   tabContent: { gap: 12, minHeight: 250 },
   section: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 8 },
   sectionTitle: {
     flexShrink: 1,
-    fontSize: 17,
+    fontSize: 16,
     lineHeight: 24,
     fontWeight: "800",
     color: colors.ink,
@@ -955,10 +955,10 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 6,
   },
-  link: { fontSize: 12, color: "#E54698", fontWeight: "600" },
+  link: { fontSize: 12, color: theme.colors.primary, fontWeight: "600" },
   softCard: {
     padding: 14,
-    borderRadius: 14,
+    borderRadius: 12,
     backgroundColor: colors.pale,
     gap: 12,
   },
@@ -968,7 +968,7 @@ const s = StyleSheet.create({
     gap: 12,
     padding: 13,
     backgroundColor: colors.pale,
-    borderRadius: 14,
+    borderRadius: 12,
   },
   iconHalo: {
     width: 42,
@@ -989,23 +989,9 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     padding: 13,
-    borderRadius: 14,
-    backgroundColor: "#FFF8E9",
+    borderRadius: 12,
+    backgroundColor: theme.soft.warning,
   },
-  timeline: { gap: 0 },
-  timelineRow: { flexDirection: "row", gap: 10 },
-  rail: { width: 16, alignItems: "center" },
-  node: { width: 10, height: 10, borderRadius: 5, marginTop: 16 },
-  line: { width: 1, flex: 1, backgroundColor: "#CDDDED" },
-  timelineCard: {
-    flex: 1,
-    backgroundColor: colors.pale,
-    padding: 12,
-    borderRadius: 14,
-    gap: 3,
-    marginBottom: 9,
-  },
-  time: { fontSize: 12, lineHeight: 18, fontWeight: "700" },
   benefitGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -1017,11 +1003,11 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     padding: 13,
-    borderRadius: 14,
+    borderRadius: 12,
     backgroundColor: colors.pale,
   },
   faqCard: {
-    borderRadius: 14,
+    borderRadius: 12,
     backgroundColor: colors.pale,
     overflow: "hidden",
   },
@@ -1039,17 +1025,10 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingBottom: 14,
   },
-  demo: {
-    fontSize: 11,
-    lineHeight: 16,
-    color: colors.muted,
-    textAlign: "center",
-    marginTop: 6,
-  },
   footerSafe: {
     backgroundColor: "#FFFFFF",
     borderTopWidth: 1,
-    borderTopColor: "#EEF0F6",
+    borderTopColor: theme.colors.border,
   },
   footer: {
     flexDirection: "row",
@@ -1066,8 +1045,8 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     padding: 9,
-    backgroundColor: "#F5EDFB",
-    borderRadius: 14,
+    backgroundColor: theme.soft.violet,
+    borderRadius: 12,
     minHeight: 50,
   },
   saveLabel: {
@@ -1077,7 +1056,7 @@ const s = StyleSheet.create({
     fontWeight: "600",
     flexShrink: 1,
   },
-  join: { flex: 1.4, borderRadius: 14, overflow: "hidden" },
+  join: { flex: 1.4, borderRadius: 12, overflow: "hidden" },
   joinGradient: {
     flex: 1,
     minHeight: 50,
@@ -1095,25 +1074,6 @@ const s = StyleSheet.create({
     flexShrink: 1,
   },
   white: { color: "white", fontSize: 12, fontWeight: "600" },
-  overlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "#101C4266",
-  },
-  confirm: {
-    backgroundColor: "white",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 22,
-    gap: 14,
-  },
-  confirmButton: {
-    backgroundColor: colors.violet,
-    padding: 15,
-    alignItems: "center",
-    borderRadius: 12,
-    minHeight: 48,
-  },
   softButton: { minHeight: 44, padding: 12, alignItems: "center" },
   empty: {
     flex: 1,
@@ -1143,14 +1103,14 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#E8EDF5",
+    borderBottomColor: theme.colors.border,
   },
 
   numberCircle: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: "#EAF3FF",
+    backgroundColor: theme.soft.blue,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1171,7 +1131,7 @@ const s = StyleSheet.create({
   showMorePreparation: {
     minHeight: 46,
     borderRadius: 12,
-    backgroundColor: "#EEF6FF",
+    backgroundColor: theme.soft.blue,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -1186,7 +1146,7 @@ const s = StyleSheet.create({
 
   sectionDivider: {
     height: 1,
-    backgroundColor: "#E4EAF2",
+    backgroundColor: theme.soft.blue,
     marginVertical: 6,
   },
 
@@ -1202,7 +1162,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#E8EDF5",
+    borderBottomColor: theme.colors.border,
   },
 
   lastInfoRow: {
@@ -1229,7 +1189,7 @@ const s = StyleSheet.create({
     flex: 1,
     paddingLeft: 14,
     borderLeftWidth: 1,
-    borderLeftColor: '#DCE4EF',
+    borderLeftColor: theme.colors.border,
     gap: 3,
   },
 
@@ -1241,7 +1201,7 @@ const s = StyleSheet.create({
   },
 
   importantDescription: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 18,
     color: colors.muted,
   },
@@ -1249,7 +1209,7 @@ const s = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#EAF3FF',
+    backgroundColor: theme.soft.blue,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,

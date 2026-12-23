@@ -2,7 +2,6 @@ import { useState, type PropsWithChildren } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -33,6 +32,7 @@ import SupportScreen from "./SupportScreen";
 import VerificationScreen from "./VerificationScreen";
 import { isPublicSection, sections, splitTags, type Section } from "./model";
 import { validateProfile, type ProfileDraft } from "./profileValidation";
+import { ScreenHeader } from '../../components/ScreenHeader';
 
 function Copy({ children }: PropsWithChildren) {
   return <Text style={s.body}>{children}</Text>;
@@ -93,7 +93,7 @@ function EditProfile({ profile }: { profile: Profile }) {
   const error = problem || (save.error ? errorMessage(save.error) : "");
   return (
     <>
-      <LinearGradient colors={["#FFEAF5", "#EBEFFF", "#E6F3FF"]} style={s.editHero}>
+      <LinearGradient colors={theme.gradients.panel} style={s.editHero}>
         <Text style={s.eyebrow}>HỒ SƠ CỦA BẠN</Text>
         <Text style={s.heading}>Thêm một chút về bạn</Text>
         <Copy>Email đăng nhập: {profile.email}</Copy>
@@ -105,7 +105,7 @@ function EditProfile({ profile }: { profile: Profile }) {
           {group.fields.map((field) => (
             <View key={field.key} style={s.group}>
               <Text style={s.label}>{field.label}</Text>
-              <TextInput accessibilityLabel={field.label} value={draft[field.key]} onChangeText={(value) => { setProblem(""); setDraft((current) => ({ ...current, [field.key]: value })); }} multiline={field.multiline} keyboardType={field.keyboard ?? "default"} placeholder={field.placeholder} placeholderTextColor="#8A98AD" maxLength={field.max} style={[s.input, field.multiline && { minHeight: 90, textAlignVertical: "top" }]} />
+              <TextInput accessibilityLabel={field.label} value={draft[field.key]} onChangeText={(value) => { setProblem(""); setDraft((current) => ({ ...current, [field.key]: value })); }} multiline={field.multiline} keyboardType={field.keyboard ?? "default"} placeholder={field.placeholder} placeholderTextColor={theme.colors.muted} maxLength={field.max} style={[s.input, field.multiline && { minHeight: 90, textAlignVertical: "top" }]} />
             </View>
           ))}
         </View>
@@ -139,15 +139,10 @@ export default function AccountDetailScreen() {
   useAssistantContext("Tài khoản", { section: section ? sections[section] : "Không tìm thấy" });
   if (section && section !== "edit" && (signedIn || isPublicSection(section))) return <Screen key={section} section={section} />;
   return (
-    <LinearGradient colors={["#FFF0F8", "#F1EDFD", "#E5F3FF"]} style={s.fill}>
+    <LinearGradient colors={theme.gradients.page} style={s.fill}>
       <SafeAreaView edges={["top", "left", "right", "bottom"]} style={s.page}>
         <Stack.Screen options={{ headerShown: false }} />
-        <View style={s.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" onPress={() => router.canGoBack() ? router.back() : router.replace("/account")} style={s.back}>
-            <Text style={s.backText}>‹</Text>
-          </Pressable>
-          <Text accessibilityRole="header" style={s.title}>{section ? sections[section] : "Không tìm thấy trang"}</Text>
-        </View>
+        <ScreenHeader title={section ? sections[section] : "Không tìm thấy trang"} fallback="/account" />
         <KeyboardAvoidingView style={s.fill} behavior={Platform.OS === "ios" ? "padding" : "height"}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
             {!section ? <EmptyState title="Trang không tồn tại" action={<Button title="Về Tài khoản" onPress={() => router.replace("/account")} />} /> : (
@@ -163,58 +158,16 @@ export default function AccountDetailScreen() {
 }
 
 const s = StyleSheet.create({
-  editHero: { padding: 20, borderRadius: 22, gap: 9, borderWidth: 1, borderColor: '#FFFFFF' },
-  eyebrow: { color: '#AD6699', fontSize: 11, fontWeight: '700', letterSpacing: 1.5 },
-  editPanel: { padding: 14, borderRadius: 22, gap: 10, backgroundColor: '#FFFFFFDD', borderWidth: 1, borderColor: '#FFFFFF' },
-  segment: {
-    flexDirection: "row",
-    backgroundColor: "#ECEEF6",
-    borderRadius: 14,
-    padding: 4,
-  },
-  segmentItem: {
-    flex: 1,
-    minHeight: 44,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 11,
-  },
-  segmentSelected: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#C9D6FF",
-  },
-  registrationRow: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  taskStrip: {
-    backgroundColor: "#F3F0FD",
-    borderRadius: 12,
-    padding: 10,
-    gap: 8,
-  },
+  editHero: { padding: 20, borderRadius: 20, gap: 9, borderWidth: 1, borderColor: '#FFFFFF' },
+  eyebrow: { color: theme.colors.primary, fontSize: 12, fontWeight: '700', letterSpacing: 1.5 },
+  editPanel: { padding: 14, borderRadius: 20, gap: 10, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: '#FFFFFF' },
   fill: { flex: 1 },
   page: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", paddingRight: 16 },
-  back: {
-    minWidth: 48,
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  backText: { fontSize: 34, color: theme.colors.text },
-  title: {
-    flex: 1,
-    color: theme.colors.text,
-    fontSize: 21,
-    fontWeight: "700",
-    paddingVertical: 10,
-    textAlign: "center",
-    marginRight: 32,
-  },
   content: {
     width: "100%",
     maxWidth: 640,
     alignSelf: "center",
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingTop: 10,
     gap: 10,
     paddingBottom: 8,
@@ -233,16 +186,6 @@ const s = StyleSheet.create({
     fontWeight: "600",
   },
   group: { gap: 6 },
-  filters: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  row: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 8,
-  },
-  rowCopy: { flex: 1 },
-  chevron: { fontSize: 24, color: theme.colors.muted },
   input: {
     padding: 12,
     minHeight: 48,
@@ -253,18 +196,6 @@ const s = StyleSheet.create({
     color: theme.colors.text,
     fontSize: 16,
   },
-  identity: { flexDirection: "row", gap: 16, alignItems: "center" },
-  avatar: { width: 76, height: 76, borderRadius: 38 },
-  photo: { width: "100%", aspectRatio: 2, borderRadius: 12 },
-  total: { fontSize: 28, fontWeight: "700", color: theme.colors.text },
-  track: {
-    height: 8,
-    backgroundColor: "#EBEAF2",
-    borderRadius: 4,
-    overflow: "hidden",
-  },
-  progress: { height: "100%", backgroundColor: "#B7D1FF" },
-  error: { color: "#AD3045" },
-  faq: { minHeight: 44, justifyContent: "center" },
+  error: { color: theme.colors.danger },
 });
 

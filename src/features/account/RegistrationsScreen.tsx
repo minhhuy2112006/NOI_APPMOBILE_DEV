@@ -1,6 +1,6 @@
 import { ShortList } from "../../components/ShortList";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Text } from "../../components/Text";
 import { router } from "expo-router";
 
@@ -17,6 +17,8 @@ import { applicationLabels, canWithdraw, needsConfirmation } from "../campaigns/
 import { Action, Copy, Icon, Layout, Panel, pink, s } from "./AccountScreenShared";
 import { registrationFilters, registrationMatches } from "./model";
 import { confirmAction } from '../../lib/confirm';
+import { theme } from '../../theme/tokens';
+import { FilterBar } from '../../components/ui';
 
 const TABS = ["Đăng ký", "Công việc"];
 
@@ -37,13 +39,7 @@ export default function RegistrationsScreen() {
       </View>
       {tab === TABS[0] ? (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filterTagsContent} style={s.filterTagsScroll}>
-            {registrationFilters.map(({ label }) => (
-              <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: filter === label }} onPress={() => setFilter(label)} style={({ pressed }) => [s.filterTag, filter === label && s.filterTagActive, pressed && { opacity: 0.7 }]}>
-                <Text style={[s.filterTagText, filter === label && s.filterTagTextActive]}>{label}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+          <FilterBar bleed={16} value={filter} onChange={setFilter} options={registrationFilters.map(({ label }) => ({ value: label, label }))} />
           <QueryView query={applications}>{(all) => {
             const items = all.filter((item) => registrationMatches(item.status, filter));
             return items.length ? <ShortList items={items} key={filter}>{(item) => <Registration key={item.id} item={item} />}</ShortList> : (
@@ -82,14 +78,14 @@ function Registration({ item }: { item: MyApplication }) {
         <CampaignImage value={item.campaignCoverImageUrl} category={item.campaignCategory} style={s.campaignImage} />
         <View style={s.registrationCopy}>
           <Text style={s.campaignTitle}>{item.campaignTitle}</Text>
-          <View style={s.meta}><Icon name="calendar-outline" size={17} color="#C33B7C" /><Text style={s.metaText}>{formatWeekday(item.campaignStartAt)}</Text></View>
-          <View style={s.meta}><Icon name="time-outline" size={17} color="#C33B7C" /><Text style={s.metaText}>{formatTime(item.campaignStartAt)}{item.campaignEndAt ? `–${formatTime(item.campaignEndAt)}` : ""}</Text></View>
-          <View style={s.meta}><Icon name="location-outline" size={17} color="#C33B7C" /><Text style={s.metaText}>{[item.campaignLocationName, item.campaignCity].filter(Boolean).join(", ") || "Địa điểm sẽ cập nhật"}</Text></View>
-          <View style={s.meta}><Icon name="people-outline" size={17} color="#C33B7C" /><Text style={s.metaText}>{item.positionName}</Text></View>
+          <View style={s.meta}><Icon name="calendar-outline" size={17} color={theme.colors.primary} /><Text style={s.metaText}>{formatWeekday(item.campaignStartAt)}</Text></View>
+          <View style={s.meta}><Icon name="time-outline" size={17} color={theme.colors.primary} /><Text style={s.metaText}>{formatTime(item.campaignStartAt)}{item.campaignEndAt ? `–${formatTime(item.campaignEndAt)}` : ""}</Text></View>
+          <View style={s.meta}><Icon name="location-outline" size={17} color={theme.colors.primary} /><Text style={s.metaText}>{[item.campaignLocationName, item.campaignCity].filter(Boolean).join(", ") || "Địa điểm sẽ cập nhật"}</Text></View>
+          <View style={s.meta}><Icon name="people-outline" size={17} color={theme.colors.primary} /><Text style={s.metaText}>{item.positionName}</Text></View>
         </View>
       </View>
       <View style={[s.registrationStatus, { flex: 0 }]}>
-        <Icon name={done ? "checkmark-circle" : CLOSED.includes(item.status) ? "close-circle-outline" : "time-outline"} size={19} color={done ? "#62B636" : pink} />
+        <Icon name={done ? "checkmark-circle" : CLOSED.includes(item.status) ? "close-circle-outline" : "time-outline"} size={19} color={done ? theme.colors.success : pink} />
         <Text style={s.statusText}>{applicationLabels[item.status]}{cancelled ? " · Chiến dịch đã hủy" : ""}</Text>
       </View>
       {item.campaignStatus === "PUBLISHED" && needsConfirmation(item.status) && item.confirmationExpiresAt && <Copy>Xác nhận trước {formatDateTime(item.confirmationExpiresAt)} để giữ chỗ.</Copy>}
@@ -98,7 +94,7 @@ function Registration({ item }: { item: MyApplication }) {
       <View style={s.registrationActions}>
         {item.campaignStatus === "PUBLISHED" && needsConfirmation(item.status) && <Action title={confirm.isPending ? "Đang gửi…" : "Xác nhận tham gia"} icon="checkmark" filled disabled={busy} onPress={() => confirm.mutate(undefined)} />}
         {open && item.status === "CONFIRMED" && <Action title="Điểm danh" icon="camera-outline" filled onPress={() => router.push({ pathname: "/attendance", params: { campaignId: item.campaignId } })} />}
-        {!cancelled && <Action muted title="Xem chi tiết" onPress={() => router.push({ pathname: "/campaigns/[id]", params: { id: item.campaignId } })} />}
+        {!cancelled && <Action muted title={item.status === "CONFIRMED" ? "Chi tiết" : "Xem chi tiết"} onPress={() => router.push({ pathname: "/campaigns/[id]", params: { id: item.campaignId } })} />}
         {open && canWithdraw(item.status) && <Action muted title={withdraw.isPending ? "Đang gửi…" : "Rút đơn"} icon="exit-outline" disabled={busy} onPress={askWithdraw} />}
       </View>
     </View>

@@ -26,6 +26,7 @@ import {
   Icon,
   s,
 } from "./AccountScreenShared";
+import { theme } from '../../theme/tokens';
 
 const ticketLabels: Record<Ticket["status"], string> = { OPEN: "Đã gửi", IN_PROGRESS: "Đang xử lý", RESOLVED: "Đã giải quyết" };
 
@@ -39,8 +40,8 @@ function Feedback() {
   return (
     <>
       <Copy>Mô tả điều bạn cần, kèm mã giao dịch hoặc mã lỗi nếu có. Đội ngũ NOI sẽ trả lời tại đây và qua thông báo.</Copy>
-      <TextInput accessibilityLabel="Chủ đề" placeholder="Chủ đề" placeholderTextColor="#7B89A8" maxLength={150} value={draft.subject} onChangeText={(subject) => change({ subject })} style={s.input} />
-      <TextInput accessibilityLabel="Nội dung" placeholder="Nội dung (từ 10 ký tự)" placeholderTextColor="#7B89A8" multiline maxLength={2000} value={draft.message} onChangeText={(message) => change({ message })} style={[s.input, s.message]} />
+      <TextInput accessibilityLabel="Chủ đề" placeholder="Chủ đề" placeholderTextColor={theme.colors.muted} maxLength={150} value={draft.subject} onChangeText={(subject) => change({ subject })} style={s.input} />
+      <TextInput accessibilityLabel="Nội dung" placeholder="Nội dung (từ 10 ký tự)" placeholderTextColor={theme.colors.muted} multiline maxLength={2000} value={draft.message} onChangeText={(message) => change({ message })} style={[s.input, s.message]} />
       {send.error ? <Text accessibilityRole="alert" style={s.formError}>{errorMessage(send.error)}</Text> : null}
       {sent ? <Copy>Đã gửi yêu cầu. Cảm ơn bạn!</Copy> : null}
       <Action title={send.isPending ? "Đang gửi…" : "Gửi yêu cầu"} icon="send-outline" disabled={!ready || send.isPending} onPress={() => send.mutate(undefined, { onSuccess: () => { setDraft({ subject: "", message: "" }); setSent(true); } })} />
@@ -81,7 +82,7 @@ export default function SupportScreen() {
             ref={search}
             accessibilityLabel="Tìm câu hỏi hỗ trợ"
             placeholder="Bạn cần hỗ trợ điều gì?"
-            placeholderTextColor="#7B89A8"
+            placeholderTextColor={theme.colors.muted}
             value={query}
             onChangeText={setQuery}
             style={s.searchInput}
@@ -99,7 +100,7 @@ export default function SupportScreen() {
         </View>
       </View>
       <LinearGradient
-        colors={["#F9F2FF", "#FFF7FC", "#F7DDF7"]}
+        colors={theme.gradients.panel}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={s.hero}
@@ -132,14 +133,14 @@ export default function SupportScreen() {
             title="Gửi phản hồi"
             description="Đóng góp ý kiến để app tốt hơn"
             icon="chatbubbles"
-            color="#5897F5"
+            color={theme.colors.blue}
             onPress={() => setSheet("feedback")}
           />
           <Quick
             title="Câu hỏi thường gặp"
             description="Xem các thắc mắc phổ biến"
             icon="bulb"
-            color="#FFAC30"
+            color={theme.colors.warning}
             onPress={() => {
               setAll(true);
               search.current?.focus();
@@ -184,7 +185,7 @@ export default function SupportScreen() {
           {!visible.length && <Copy>Không tìm thấy câu hỏi phù hợp.</Copy>}
         </View>
       </Panel>
-      <LinearGradient colors={["#FAF0FF", "#FCEDF9"]} style={s.contact}>
+      <LinearGradient colors={theme.gradients.panel} style={s.contact}>
         <View style={s.contactCopy}>
           <Heading>Liên hệ với NOI</Heading>
           <Copy>
@@ -193,9 +194,9 @@ export default function SupportScreen() {
           </Copy>
         </View>
         <View style={s.envelope}>
-          <Icon name="mail" size={83} color="#F693C6" />
+          <Icon name="mail" size={83} color={theme.colors.primary} />
           <View style={s.envelopeHeart}>
-            <Icon name="heart" size={31} color="#F253A2" />
+            <Icon name="heart" size={31} color={theme.colors.primary} />
           </View>
         </View>
         <View style={s.actions}>

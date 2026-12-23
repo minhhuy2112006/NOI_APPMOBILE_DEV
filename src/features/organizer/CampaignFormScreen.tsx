@@ -55,7 +55,7 @@ function Editor({ id, organizationId, initial }: { id?: string; organizationId: 
       <Field label="Tóm tắt" hint="Một câu nói rõ việc sẽ làm" maxLength={500} value={form.summary} onChangeText={set('summary')} />
       <Field label="Mô tả chi tiết" multiline maxLength={20000} value={form.description} onChangeText={set('description')} />
       <Chips label="Lĩnh vực" options={categories} value={form.category} onChange={set('category')} />
-      <CampaignImage value={form.coverImageUrl || null} category={form.category} label="Ảnh bìa" style={{ height: 170, borderRadius: 14 }} />
+      <CampaignImage value={form.coverImageUrl || null} category={form.category} label="Ảnh bìa" style={{ height: 170, borderRadius: 12 }} />
       <Failure error={cover.error} />
       <Action muted title={cover.isPending ? 'Đang tải ảnh…' : 'Chọn ảnh bìa'} icon="image-outline" disabled={cover.isPending} onPress={() => cover.mutate(undefined)} />
       <Field label="Câu chuyện (không bắt buộc)" hint="Vì sao chiến dịch này cần mọi người" multiline maxLength={20000} value={form.story} onChangeText={set('story')} />

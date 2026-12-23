@@ -15,6 +15,6 @@ export function Avatar({ name, url, size }: { name: string; url: string | null; 
 }
 
 const s = StyleSheet.create({
-  circle: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#FBE4F2' },
+  circle: { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.soft.pink },
   initial: { fontWeight: '700', color: theme.colors.primary },
 });

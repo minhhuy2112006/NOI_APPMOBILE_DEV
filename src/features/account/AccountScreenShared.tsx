@@ -1,5 +1,5 @@
 import { ActionBackground as BrandActionBackground } from '../../components/ui';
-import { theme as buttonTheme } from '../../theme/tokens';
+import { theme } from '../../theme/tokens';
 import { useState, type ComponentProps, type PropsWithChildren } from "react";
 import {
   KeyboardAvoidingView,
@@ -14,12 +14,13 @@ import {
 import { Text } from "../../components/Text";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { Stack, router } from "expo-router";
+import { Stack } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { ScreenHeader } from '../../components/ScreenHeader';
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
-export const pink = "#ED1685";
+export const pink = theme.colors.primary;
 
 export function Icon({
   name,
@@ -94,12 +95,12 @@ export function Action({
         filled && s.filled,
         { opacity: disabled ? 0.5 : pressed ? 0.65 : 1 },
       ])(state), { overflow: 'hidden', borderColor: 'transparent' }]}
-    >{muted ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#E7EFFC", borderWidth: 1, borderColor: "#BED0EE", borderRadius: 12 }]} /> : <BrandActionBackground radius={0} disabled={false} />}
+    >{muted ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: theme.soft.blue, borderWidth: 1, borderColor: theme.colors.blueBorder, borderRadius: 12 }]} /> : <BrandActionBackground radius={0} disabled={false} />}
       {icon && (
         <Icon
           name={icon}
-          size={20}
-          color={muted ? "#39578F" : buttonTheme.buttons.primaryText}
+          size={18}
+          color={muted ? theme.colors.muted : theme.buttons.primaryText}
         />
       )}
 
@@ -107,7 +108,7 @@ export function Action({
         style={[[
           s.actionText,
           filled && { color: "#fff" },
-        ], { color: muted ? "#39578F" : buttonTheme.buttons.primaryText }]}
+        ], { color: muted ? theme.colors.muted : theme.buttons.primaryText }]}
       >
         {title}
       </Text>
@@ -116,7 +117,7 @@ export function Action({
         <Icon
           name="chevron-forward"
           size={16}
-          color={muted ? "#39578F" : buttonTheme.buttons.primaryText}
+          color={muted ? theme.colors.muted : theme.buttons.primaryText}
         />
       )}
     </Pressable>
@@ -126,12 +127,10 @@ export function Action({
 export function Layout({
   title,
   children,
-  rose = false,
   help,
   refresh,
 }: PropsWithChildren<{
   title: string;
-  rose?: boolean;
   help?: () => void;
   refresh?: () => Promise<unknown>;
 }>) {
@@ -142,11 +141,7 @@ export function Layout({
   };
   return (
     <LinearGradient
-      colors={
-        rose
-          ? ["#FFF0F8", "#FCEBF6", "#FFF1F8"]
-          : ["#FCE6F5", "#EAE9FC", "#E0F3FF"]
-      }
+      colors={theme.gradients.page}
       style={s.fill}
     >
       <Stack.Screen options={{ headerShown: false }} />
@@ -155,43 +150,13 @@ export function Layout({
         edges={["top", "left", "right", "bottom"]}
         style={s.fill}
       >
-        <View style={s.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Quay lại"
-            onPress={() =>
-              router.canGoBack()
-                ? router.back()
-                : router.replace("/account")
-            }
-            style={s.headerAction}
-          >
-            <Icon name="chevron-back" size={26} />
-          </Pressable>
-
-          <Text
-            accessibilityRole="header"
-            style={s.title}
-          >
-            {title}
-          </Text>
-
+        <ScreenHeader title={title} fallback="/account">
           {help ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Thông tin"
-              onPress={help}
-              style={s.headerAction}
-            >
-              <Icon
-                name="help-circle-outline"
-                size={25}
-              />
+            <Pressable accessibilityRole="button" accessibilityLabel="Thông tin" onPress={help} style={s.headerAction}>
+              <Icon name="help-circle-outline" size={24} color={theme.colors.text} />
             </Pressable>
-          ) : (
-            <View style={s.headerAction} />
-          )}
-        </View>
+          ) : null}
+        </ScreenHeader>
 
         <ScrollView
           refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={() => void pull()} tintColor={pink} /> : undefined}
@@ -242,7 +207,7 @@ export function Sheet({
               onPress={close}
               style={s.headerAction}
             >
-              <Icon name="close" />
+              <Icon name="close" color={theme.colors.text} />
             </Pressable>
           </View>
 
@@ -320,7 +285,7 @@ export function Quick({
   );
 }
 export const s = StyleSheet.create({
-  formError: { color: '#B12E46', fontSize: 14, lineHeight: 21 },
+  formError: { color: theme.colors.danger, fontSize: 14, lineHeight: 21 },
     fill: { flex: 1 },
     header: { flexDirection: "row", alignItems: "center", minHeight: 58 },
     headerAction: {
@@ -332,33 +297,33 @@ export const s = StyleSheet.create({
     title: {
       flex: 1,
       textAlign: "center",
-      fontSize: 21,
+      fontSize: 20,
       fontWeight: "700",
-      color: "#06184C",
+      color: theme.colors.text,
     },
     content: {
       width: "100%",
       maxWidth: 700,
       alignSelf: "center",
-      paddingHorizontal: 14,
+      paddingHorizontal: 16,
       paddingTop: 10,
       paddingBottom: 8,
       gap: 10,
     },
     panel: {
-      backgroundColor: "#FFFFFFE8",
-      borderRadius: 19,
+      backgroundColor: theme.colors.surface,
+      borderRadius: 20,
       padding: 10,
       gap: 9,
     },
     heading: {
-      color: "#07164E",
+      color: theme.colors.text,
       fontSize: 18,
       lineHeight: 23,
       fontWeight: "700",
       flexShrink: 1,
     },
-    copy: { color: "#7283A6", fontSize: 13, lineHeight: 18 },
+    copy: { color: theme.colors.muted, fontSize: 13, lineHeight: 18 },
     sectionHead: {
       flexDirection: "row",
       alignItems: "center",
@@ -368,14 +333,16 @@ export const s = StyleSheet.create({
     link: { flexDirection: "row", alignItems: "center", minHeight: 40, gap: 2 },
     linkText: { color: pink, fontSize: 12 },
     action: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: "auto",
       minWidth: 86,
-      minHeight: 42,
+      minHeight: 44,
       paddingHorizontal: 7,
       paddingVertical: 8,
       borderRadius: 12,
       borderWidth: 1,
-      borderColor: "#F33393",
+      borderColor: theme.colors.primary,
       backgroundColor: "#FFFFFFA8",
       flexDirection: "row",
       justifyContent: "center",
@@ -385,20 +352,21 @@ export const s = StyleSheet.create({
     actionText: {
       color: pink,
       fontWeight: "600",
-      fontSize: 12,
+      fontSize: 13,
+      lineHeight: 18,
       flexShrink: 1,
       textAlign: "center",
     },
-    filled: { backgroundColor: "#F4378D" },
+    filled: { backgroundColor: "transparent" },
     actions: { flexDirection: "row", gap: 8 },
-    searchPanel: { padding: 7, borderRadius: 17, backgroundColor: "#FFFFFFED" },
+    searchPanel: { padding: 7, borderRadius: 16, backgroundColor: theme.colors.surface },
     search: {
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: 11,
       minHeight: 41,
       borderWidth: 1,
-      borderColor: "#E5E8FA",
+      borderColor: theme.colors.border,
       borderRadius: 30,
       gap: 10,
     },
@@ -406,12 +374,12 @@ export const s = StyleSheet.create({
       flex: 1,
       minWidth: 0,
       fontSize: 14,
-      color: "#102252",
+      color: theme.colors.text,
       paddingVertical: 8,
     },
     clear: { padding: 8 },
     hero: {
-      borderRadius: 17,
+      borderRadius: 16,
       borderWidth: 1,
       borderColor: "#FFFFFF",
       minHeight: 112,
@@ -426,10 +394,10 @@ export const s = StyleSheet.create({
       zIndex: 1,
     },
     heroTitle: {
-      fontSize: 21,
+      fontSize: 20,
       lineHeight: 25,
       fontWeight: "700",
-      color: "#071A51",
+      color: theme.colors.text,
     },
     agent: {
       position: "absolute",
@@ -442,8 +410,8 @@ export const s = StyleSheet.create({
     quick: {
       flex: 1,
       borderWidth: 1,
-      borderColor: "#E8E9F7",
-      borderRadius: 14,
+      borderColor: theme.colors.border,
+      borderRadius: 12,
       paddingHorizontal: 8,
       paddingTop: 9,
       paddingBottom: 10,
@@ -453,33 +421,33 @@ export const s = StyleSheet.create({
     iconCircle: {
       width: 42,
       height: 42,
-      borderRadius: 24,
+      borderRadius: 21,
       alignItems: "center",
       justifyContent: "center",
     },
     quickTitle: {
-      color: "#06174F",
+      color: theme.colors.text,
       fontWeight: "700",
       fontSize: 12,
       lineHeight: 16,
       textAlign: "center",
     },
     quickCopy: {
-      color: "#7889AC",
-      fontSize: 11,
-      lineHeight: 16,
+      color: theme.colors.muted,
+      fontSize: 12,
+      lineHeight: 17,
       textAlign: "center",
     },
     smallArrow: {
       alignSelf: "flex-end",
-      backgroundColor: "#FFECF6",
+      backgroundColor: theme.soft.pink,
       borderRadius: 20,
       padding: 4,
     },
     outline: {
       borderWidth: 1,
-      borderColor: "#E9ECFA",
-      borderRadius: 15,
+      borderColor: theme.colors.border,
+      borderRadius: 12,
       paddingHorizontal: 12,
     },
     faqRow: {
@@ -489,11 +457,11 @@ export const s = StyleSheet.create({
       paddingVertical: 9,
       gap: 8,
     },
-    faqTitle: { color: "#091850", fontSize: 13, lineHeight: 18, flex: 1 },
-    divider: { borderTopWidth: 1, borderTopColor: "#EBEDF7" },
+    faqTitle: { color: theme.colors.text, fontSize: 13, lineHeight: 18, flex: 1 },
+    divider: { borderTopWidth: 1, borderTopColor: theme.colors.border },
     answer: { paddingBottom: 12 },
     contact: {
-      borderRadius: 18,
+      borderRadius: 20,
       borderWidth: 1,
       borderColor: "#FFFFFF",
       padding: 14,
@@ -512,7 +480,7 @@ export const s = StyleSheet.create({
     scrim: { flex: 1, backgroundColor: "#07153866", justifyContent: "flex-end" },
     sheet: {
       maxHeight: "85%",
-      backgroundColor: "#FFF9FE",
+      backgroundColor: theme.soft.neutral,
       borderTopLeftRadius: 24,
       borderTopRightRadius: 24,
       padding: 18,
@@ -521,21 +489,14 @@ export const s = StyleSheet.create({
     sheetContent: { gap: 14, paddingBottom: 8 },
     input: {
       borderWidth: 1,
-      borderColor: "#E3D9EE",
+      borderColor: theme.colors.border,
       borderRadius: 12,
       padding: 12,
       fontSize: 15,
-      color: "#142450",
+      color: theme.colors.text,
       backgroundColor: "#FFFFFF",
     },
     message: { minHeight: 130, textAlignVertical: "top" },
-    mutedButton: {
-      padding: 14,
-      borderRadius: 12,
-      backgroundColor: "#E8E4ED",
-      color: "#737687",
-      textAlign: "center",
-    },
     tabs: {
       flexDirection: "row",
       backgroundColor: "#FFFFFFBF",
@@ -551,8 +512,7 @@ export const s = StyleSheet.create({
       borderBottomColor: "transparent",
     },
     activeTab: { borderBottomColor: pink },
-    tabText: { fontWeight: "700", color: "#7D83A1", fontSize: 16 },
-    filterRow: { alignItems: "flex-end", marginVertical: -5 },
+    tabText: { fontWeight: "700", color: theme.colors.muted, fontSize: 16 },
     filter: {
       flexDirection: "row",
       gap: 5,
@@ -560,11 +520,11 @@ export const s = StyleSheet.create({
       alignItems: "center",
       paddingHorizontal: 6,
     },
-    caption: { color: "#7A829F", fontSize: 11 },
+    caption: { color: theme.colors.muted, fontSize: 12 },
     registration: {
-      backgroundColor: "#FFFFFFDC",
+      backgroundColor: theme.colors.surface,
       padding: 11,
-      borderRadius: 19,
+      borderRadius: 20,
       gap: 14,
       marginBottom: 2,
     },
@@ -572,8 +532,8 @@ export const s = StyleSheet.create({
     campaignImage: { width: "32%", aspectRatio: 0.96, borderRadius: 12 },
     registrationCopy: { flex: 1, gap: 7 },
     campaignTitle: {
-      color: "#091D56",
-      fontSize: 17,
+      color: theme.colors.text,
+      fontSize: 16,
       lineHeight: 23,
       fontWeight: "700",
     },
@@ -583,18 +543,18 @@ export const s = StyleSheet.create({
       paddingVertical: 4,
       borderRadius: 20,
     },
-    badgeText: { color: "#4373AD", fontSize: 11, fontWeight: "600" },
+    badgeText: { color: theme.colors.muted, fontSize: 12, fontWeight: "600" },
     meta: { flexDirection: "row", gap: 7 },
-    metaText: { flex: 1, color: "#7986A9", fontSize: 12, lineHeight: 17 },
+    metaText: { flex: 1, color: theme.colors.muted, fontSize: 12, lineHeight: 17 },
     registrationActions: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
     registrationStatus: {
       flex: 1,
       minWidth: 86,
       minHeight: 40,
-      borderRadius: 11,
+      borderRadius: 12,
       borderWidth: 1,
-      borderColor: "#EDE5F1",
-      backgroundColor: "#FAF6FC",
+      borderColor: theme.colors.border,
+      backgroundColor: theme.soft.neutral,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
@@ -602,109 +562,18 @@ export const s = StyleSheet.create({
       gap: 5,
     },
     statusText: {
-      color: "#536184",
+      color: theme.colors.muted,
       fontWeight: "600",
-      fontSize: 11,
+      fontSize: 12,
       flexShrink: 1,
     },
-    taskImage: { width: 74, height: 80, borderRadius: 12 },
-    balancePanel: {
-      borderRadius: 18,
-      borderWidth: 1,
-      borderColor: "#FFFFFF",
-      padding: 12,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      flexWrap: "wrap",
-    },
-    medal: { width: 80, height: 82, alignItems: "center" },
-    medalHeart: { position: "absolute", top: 21 },
-    balanceCopy: { flex: 1, minWidth: 140 },
-    balance: { fontSize: 42, fontWeight: "800", color: "#E5086B" },
-    pointUnit: { fontSize: 18, fontWeight: "700" },
-    balanceAction: { marginLeft: "auto", minWidth: 120 },
+    balance: { fontSize: 42, fontWeight: "800", color: theme.colors.primary },
     historyRow: {
       flexDirection: "row",
       alignItems: "center",
       paddingVertical: 10,
       gap: 10,
     },
-    historyIcon: {
-      width: 50,
-      height: 56,
-      borderRadius: 10,
-      backgroundColor: "#FFEBF6",
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    historyCopy: { flex: 1, gap: 4 },
-    historyTitle: {
-      color: "#0B1A51",
-      fontSize: 14,
-      lineHeight: 19,
-      fontWeight: "700",
-    },
-    pointsBadge: {
-      backgroundColor: "#FDEAF4",
-      borderRadius: 12,
-      paddingVertical: 9,
-      paddingHorizontal: 8,
-    },
-    pointsBadgeText: { color: "#E90F75", fontSize: 12, fontWeight: "700" },
-    pointsIntro: {
-      borderWidth: 1,
-      borderColor: "#FFFFFF",
-      borderRadius: 18,
-      padding: 15,
-      minHeight: 135,
-      justifyContent: "center",
-    },
-    introCopy: { width: "75%", gap: 10, zIndex: 1 },
-    gift: {
-      position: "absolute",
-      right: 6,
-      bottom: 4,
-      transform: [{ rotate: "8deg" }],
-    },
-    giftHeart: { position: "absolute", left: 34, top: 48 },
-    filterTagsScroll: {
-        marginHorizontal: -2,
-      },
-      
-      filterTagsContent: {
-        flexDirection: "row",
-        gap: 8,
-        paddingHorizontal: 2,
-        paddingVertical: 4,
-        paddingRight: 16,
-      },
-      
-      filterTag: {
-        minHeight: 36,
-        paddingHorizontal: 14,
-        borderRadius: 18,
-        borderWidth: 1,
-        borderColor: "#E4E8F0",
-        backgroundColor: "#FFFFFFCC",
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      
-      filterTagActive: {
-        backgroundColor: "#FDEAF6",
-        borderColor: "#ED1685",
-      },
-      
-      filterTagText: {
-        fontSize: 13,
-        fontWeight: "600",
-        color: "#6B7690",
-      },
-      
-      filterTagTextActive: {
-        color: "#C51682",
-      },
       
   });
   

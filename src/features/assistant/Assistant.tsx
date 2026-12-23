@@ -386,7 +386,7 @@ export function ChatSheet({
         <SafeAreaView style={s.overlay} edges={["top", "left", "right"]}>
           <Pressable accessibilityLabel="Đóng NOI AI" accessibilityRole="button" style={s.backdrop} onPress={close} />
           <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={s.keyboard}>
-            <LinearGradient colors={["#FCE7F4", "#F0ECFC", "#E1F2FF"]} style={chat.sheet} accessibilityViewIsModal>
+            <LinearGradient colors={theme.gradients.page} style={chat.sheet} accessibilityViewIsModal>
               <View style={chat.handle} />
               <View style={chat.header}>
                 <Firefly size={44} />
@@ -395,10 +395,10 @@ export function ChatSheet({
                   <Text style={chat.subtitle}>Trợ lý hỏi đáp</Text>
                 </View>
                 <Pressable accessibilityRole="button" accessibilityLabel="Lịch sử trò chuyện trong phiên" accessibilityState={{ expanded: historyOpen }} onPress={() => setHistoryOpen(!historyOpen)} style={chat.iconButton}>
-                  <Ionicons name="time-outline" size={24} color="#102050" />
+                  <Ionicons name="time-outline" size={24} color={theme.colors.text} />
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel="Đóng trò chuyện" onPress={close} style={chat.iconButton}>
-                  <Ionicons name="close-outline" size={28} color="#102050" />
+                  <Ionicons name="close-outline" size={28} color={theme.colors.text} />
                 </Pressable>
               </View>
               {historyOpen ? (
@@ -407,9 +407,9 @@ export function ChatSheet({
                   <Text style={chat.caption}>Các câu hỏi trong lần mở trò chuyện này.</Text>
                   {messages.filter(message => message.role === 'user').map((message, index) => (
                     <Pressable key={index} accessibilityRole="button" onPress={() => suggest(message.content)} style={chat.historyRow}>
-                      <Ionicons name="chatbubble-outline" size={20} color="#7786A9" />
+                      <Ionicons name="chatbubble-outline" size={20} color={theme.colors.muted} />
                       <Text style={[chat.body, s.fill]}>{message.content}</Text>
-                      <Ionicons name="chevron-forward" size={18} color="#7786A9" />
+                      <Ionicons name="chevron-forward" size={18} color={theme.colors.muted} />
                     </Pressable>
                   ))}
                   {!messages.length && <Text style={chat.body}>Bạn chưa gửi câu hỏi nào.</Text>}
@@ -421,19 +421,19 @@ export function ChatSheet({
                   <ChatBubble message={{ role: 'assistant', content: 'Chào bạn! Mình là NOI AI. Bạn cần hỗ trợ điều gì hôm nay?' }} />
                   {!messages.length && <View style={chat.suggestions}>
                     {['Làm sao để đăng ký tham gia chiến dịch?', 'Theo dõi đăng ký của tôi ở đâu?', 'Làm thế nào để nhận điểm Phước?'].map(question => (
-                      <Pressable key={question} accessibilityRole="button" disabled={busy} onPress={() => suggest(question)} style={({ pressed }) => [chat.chip, pressed && { opacity: 0.65 }]}><Text style={chat.chipText}>{question}</Text><Ionicons name="arrow-forward-outline" size={16} color="#6D74A0" /></Pressable>
+                      <Pressable key={question} accessibilityRole="button" disabled={busy} onPress={() => suggest(question)} style={({ pressed }) => [chat.chip, pressed && { opacity: 0.65 }]}><Text style={chat.chipText}>{question}</Text><Ionicons name="arrow-forward-outline" size={16} color={theme.colors.muted} /></Pressable>
                     ))}
                   </View>}
                   {messages.map((message, index) => <ChatBubble key={index} message={message} />)}
-                  {busy && <View style={chat.thinking} accessibilityLiveRegion="polite"><Firefly size={28} /><ActivityIndicator size="small" color="#9B69CB" /><Text style={chat.caption}>NOI AI đang trả lời…</Text></View>}
-                  {handoff && <View style={chat.notice}><Ionicons name="information-circle-outline" size={20} color="#7786A9" /><Text style={[chat.caption, s.fill]}>{handoff === 'leader' ? 'Vấn đề này cần Trưởng nhóm hoặc Ban tổ chức hỗ trợ. Hãy liên hệ người phụ trách chiến dịch.' : 'Bạn có thể liên hệ NOI tại Tài khoản → Hỗ trợ.'}</Text></View>}
+                  {busy && <View style={chat.thinking} accessibilityLiveRegion="polite"><Firefly size={28} /><ActivityIndicator size="small" color={theme.colors.violet} /><Text style={chat.caption}>NOI AI đang trả lời…</Text></View>}
+                  {handoff && <View style={chat.notice}><Ionicons name="information-circle-outline" size={20} color={theme.colors.muted} /><Text style={[chat.caption, s.fill]}>{handoff === 'leader' ? 'Vấn đề này cần Trưởng nhóm hoặc Ban tổ chức hỗ trợ. Hãy liên hệ người phụ trách chiến dịch.' : 'Bạn có thể liên hệ NOI tại Tài khoản → Hỗ trợ.'}</Text></View>}
                   {error ? <Text accessibilityRole="alert" style={chat.error}>{error}</Text> : null}
                 </ScrollView>
               )}
               <SafeAreaView edges={["bottom"]} style={chat.footer}>
-                {!transport && <View style={chat.connection}><Ionicons name="cloud-offline-outline" size={16} color="#7786A9" /><Text style={chat.connectionText}>{unavailable}</Text></View>}
+                {!transport && <View style={chat.connection}><Ionicons name="cloud-offline-outline" size={16} color={theme.colors.muted} /><Text style={chat.connectionText}>{unavailable}</Text></View>}
                 <View style={chat.composer}>
-                  <TextInput ref={input} accessibilityLabel="Câu hỏi cho NOI AI" placeholder="Nhập câu hỏi của bạn..." placeholderTextColor="#8B97B6" value={draft} onChangeText={setDraft} maxLength={2000} multiline style={chat.input} editable={!busy} />
+                  <TextInput ref={input} accessibilityLabel="Câu hỏi cho NOI AI" placeholder="Nhập câu hỏi của bạn..." placeholderTextColor={theme.colors.subtle} value={draft} onChangeText={setDraft} maxLength={2000} multiline style={chat.input} editable={!busy} />
                   <Pressable accessibilityRole="button" accessibilityLabel="Gửi câu hỏi" accessibilityState={{ disabled: !transport || !draft.trim() || busy, busy }} disabled={!transport || !draft.trim() || busy} onPress={() => void send()} style={chat.send}>
                     {({ pressed }) => <LinearGradient colors={!transport || !draft.trim() || busy ? theme.buttons.disabledGradient : pressed ? theme.buttons.pressedGradient : theme.buttons.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={chat.sendFill}>{busy ? <ActivityIndicator size="small" color="#FFF" /> : <Ionicons name="send" size={20} color="#FFFFFF" />}</LinearGradient>}
                   </Pressable>
@@ -457,43 +457,40 @@ function ChatBubble({ message }: { message: Message }) {
 }
 
 const chat = StyleSheet.create({
-  sheet: { flex: 1, borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden' },
-  handle: { width: 38, height: 4, borderRadius: 2, backgroundColor: '#B8B6D3', alignSelf: 'center', marginTop: 9 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 15, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#E1E5F2' },
-  title: { fontSize: 22, fontWeight: '700', color: '#091B50' },
-  subtitle: { fontSize: 13, color: '#7B88A9', marginTop: 2 },
+  sheet: { flex: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' },
+  handle: { width: 38, height: 4, borderRadius: 2, backgroundColor: theme.colors.subtle, alignSelf: 'center', marginTop: 9 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 15, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
+  title: { fontSize: 20, fontWeight: '700', color: theme.colors.text },
+  subtitle: { fontSize: 13, color: theme.colors.muted, marginTop: 2 },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   messages: { paddingHorizontal: 14, paddingVertical: 17, gap: 20, flexGrow: 1 },
-  date: { fontSize: 12, color: '#8794B2', textAlign: 'center', marginBottom: 2 },
+  date: { fontSize: 12, color: theme.colors.muted, textAlign: 'center', marginBottom: 2 },
   messageRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingRight: 18 },
   userRow: { justifyContent: 'flex-end', paddingRight: 0, paddingLeft: 38 },
   avatar: { marginTop: 4 },
-  assistantBubble: { flexShrink: 1, padding: 13, borderRadius: 18, borderTopLeftRadius: 8, borderWidth: 1, borderColor: '#DEE3F1', backgroundColor: '#FBEAF6' },
-  userBubble: { flexShrink: 1, padding: 13, borderRadius: 18, borderBottomRightRadius: 6 },
-  body: { color: '#101E50', fontSize: 15, lineHeight: 23 },
-  caption: { color: '#7A88A8', fontSize: 13, lineHeight: 20 },
+  assistantBubble: { flexShrink: 1, padding: 13, borderRadius: 20, borderTopLeftRadius: 8, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.soft.pink },
+  userBubble: { flexShrink: 1, padding: 13, borderRadius: 20, borderBottomRightRadius: 8 },
+  body: { color: theme.colors.text, fontSize: 15, lineHeight: 23 },
+  caption: { color: theme.colors.muted, fontSize: 13, lineHeight: 20 },
   suggestions: { gap: 8, marginLeft: 38, alignItems: 'flex-start' },
-  chip: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 18, borderWidth: 1, borderColor: '#C8C4E7', backgroundColor: '#FFFFFFB8', alignSelf: 'flex-start' },
-  chipText: { color: '#525D87', fontSize: 13, lineHeight: 19, flexShrink: 1 },
+  chip: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 20, borderWidth: 1, borderColor: theme.colors.blueBorder, backgroundColor: '#FFFFFFB8', alignSelf: 'flex-start' },
+  chipText: { color: theme.colors.muted, fontSize: 13, lineHeight: 19, flexShrink: 1 },
   thinking: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  notice: { flexDirection: 'row', gap: 8, padding: 12, backgroundColor: '#EEF2FB', borderRadius: 14 },
-  error: { color: '#B12E46', fontSize: 13, lineHeight: 20, marginLeft: 38 },
-  footer: { paddingHorizontal: 12, paddingTop: 8, backgroundColor: '#E9F3FF' },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', borderWidth: 1, borderColor: '#BBB8E9', borderRadius: 26, padding: 5, backgroundColor: '#F6EDFA' },
-  input: { flex: 1, minWidth: 0, minHeight: 42, maxHeight: 110, paddingHorizontal: 12, paddingVertical: 11, color: '#102050', fontSize: 15, lineHeight: 21 },
+  notice: { flexDirection: 'row', gap: 8, padding: 12, backgroundColor: theme.soft.blue, borderRadius: 12 },
+  error: { color: theme.colors.danger, fontSize: 13, lineHeight: 20, marginLeft: 38 },
+  footer: { paddingHorizontal: 12, paddingTop: 8, backgroundColor: theme.soft.blue },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', borderWidth: 1, borderColor: theme.colors.blueBorder, borderRadius: 24, padding: 5, backgroundColor: theme.soft.violet },
+  input: { flex: 1, minWidth: 0, minHeight: 42, maxHeight: 110, paddingHorizontal: 12, paddingVertical: 11, color: theme.colors.text, fontSize: 15, lineHeight: 21 },
   send: { width: 42, height: 42, borderRadius: 21, overflow: 'hidden' },
   sendFill: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  disclaimer: { textAlign: 'center', color: '#8B96AF', fontSize: 11, lineHeight: 15, paddingTop: 6, paddingBottom: 8 },
+  disclaimer: { textAlign: 'center', color: theme.colors.muted, fontSize: 12, lineHeight: 17, paddingTop: 6, paddingBottom: 8 },
   connection: { flexDirection: 'row', gap: 6, paddingHorizontal: 8, paddingBottom: 8, alignItems: 'center' },
-  connectionText: { flex: 1, fontSize: 11, lineHeight: 16, color: '#7B88A6' },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: '#102050' },
-  historyRow: { flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: '#FFF', padding: 14, borderRadius: 16, borderWidth: 1, borderColor: '#E0E4F1' },
+  connectionText: { flex: 1, fontSize: 12, lineHeight: 17, color: theme.colors.muted },
+  sectionTitle: { fontSize: 18, fontWeight: '700', color: theme.colors.text },
+  historyRow: { flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: '#FFF', padding: 14, borderRadius: 16, borderWidth: 1, borderColor: theme.colors.border },
 });
 
 const s = StyleSheet.create({
-  contextCard: { padding: 12, gap: 5, borderRadius: 14, borderWidth: 1, borderColor: "#E6E7F2", backgroundColor: "#FFFFFF" },
-  userMessage: { alignSelf: "flex-end", maxWidth: "88%", backgroundColor: "#E9EDFF", padding: 12, borderRadius: 16 },
-  assistantMessage: { backgroundColor: "#F4F3FB", padding: 12, borderRadius: 16 },
   fill: { flex: 1 },
   dock: { position: "absolute", zIndex: 10, alignItems: "flex-end" },
   fab: {
@@ -501,10 +498,10 @@ const s = StyleSheet.create({
     height: 48,
     borderRadius: 24,
   
-    backgroundColor: "#F8F5FC",
+    backgroundColor: theme.soft.neutral,
   
     borderWidth: 1,
-    borderColor: "#E7DFF0",
+    borderColor: theme.colors.border,
   
     alignItems: "center",
     justifyContent: "center",
@@ -527,7 +524,7 @@ const s = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "#F2B3E3",
+    backgroundColor: theme.soft.pinkStrong,
   
     shadowColor: "#B7D1FF",
     shadowOffset: {
@@ -549,7 +546,7 @@ const s = StyleSheet.create({
     height: 7,
     borderRadius: 3.5,
   
-    backgroundColor: "#B7D1FF",
+    backgroundColor: theme.soft.blueStrong,
   
     zIndex: 3,
     elevation: 5,
@@ -580,51 +577,4 @@ const s = StyleSheet.create({
   },
   backdrop: { ...StyleSheet.absoluteFill },
   keyboard: { height: "85%", maxHeight: "100%", width: "100%", maxWidth: 680, alignSelf: "center" },
-  sheet: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    overflow: "hidden",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 16,
-    gap: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#EEF0F4",
-  },
-  title: { color: "#122453", fontSize: 16, fontWeight: "700" },
-  label: { color: "#41466B", fontSize: 12, fontWeight: "600" },
-  muted: { color: "#62708A", fontSize: 13, lineHeight: 20 },
-  text: { color: "#22304A", fontSize: 15, lineHeight: 23 },
-  close: {
-    minWidth: 48,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  messages: { padding: 16, gap: 16 },
-  notice: { backgroundColor: "#F5F7FC", borderRadius: 12, padding: 12, gap: 6 },
-  message: { flexDirection: "row", gap: 8 },
-  composer: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    padding: 12,
-    gap: 8,
-    borderTopWidth: 1,
-    borderTopColor: "#EEF0F4",
-  },
-  input: {
-    flex: 1,
-    minHeight: 44,
-    maxHeight: 120,
-    borderWidth: 1,
-    borderColor: "#D9DDED",
-    borderRadius: 12,
-    padding: 12,
-    color: "#122453",
-  },
-  error: { color: "#B12E46" },
 });

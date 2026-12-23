@@ -23,6 +23,9 @@ test('ranges collapse on the same day', () => {
 });
 test('money, duration, percent and time left', () => {
   assert.equal(f.formatMoney(1234567), '1.234.567đ');
+  assert.equal(f.formatShortMoney(950000), '950.000đ');
+  assert.equal(f.formatShortMoney(16029999), '16,02 triệu');
+  assert.equal(f.formatShortMoney(2000000000), '2 tỷ');
   assert.equal(f.formatDuration(45), '45 phút');
   assert.equal(f.formatDuration(266), '4 giờ 26 phút');
   assert.equal(f.percent(5, 0), 0);

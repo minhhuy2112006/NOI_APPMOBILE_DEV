@@ -1,7 +1,7 @@
 import { ShortList } from '../../components/ShortList';
 import { router } from 'expo-router';
-import { ActionBackground as BrandActionBackground , Button, Chip } from '../../components/ui';
-import { theme as buttonTheme , theme } from '../../theme/tokens';
+import { ActionBackground as BrandActionBackground, Button, FilterBar } from '../../components/ui';
+import { theme } from '../../theme/tokens';
 import { EmptyState, QueryView } from '../../components/AsyncStates';
 import type { Gift } from '../../lib/api/types';
 import { useRequireSignIn, useSession } from '../../lib/auth/session';
@@ -67,7 +67,7 @@ export default function StoreScreen() {
   };
   const blocked = selected ? giftBlock(selected, balance) : null;
   return (
-    <LinearGradient colors={["#FCE6F5", "#E5E8FC", "#FFF0F8"]} style={s.fill}>
+    <LinearGradient colors={theme.gradients.page} style={s.fill}>
       <SafeAreaView edges={["top", "left", "right"]} style={s.fill}>
         <ScrollView
           contentContainerStyle={s.content}
@@ -76,7 +76,7 @@ export default function StoreScreen() {
         >
           <PageHeader title="CỬA HÀNG NOI" subtitle="Việc tốt mỗi ngày, niềm vui trao tay" />
           <LinearGradient
-            colors={["#DED5FF", "#FAD6ED", "#F8E9FF"]}
+            colors={theme.gradients.panel}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={s.wallet}
@@ -89,7 +89,7 @@ export default function StoreScreen() {
                   {balance === undefined ? "—" : format(balance)}
                 </Text>
                 <View style={s.rank}>
-                  <Ionicons name="leaf" size={14} color="#398360" />
+                  <Ionicons name="leaf" size={14} color={theme.colors.success} />
                   <Text style={s.rankText}>{level?.current.name ?? (signedIn ? "…" : "Đăng nhập để tích điểm")}</Text>
                 </View>
               </View>
@@ -107,7 +107,7 @@ export default function StoreScreen() {
                 style={s.levelTrack}
               >
                 <LinearGradient
-                  colors={["#B388F5", "#E986CC", "#FFC77C"]}
+                  colors={theme.buttons.gradient}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={[s.levelFill, { width: `${progress}%` }]}
@@ -115,7 +115,7 @@ export default function StoreScreen() {
                   <View style={s.trackShine} />
                 </LinearGradient>
                 <View style={[s.levelMarker, { left: `${Math.min(92, Math.max(0, progress - 4))}%` }]}>
-                  <Ionicons name="flower" size={19} color="#C45196" />
+                  <Ionicons name="flower" size={19} color={theme.colors.primary} />
                 </View>
               </View>
               <View style={s.levelTop}>
@@ -129,40 +129,25 @@ export default function StoreScreen() {
                 onPress={() => requireSignIn(() => setPanel("badges"))}
                 style={s.link}
               >
-                <Ionicons name="ribbon-outline" size={22} color="#62518F" />
+                <Ionicons name="ribbon-outline" size={22} color={theme.colors.violet} />
                 <Text style={s.linkText}>Huy hiệu</Text>
-                <Ionicons name="chevron-forward" size={15} color="#62518F" />
+                <Ionicons name="chevron-forward" size={15} color={theme.colors.violet} />
               </Pressable>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => requireSignIn(() => setPanel("history"))}
                 style={s.link}
               >
-                <Ionicons name="time-outline" size={22} color="#62518F" />
+                <Ionicons name="time-outline" size={22} color={theme.colors.violet} />
                 <Text style={s.linkText}>Quà & lịch sử</Text>
-                <Ionicons name="chevron-forward" size={15} color="#62518F" />
+                <Ionicons name="chevron-forward" size={15} color={theme.colors.violet} />
               </Pressable>
             </View>
             <Text style={s.caption}>
               Điểm Phước không có giá trị tiền tệ.
             </Text>
           </LinearGradient>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={s.bleed} contentContainerStyle={s.filters}
-          >
-            {["Tất cả", "Quà NOI", "Quà đối tác"].map((label) => (
-              <Chip
-                key={label}
-                label={label}
-                selected={category === label}
-                onPress={() => {
-                  setCategory(label);
-                }}
-              />
-            ))}
-          </ScrollView>
+          <FilterBar bleed={16} value={category} onChange={setCategory} options={["Tất cả", "Quà NOI", "Quà đối tác"].map((label) => ({ value: label, label }))} />
           <QueryView query={query} loading="Đang tải quà…">{() => gifts.length === 0 ? (
             <EmptyState icon="gift-outline" title={category === "Quà đối tác" ? "Quà đối tác đang được chuẩn bị" : "Chưa có quà nào"} copy="Bạn vẫn có thể tích điểm và quay lại sau." />
           ) : (
@@ -208,7 +193,7 @@ export default function StoreScreen() {
                             end={{ x: 1, y: 0 }}
                             style={s.redeemInner}
                           >
-                            <Text style={[s.redeemText, { color: buttonTheme.buttons.primaryText }]}>
+                            <Text style={[s.redeemText, { color: theme.buttons.primaryText }]}>
                               {unavailable === "Tạm hết quà" ? unavailable : unavailable ? "Xem quà" : "Đổi quà"}
                             </Text>
                           </LinearGradient>
@@ -240,7 +225,7 @@ export default function StoreScreen() {
               accessibilityViewIsModal
             >
               <View style={s.sheetHeader}>
-                <Text style={s.heading}>
+                <Text style={[s.heading, { color: theme.colors.text }]}>
                   {panel === "badges"
                     ? "Huy hiệu của bạn"
                     : panel === "history"
@@ -263,7 +248,7 @@ export default function StoreScreen() {
                         const reached = earned >= item.minPoints;
                         return (
                           <View key={item.key} style={[s.historyRow, { opacity: reached ? 1 : 0.45 }]}>
-                            <Ionicons name={reached ? "leaf" : "lock-closed-outline"} size={24} color="#48986D" />
+                            <Ionicons name={reached ? "leaf" : "lock-closed-outline"} size={24} color={theme.colors.success} />
                             <Text style={[s.productTitle, { flex: 1 }]}>{item.name}</Text>
                             <Text style={s.caption}>{format(item.minPoints)} điểm</Text>
                           </View>
@@ -319,44 +304,6 @@ export default function StoreScreen() {
   );
 }
 const s = StyleSheet.create({
-  hero: { paddingTop: 8, paddingBottom: 10, gap: 3 },
-  eyebrow: {
-    fontSize: 11,
-    letterSpacing: 1.5,
-    fontWeight: "800",
-    color: "#81619D",
-  },
-  heroTitle: {
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: "800",
-    color: "#49345F",
-  },
-  heroAccent: {
-    color: "#B33B91",
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "600",
-  },
-  heroSticker: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 12,
-    backgroundColor: "#FFF1CE",
-    borderWidth: 1,
-    borderColor: "#FFE2A1",
-    transform: [{ rotate: "-2deg" }],
-  },
-  stickerText: {
-    color: "#875223",
-    fontSize: 12,
-    fontWeight: "600",
-    flexShrink: 1,
-  },
   levelCard: {
     padding: 7,
     backgroundColor: "#FFFFFFB8",
@@ -372,22 +319,10 @@ const s = StyleSheet.create({
     gap: 8,
     flexWrap: "wrap",
   },
-  levelPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: "#E4F5D9",
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 10,
-  },
-  levelPillText: { fontSize: 11, fontWeight: "700", color: "#417852" },
-  levelCheer: { fontSize: 11, fontWeight: "600", color: "#9D518B" },
-  levelTitle: { fontSize: 19, fontWeight: "800", color: "#634581" },
   levelTrack: {
     height: 14,
     borderRadius: 14,
-    backgroundColor: "#EBE0F6",
+    backgroundColor: theme.soft.violet,
     borderWidth: 3,
     borderColor: "#FFFFFF",
     marginVertical: 4,
@@ -407,24 +342,15 @@ const s = StyleSheet.create({
     top: -7,
     width: 24,
     height: 24,
-    borderRadius: 15,
-    backgroundColor: "#FFF4CE",
+    borderRadius: 12,
+    backgroundColor: theme.soft.warning,
     borderWidth: 2,
     borderColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
     transform: [{ rotate: "12deg" }],
   },
-  levelNumbers: { color: "#796087", fontSize: 11, fontWeight: "700" },
-  levelNote: { fontSize: 13, lineHeight: 20, color: "#796087" },
-  pagination: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: 6,
-  },
+  levelNumbers: { color: theme.colors.muted, fontSize: 12, fontWeight: "700" },
 
   fill: { flex: 1 },
   content: {
@@ -436,37 +362,24 @@ const s = StyleSheet.create({
   },
   wallet: {
     padding: 10,
-    borderRadius: 22,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: "#FFFFFFC9",
     gap: 4,
   },
   balanceRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  star: {
-    width: 65,
-    height: 75,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   walletLabel: { fontSize: 13, fontWeight: "600", color: theme.colors.text },
-  balance: { fontSize: 30, fontWeight: "800", color: theme.colors.primary },
+  balance: { fontSize: 28, fontWeight: "800", color: theme.colors.primary },
   rank: {
     alignSelf: "flex-start",
     flexDirection: "row",
     gap: 5,
-    backgroundColor: "#E0F6E9",
+    backgroundColor: theme.soft.success,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 20,
   },
-  rankText: { color: "#286A4B", fontSize: 12, fontWeight: "600" },
-  track: {
-    height: 8,
-    borderRadius: 8,
-    overflow: "hidden",
-    backgroundColor: "#FFFFFFA6",
-  },
-  progress: { width: "83.333%", height: "100%", borderRadius: 8 },
+  rankText: { color: theme.colors.success, fontSize: 12, fontWeight: "600" },
   caption: { fontSize: 12, lineHeight: 19, color: theme.colors.muted },
   links: {
     flexDirection: "row",
@@ -482,9 +395,7 @@ const s = StyleSheet.create({
     minHeight: 44,
     flexGrow: 1,
   },
-  linkText: { color: "#514378", fontSize: 13, fontWeight: "500" },
-  bleed: { marginHorizontal: -16, flexGrow: 0 },
-  filters: { gap: 6, paddingVertical: 6, paddingHorizontal: 16 },
+  linkText: { color: theme.colors.violet, fontSize: 13, fontWeight: "500" },
   heading: {
     fontSize: 18,
     lineHeight: 24,
@@ -498,8 +409,8 @@ const s = StyleSheet.create({
     marginHorizontal: -5,
   },
   product: {
-    backgroundColor: "#FFFFFFED",
-    borderRadius: 19,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 20,
     padding: 6,
     overflow: "hidden",
   },
@@ -507,8 +418,8 @@ const s = StyleSheet.create({
     aspectRatio: 1,
     width: "100%",
     overflow: "hidden",
-    borderRadius: 14,
-    backgroundColor: "#EEE3F5",
+    borderRadius: 12,
+    backgroundColor: theme.soft.violet,
   },
   productBody: { padding: 7, gap: 9 },
   productTitle: {
@@ -517,8 +428,8 @@ const s = StyleSheet.create({
     fontWeight: "600",
     color: theme.colors.text,
   },
-  price: { fontSize: 21, fontWeight: "700", color: theme.colors.primary },
-  redeem: { borderRadius: 13, overflow: "hidden" },
+  price: { fontSize: 20, fontWeight: "700", color: theme.colors.primary },
+  redeem: { borderRadius: 12, overflow: "hidden" },
   redeemInner: {
     minHeight: 44,
     alignItems: "center",
@@ -526,20 +437,6 @@ const s = StyleSheet.create({
     padding: 10,
   },
   redeemText: { fontSize: 14, fontWeight: "600", color: theme.buttons.primaryText },
-  demo: {
-    fontSize: 11,
-    lineHeight: 16,
-    textAlign: "center",
-    color: theme.colors.muted,
-    marginTop: 4,
-  },
-  empty: {
-    padding: 24,
-    borderRadius: 18,
-    backgroundColor: "#FFFFFFDA",
-    gap: 14,
-    marginTop: 12,
-  },
   overlay: {
     flex: 1,
     justifyContent: "flex-end",
@@ -548,7 +445,7 @@ const s = StyleSheet.create({
   sheet: {
     padding: 20,
     maxHeight: "90%",
-    backgroundColor: "#FFFAFE",
+    backgroundColor: theme.soft.neutral,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },
@@ -572,10 +469,8 @@ const s = StyleSheet.create({
     gap: 10,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#ECDEEE",
+    borderBottomColor: theme.colors.border,
   },
-  badge: { alignItems: "center", gap: 8, padding: 18 },
-  success: { color: "#276B4B", fontSize: 14, lineHeight: 21 },
 });
 
 

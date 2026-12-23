@@ -3,6 +3,7 @@ import { Text } from './Text';
 import { useQuery } from '@tanstack/react-query';
 import { client } from '../lib/api';
 import { errorMessage } from '../lib/api/client';
+import { theme } from '../theme/tokens';
 
 function toBase64(bytes: Uint8Array) {
   let binary = '';
@@ -23,4 +24,4 @@ export function PrivateImage({ path, label }: { path: string; label: string }) {
     {query.data ? <Image accessibilityLabel={label} source={{ uri: query.data }} resizeMode="contain" style={s.image} /> : <Text style={s.text}>{query.error ? errorMessage(query.error) : 'Đang tải ảnh…'}</Text>}
   </View>;
 }
-const s = StyleSheet.create({ frame: { height: 240, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#EDE8F6' }, image: { width: '100%', height: '100%' }, text: { fontSize: 13, color: '#5B6B8C', padding: 14, textAlign: 'center' } });
+const s = StyleSheet.create({ frame: { height: 240, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: theme.soft.violet }, image: { width: '100%', height: '100%' }, text: { fontSize: 13, color: theme.colors.muted, padding: 14, textAlign: 'center' } });
