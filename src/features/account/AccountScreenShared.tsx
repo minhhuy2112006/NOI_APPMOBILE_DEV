@@ -2,9 +2,6 @@ import { ActionBackground } from '../../components/ui';
 import { theme } from '../../theme/tokens';
 import { useState, type ComponentProps, type PropsWithChildren } from "react";
 import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -12,11 +9,13 @@ import {
   View,
 } from "react-native";
 import { Text } from "../../components/Text";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScreenHeader } from '../../components/ScreenHeader';
+
+export { Sheet } from '../../components/Sheet';
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -166,60 +165,6 @@ export function Layout({
         </ScrollView>
       </SafeAreaView>
     </LinearGradient>
-  );
-}
-
-export function Sheet({
-  title,
-  visible,
-  close,
-  children,
-}: PropsWithChildren<{
-  title: string;
-  visible: boolean;
-  close: () => void;
-}>) {
-  const insets = useSafeAreaInsets();
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={close}
-    >
-      <KeyboardAvoidingView
-        behavior={
-          Platform.OS === "ios"
-            ? "padding"
-            : undefined
-        }
-        style={s.scrim}
-      >
-        <View accessibilityViewIsModal style={[s.sheet, { paddingBottom: Math.max(12, insets.bottom) }]}>
-          <View style={s.sectionHead}>
-            <Heading>{title}</Heading>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Đóng"
-              onPress={close}
-              style={s.headerAction}
-            >
-              <Icon name="close" color={theme.colors.text} />
-            </Pressable>
-          </View>
-
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={
-              s.sheetContent
-            }
-          >
-            {children}
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
   );
 }
 
@@ -468,16 +413,6 @@ export const s = StyleSheet.create({
       opacity: 0.85,
     },
     envelopeHeart: { position: "absolute", top: 20, left: 26 },
-    scrim: { flex: 1, backgroundColor: "#07153866", justifyContent: "flex-end" },
-    sheet: {
-      maxHeight: "85%",
-      backgroundColor: theme.soft.neutral,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      padding: 18,
-      paddingBottom: 12,
-    },
-    sheetContent: { gap: 14, paddingBottom: 8 },
     input: {
       borderWidth: 1,
       borderColor: theme.colors.border,

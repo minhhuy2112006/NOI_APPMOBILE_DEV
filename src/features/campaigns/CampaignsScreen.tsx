@@ -1,12 +1,10 @@
 import { ShortList } from '../../components/ShortList';
 import { ActionBackground, Button, Chip, FilterBar, SectionHeader } from '../../components/ui';
 import { theme } from '../../theme/tokens';
+import { Sheet } from "../../components/Sheet";
 import { PageHeader } from "../../components/PageHeader";
 import { useRef, useState, type ComponentProps } from "react";
 import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -431,35 +429,8 @@ export default function CampaignsScreen() {
             />
           </LinearGradient>
         </ScrollView>
-        <Modal
-          visible={cityPicker}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setCityPicker(false)}
-        >
-          <View style={s.overlay}>
-            <Pressable
-              style={StyleSheet.absoluteFill}
-              accessibilityRole="button"
-              accessibilityLabel="Đóng chọn địa phương"
-              onPress={() => setCityPicker(false)}
-            />
-            <SafeAreaView edges={["bottom"]} style={s.sheet}>
-              <View style={s.section}>
-                <Text style={s.sheetTitle}>Chọn địa phương</Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Đóng"
-                  style={s.more}
-                  onPress={() => setCityPicker(false)}
-                >
-                  <Ionicons name="close" size={23} color={theme.colors.text} />
-                </Pressable>
-              </View>
-              <ScrollView
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingBottom: 20 }}
-              >
+        <Sheet title="Chọn địa phương" visible={cityPicker} close={() => setCityPicker(false)}>
+          <View>
                 {options.city.map((city) => (
                   <Pressable
                     key={city}
@@ -481,37 +452,10 @@ export default function CampaignsScreen() {
                     )}
                   </Pressable>
                 ))}
-              </ScrollView>
-            </SafeAreaView>
           </View>
-        </Modal>
-        <Modal
-          visible={open}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setOpen(false)}
-        >
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-            style={s.overlay}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Đóng bộ lọc, bỏ thay đổi chưa áp dụng"
-              onPress={() => setOpen(false)}
-              style={StyleSheet.absoluteFill}
-            />
-            <SafeAreaView
-              edges={["bottom"]}
-              style={s.sheet}
-              accessibilityViewIsModal
-            >
-              <View style={s.handle} />
-              <View style={s.section}>
-                <Text accessibilityRole="header" style={s.sheetTitle}>
-                  Bộ lọc
-                </Text>
-                <Pressable
+        </Sheet>
+        <Sheet title="Bộ lọc" visible={open} close={() => setOpen(false)}
+          action={<Pressable
                   accessibilityRole="button"
                   onPress={() => {
                     setDraft({ ...emptyFilters });
@@ -520,23 +464,17 @@ export default function CampaignsScreen() {
                   style={s.more}
                 >
                   <Text style={s.moreText}>Đặt lại</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Đóng bộ lọc"
-                  onPress={() => setOpen(false)}
-                  style={s.more}
-                >
-                  <Ionicons name="close" size={22} color={theme.colors.text} />
-                </Pressable>
-              </View>
-              <Text style={s.note}>
-                Tùy chỉnh tiêu chí để tìm chiến dịch phù hợp với bạn
-              </Text>
-              <ScrollView
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={s.form}
-              >
+                </Pressable>}
+          footer={<Button
+                title="Áp dụng bộ lọc"
+                onPress={() => {
+                  setFilters({ ...draft });
+                  setOpen(false);
+                  setShowAll(true);
+                }}
+              />}
+        >
+          <Text style={s.note}>Tùy chỉnh tiêu chí để tìm chiến dịch phù hợp với bạn</Text>
                 <Text style={s.fieldLabel}>Từ khóa</Text>
                 <TextInput
                   accessibilityLabel="Từ khóa bộ lọc"
@@ -584,18 +522,7 @@ export default function CampaignsScreen() {
                     )}
                   </View>
                 ))}
-              </ScrollView>
-              <Button
-                title="Áp dụng bộ lọc"
-                onPress={() => {
-                  setFilters({ ...draft });
-                  setOpen(false);
-                  setShowAll(true);
-                }}
-              />
-            </SafeAreaView>
-          </KeyboardAvoidingView>
-        </Modal>
+        </Sheet>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -828,34 +755,6 @@ const s = StyleSheet.create({
     borderRadius: 16,
     marginBottom: 10,
   },
-  overlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "#211A365E",
-  },
-  sheet: {
-    backgroundColor: theme.soft.neutral,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: "88%",
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-  },
-  handle: {
-    height: 4,
-    width: 38,
-    borderRadius: 4,
-    backgroundColor: theme.soft.track,
-    alignSelf: "center",
-    marginTop: 10,
-  },
-  sheetTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: theme.colors.text,
-    flex: 1,
-  },
-  form: { paddingVertical: 14, gap: 12 },
   field: { flexDirection: "row", alignItems: "center", gap: 10 },
   fieldLabel: {
     fontSize: 13,
@@ -864,6 +763,7 @@ const s = StyleSheet.create({
     flexShrink: 1,
   },
   select: {
+    backgroundColor: "#FFFFFF",
     flex: 1,
     minHeight: 44,
     borderWidth: 1,
@@ -876,6 +776,7 @@ const s = StyleSheet.create({
   },
   selectText: { flex: 1, fontSize: 13, color: theme.colors.text },
   input: {
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: theme.colors.border,
     borderRadius: 12,

@@ -1,10 +1,10 @@
 import { ShortList } from '../../components/ShortList';
 import { theme } from '../../theme/tokens';
+import { Sheet } from "../../components/Sheet";
 import { PageHeader } from "../../components/PageHeader";
 import { useState, type ComponentProps } from "react";
 import {
   Image,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -404,50 +404,11 @@ export default function ContributionsScreen() {
     </>
 )}</QueryView>
         </ScrollView>
-        <Modal
+        <Sheet
+          title={allGroup === "categories" ? "Danh mục thiện nguyện" : allGroup === "organization" ? "Chiến dịch tổ chức" : allGroup === "featured" ? "Chiến dịch nổi bật" : "Danh sách chiến dịch"}
           visible={allGroup !== null}
-          transparent
-          animationType="slide"
-          onRequestClose={() => {
-            setAllGroup(null);
-          }}
+          close={() => setAllGroup(null)}
         >
-          <View style={s.overlay}>
-            <Pressable
-              style={StyleSheet.absoluteFill}
-              accessibilityRole="button"
-              accessibilityLabel="Đóng"
-              onPress={() => {
-                setAllGroup(null);
-              }}
-            />
-            <SafeAreaView edges={["bottom"]} style={s.sheet}>
-            <View style={s.sheetHeader}>
-                  <Text style={s.sheetTitle}>
-                  {allGroup === "categories"
-    ? "Danh mục thiện nguyện"
-    : allGroup === "organization"
-      ? "Chiến dịch tổ chức"
-        : allGroup === "featured"
-          ? "Chiến dịch nổi bật"
-          : "Danh sách chiến dịch"}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Đóng"
-                    style={s.menu}
-                    hitSlop={10}
-                    onPress={() => {
-                      setAllGroup(null);
-                    }}
-                  >
-                    <Ionicons name="close" size={24} color={theme.colors.text} />
-                  </Pressable>
-                </View>
-              <ScrollView
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={s.sheetContent}
-              >
                 
                 {allGroup === "categories" ? (
                   categories.map((cat) => (
@@ -470,10 +431,7 @@ export default function ContributionsScreen() {
                 ) : (
                   <Text style={s.empty}>Chưa có chiến dịch phù hợp.</Text>
                 )}
-              </ScrollView>
-            </SafeAreaView>
-          </View>
-        </Modal>
+        </Sheet>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -521,12 +479,6 @@ const s = StyleSheet.create({
     alignSelf: "center",
     paddingHorizontal: 16,
     paddingBottom: 20,
-  },
-  menu: {
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
   },
   link: { minHeight: 44, justifyContent: "center" },
   linkText: { fontSize: 12, color: theme.buttons.text, fontWeight: "600" },
@@ -624,51 +576,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  overlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "#151B4255",
-  },
-  sheet: {
-    maxHeight: "82%",
   
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
   
-    backgroundColor: theme.soft.neutral,
-  
-    overflow: "hidden",
-  },
-  sheetHeader: {
-    height: 48,
-  
-    flexDirection: "row",
-    alignItems: "center",
-  
-    paddingLeft: 16,
-    paddingRight: 8,
-  
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  
-    backgroundColor: theme.soft.neutral,
-  },
-  
-  sheetTitle: {
-    flex: 1,
-  
-    fontSize: 18,
-    lineHeight: 26,
-    fontWeight: "700",
-  
-    color: theme.colors.text,
-  },
-  
-  sheetContent: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 18,
-    gap: 10,
-  },
 });
 

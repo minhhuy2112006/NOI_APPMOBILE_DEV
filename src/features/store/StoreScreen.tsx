@@ -9,11 +9,11 @@ import { formatDate, formatNumber as format, percent } from '../../lib/format';
 import { mediaUrl } from '../../lib/images';
 import { useGifts, usePointHistory, usePoints, useRedemptions } from '../../lib/queries';
 import { openAccount } from '../account/navigation';
+import { Sheet } from '../../components/Sheet';
 import { PageHeader } from '../../components/PageHeader';
 import { useState } from "react";
 import {
   Image,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -201,42 +201,7 @@ export default function StoreScreen() {
               }}</ShortList>
           )}</QueryView>
         </ScrollView>
-        <Modal
-          visible={panel !== null}
-          transparent
-          animationType="slide"
-          onRequestClose={close}
-        >
-          <View style={s.overlay}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Đóng"
-              onPress={close}
-              style={StyleSheet.absoluteFill}
-            />
-            <SafeAreaView
-              edges={["bottom"]}
-              style={s.sheet}
-              accessibilityViewIsModal
-            >
-              <View style={s.sheetHeader}>
-                <Text style={[s.heading, { color: theme.colors.text }]}>
-                  {panel === "badges"
-                    ? "Huy hiệu của bạn"
-                    : panel === "history"
-                      ? "Quà & lịch sử điểm"
-                      : "Đổi quà"}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Đóng"
-                  onPress={close}
-                  style={s.close}
-                >
-                  <Ionicons name="close" size={24} color={theme.colors.text} />
-                </Pressable>
-              </View>
-              <ScrollView contentContainerStyle={s.sheetBody}>
+        <Sheet title={panel === "badges" ? "Huy hiệu của bạn" : panel === "history" ? "Quà & lịch sử điểm" : "Đổi quà"} visible={panel !== null} close={close}>
                 {panel === "badges" && (
                   <>
                     {points.data?.levels.map((item) => {
@@ -290,10 +255,7 @@ export default function StoreScreen() {
                     />
                   </>
                 )}
-              </ScrollView>
-            </SafeAreaView>
-          </View>
-        </Modal>
+        </Sheet>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -391,13 +353,6 @@ const s = StyleSheet.create({
     flexGrow: 1,
   },
   linkText: { color: theme.colors.violet, fontSize: 13, fontWeight: "500" },
-  heading: {
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "700",
-    color: theme.colors.primaryInk,
-    flexShrink: 1,
-  },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -432,31 +387,6 @@ const s = StyleSheet.create({
     padding: 10,
   },
   redeemText: { ...theme.buttons.labelSmall, color: theme.buttons.primaryText },
-  overlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "#211A365E",
-  },
-  sheet: {
-    padding: 20,
-    maxHeight: "90%",
-    backgroundColor: theme.soft.neutral,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-  },
-  sheetHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  close: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sheetBody: { gap: 16, paddingVertical: 16 },
   historyRow: {
     flexDirection: "row",
     alignItems: "center",

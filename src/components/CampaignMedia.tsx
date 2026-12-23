@@ -3,7 +3,9 @@ import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } f
 import { Text } from './Text';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { EmptyState, QueryView } from './AsyncStates';
+import { ScreenHeader } from './ScreenHeader';
 import { CampaignImage } from './CampaignImage';
 import { formatDateTime } from '../lib/format';
 import { usePosts } from '../lib/queries';
@@ -36,14 +38,10 @@ export function Gallery({ title, images, category, visible, close }: { title: st
   const leave = () => (single ? close() : setIndex(null));
   const step = (by: number) => setIndex(current => current === null ? null : (current + by + images.length) % images.length);
   return <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => index === null ? close() : leave()}>
-    <SafeAreaProvider>{index === null ? <SafeAreaView style={s.updateGalleryScreen}>
-      <View style={s.updateGalleryHeader}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Quay lại" style={s.updateGalleryBack} onPress={close}><Ionicons name="chevron-back" size={26} color={NAVY} /></Pressable>
-        <View style={s.updateGalleryHeaderCenter}><Text numberOfLines={1} style={s.updateGalleryTitle}>{title}</Text><Text style={s.updateGalleryCount}>{images.length} ảnh</Text></View>
-        <View style={s.updateGalleryBack} />
-      </View>
-      <ScrollView contentContainerStyle={s.updateGalleryContent}><View style={s.updateGalleryGrid}>{images.map((image, position) => <Pressable key={image + position} accessibilityRole="button" accessibilityLabel={`Xem ảnh ${position + 1}`} style={s.updateGalleryGridItem} onPress={() => setIndex(position)}><CampaignImage value={image} category={category} style={s.updateGalleryGridImage} /></Pressable>)}</View></ScrollView>
-    </SafeAreaView> : <SafeAreaView style={s.viewer}>
+    <SafeAreaProvider>{index === null ? <LinearGradient colors={theme.gradients.page} style={s.updateGalleryScreen}><SafeAreaView style={s.updateGalleryScreen}>
+      <ScreenHeader title={title} onBack={close} />
+      <ScrollView contentContainerStyle={s.updateGalleryContent}><Text style={s.updateGalleryCount}>{images.length} ảnh</Text><View style={s.updateGalleryGrid}>{images.map((image, position) => <Pressable key={image + position} accessibilityRole="button" accessibilityLabel={`Xem ảnh ${position + 1}`} style={s.updateGalleryGridItem} onPress={() => setIndex(position)}><CampaignImage value={image} category={category} style={s.updateGalleryGridImage} /></Pressable>)}</View></ScrollView>
+    </SafeAreaView></LinearGradient> : <SafeAreaView style={s.viewer}>
       <View style={s.viewerHeader}><Pressable accessibilityRole="button" accessibilityLabel="Đóng ảnh" onPress={leave} hitSlop={12} style={s.viewerButton}><Ionicons name="close" size={28} color="#FFFFFF" /></Pressable><Text style={s.viewerCounter}>{index + 1}/{images.length}</Text><View style={s.viewerButton} /></View>
       <View style={s.viewerBody}>
         <CampaignImage value={images[index]} category={category} fit="contain" label={`${title} ${index + 1}`} style={s.viewerImage} />
@@ -100,54 +98,16 @@ const s = StyleSheet.create({
     fontWeight: "800",
     color: "#FFFFFF",
   },
-  updateGalleryScreen: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  updateGalleryHeader: {
-    height: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 8,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-    position: "relative",
-    zIndex: 20,
-    elevation: 4,
-  },
-  updateGalleryBack: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 30,
-    elevation: 5,
-  },
-  updateGalleryHeaderCenter: {
-    flex: 1,
-    minWidth: 0,
-    height: 52,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  updateGalleryTitle: {
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: "800",
-    color: NAVY,
-    textAlign: "center",
-  },
+  updateGalleryScreen: { flex: 1 },
   updateGalleryCount: {
-    marginTop: 1,
-    fontSize: 12,
-    lineHeight: 17,
+    marginBottom: 8,
+    fontSize: 13,
+    lineHeight: 18,
     color: MUTED,
-    textAlign: "center",
   },
   updateGalleryContent: {
-    paddingHorizontal: 10,
-    paddingTop: 10,
+    paddingHorizontal: 16,
+    paddingTop: 4,
     paddingBottom: 30,
   },
   updateGalleryGrid: {

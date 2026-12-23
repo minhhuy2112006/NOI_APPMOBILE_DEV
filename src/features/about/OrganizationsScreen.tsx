@@ -1,5 +1,5 @@
 import { ShortList } from '../../components/ShortList';
-import { Sheet, Copy, Action } from '../account/AccountScreenShared';
+import { Sheet, Copy } from '../account/AccountScreenShared';
 import { CampaignImage } from '../../components/CampaignImage';
 import { QueryView } from '../../components/AsyncStates';
 import type { PublicOrganization as Organization } from '../../lib/api/types';
@@ -57,6 +57,7 @@ function OrganizationCard({
   const category = categoryStyle(label);
 
   return (
+    <>
     <Pressable
       onPress={() => setExpanded((value) => !value)}
       style={({ pressed }) => [
@@ -191,8 +192,18 @@ function OrganizationCard({
           </Pressable>
         </View>
       )}
-      <Sheet title={item.name} visible={details} close={() => setDetails(false)}>{item.description ? <Copy>{item.description}</Copy> : null}<QueryView query={related}>{({ items }) => <><Copy>{items.length ? "Chiến dịch đang diễn ra" : "Tổ chức chưa có chiến dịch đang mở."}</Copy><ShortList items={items} initial={5}>{c => <Action key={c.id} title={c.title} onPress={() => { setDetails(false); router.push({ pathname: '/campaigns/[id]', params: { id: c.id } }); }}/>}</ShortList></>}</QueryView></Sheet>
     </Pressable>
+      <Sheet title={item.name} visible={details} close={() => setDetails(false)}>
+        {item.description ? <Copy>{item.description}</Copy> : null}
+        <QueryView query={related}>{({ items }) => items.length ? <View>
+          <Text accessibilityRole="header" style={styles.relatedHeading}>Chiến dịch đang diễn ra</Text>
+          <ShortList items={items} initial={5}>{c => <Pressable key={c.id} accessibilityRole="button" onPress={() => { setDetails(false); router.push({ pathname: '/campaigns/[id]', params: { id: c.id } }); }} style={({ pressed }) => [styles.relatedRow, pressed && { opacity: 0.65 }]}>
+            <Text style={styles.relatedTitle}>{c.title}</Text>
+            <Ionicons name="chevron-forward" size={20} color={theme.colors.primary} />
+          </Pressable>}</ShortList>
+        </View> : <Copy>Tổ chức chưa có chiến dịch đang mở.</Copy>}</QueryView>
+      </Sheet>
+    </>
   );
 }
 
@@ -392,6 +403,9 @@ export default function OrganizationsScreen() {
 ========================================================= */
 
 const styles = StyleSheet.create({
+  relatedHeading: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: theme.colors.text },
+  relatedRow: { minHeight: 52, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
+  relatedTitle: { flex: 1, fontSize: 14, lineHeight: 20, color: theme.colors.text },
   /* =======================================================
      SCREEN
   ======================================================= */

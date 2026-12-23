@@ -110,7 +110,7 @@ export function CampaignRegistration({ campaign, positions, place, onClose }: { 
     <View style={s.card}><Text style={s.body}>{form.message.trim() || 'Không có lời nhắn.'}</Text></View>
   </>;
   const footer = (<View style={s.footer}>
-            {step < 3 ? <View style={[s.buttons, compact && { flexDirection: 'column' }]}>{step === 2 && <Action inline={!compact} label="Quay lại" secondary onPress={back} />}<Action inline={!compact} label={submit.isPending ? 'Đang gửi…' : step === 2 ? 'Xác nhận đăng ký' : editing ? 'Lưu chỉnh sửa' : 'Tiếp tục'} onPress={next} /></View> : <View style={s.buttons}>
+            {step < 3 ? <View style={[s.buttons, compact && { flexDirection: 'column' }]}>{step === 2 && <Action inline={!compact} label="Quay lại" secondary onPress={back} />}<Action inline={!compact} label={submit.isPending ? 'Đang gửi…' : step === 2 ? 'Gửi đăng ký' : editing ? 'Lưu chỉnh sửa' : 'Tiếp tục'} onPress={next} /></View> : <View style={s.buttons}>
               <Action inline label="Xem đăng ký của tôi" onPress={() => { setCelebrating(false); onClose(); router.push({ pathname: "/account/[section]", params: { section: "registrations" } }); }} />
               <Action inline label="Về trang chiến dịch" secondary onPress={() => { setCelebrating(false); onClose(); }} />
            
@@ -129,7 +129,7 @@ export function CampaignRegistration({ campaign, positions, place, onClose }: { 
               <Text style={s.successText}>Cảm ơn bạn đã sẵn sàng góp sức. Ban tổ chức sẽ xem xét và phản hồi cho bạn.</Text>
             </View>}
             {summary}
-            {step < 3 && <View style={s.steps}>{['Thông tin', 'Bổ sung', 'Xác nhận'].map((label, index) => <View key={label} style={s.stepItem}><View style={[s.stepCircle, index <= step && s.stepActive]}>{index < step ? <Ionicons name="checkmark" size={15} color="white" /> : <Text style={{ color: index <= step ? 'white' : muted, fontWeight: '700' }}>{index + 1}</Text>}</View><Text style={[s.stepLabel, index === step && { color: ink, fontWeight: '700' }]}>{label}</Text></View>)}</View>}
+            {step < 3 && <View style={s.steps}>{['Thông tin', 'Bổ sung', 'Xác nhận'].map((label, index) => <View key={label} style={s.stepItem}><View style={[s.stepCircle, index <= step && s.stepActive]}>{index < step ? <Ionicons name="checkmark" size={15} color="white" /> : <Text style={{ color: index <= step ? 'white' : muted, fontWeight: '700' }}>{index + 1}</Text>}</View><Text maxFontSizeMultiplier={1.1} style={[s.stepLabel, index === step && { color: ink, fontWeight: '700' }]}>{label}</Text></View>)}</View>}
             {step === 0 && (!profile ? <LoadingState /> : <>
             <Heading icon="person-outline" title="Thông tin của bạn" />
             <Text style={s.body}>Họ tên và email lấy từ tài khoản của bạn. Kiểm tra số điện thoại để ban tổ chức liên hệ.</Text>

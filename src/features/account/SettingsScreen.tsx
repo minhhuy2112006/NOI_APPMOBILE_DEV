@@ -1,5 +1,5 @@
 import { useState, type PropsWithChildren } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,6 +12,7 @@ import { request } from '../../lib/api';
 import { errorMessage } from '../../lib/api/client';
 import type { Settings } from '../../lib/api/types';
 import { keys, useAction, useSettings } from '../../lib/queries';
+import { Sheet } from '../../components/Sheet';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { theme } from '../../theme/tokens';
 
@@ -62,16 +63,11 @@ export default function SettingsScreen(){
         </Group>
       </ScrollView>
     </SafeAreaView>
-    <Modal visible={sheet!==null} transparent animationType="fade" onRequestClose={close}>
-      <View style={s.overlay}><View accessibilityViewIsModal style={s.dialog}>
-        <View style={s.dialogHeader}><Text accessibilityRole="header" style={s.heading}>{sheet==='language'?'Ngôn ngữ ứng dụng':'Điều khoản và chính sách'}</Text><Pressable accessibilityRole="button" accessibilityLabel="Đóng" onPress={close} style={s.back}><Ionicons name="close" size={23} color={theme.colors.text}/></Pressable></View>
-        <ScrollView>
-          {sheet==='language'?<><Text style={s.label}>Tiếng Việt</Text><Text style={s.description}>Hiện ứng dụng chỉ hỗ trợ tiếng Việt.</Text><Text style={[s.description,{marginTop:16}]}>Phiên bản {Constants.expoConfig?.version ?? 'Chưa có thông tin'}</Text></>:<><Row title="Điều khoản sử dụng" description="Xem nội dung điều khoản" onPress={()=>{close();openAccount('terms');}}/><Row title="Chính sách bảo mật" description="Thông tin về quyền riêng tư" onPress={()=>{close();openAccount('privacy');}} last/></>}
-        </ScrollView>
-      </View></View>
-    </Modal>
+    <Sheet title={sheet==='language'?'Ngôn ngữ ứng dụng':'Điều khoản và chính sách'} visible={sheet!==null} close={close}>
+      {sheet==='language'?<View><Text style={s.label}>Tiếng Việt</Text><Text style={s.description}>Hiện ứng dụng chỉ hỗ trợ tiếng Việt.</Text><Text style={[s.description,{marginTop:16}]}>Phiên bản {Constants.expoConfig?.version ?? 'Chưa có thông tin'}</Text></View>:<View style={[s.outline,s.panel]}><Row title="Điều khoản sử dụng" description="Xem nội dung điều khoản" onPress={()=>{close();openAccount('terms');}}/><Row title="Chính sách bảo mật" description="Thông tin về quyền riêng tư" onPress={()=>{close();openAccount('privacy');}} last/></View>}
+    </Sheet>
   </LinearGradient>;
 }
 const s=StyleSheet.create({
-  fill:{flex:1},header:{height:52,width:'100%',maxWidth:640,alignSelf:'center',flexDirection:'row',alignItems:'center'},back:{width:44,height:44,alignItems:'center',justifyContent:'center'},title:{flex:1,textAlign:'center',fontSize:21,fontWeight:'700',color:theme.colors.text},content:{width:'100%',maxWidth:640,alignSelf:'center',gap:9,paddingTop:4,paddingBottom:18},group:{backgroundColor:'#FFFFFFB8',borderRadius:16,padding:10,gap:6},heading:{fontSize:17,fontWeight:'700',color:theme.colors.text},outline:{borderWidth:1,borderColor:theme.colors.border,borderRadius:14,paddingHorizontal:10},row:{minHeight:48,flexDirection:'row',alignItems:'center',gap:8},rowCopy:{flex:1,minWidth:0,paddingVertical:8},label:{fontSize:14,lineHeight:19,color:theme.colors.text,fontWeight:'500'},description:{fontSize:12,lineHeight:17,color:theme.colors.muted,marginTop:2},divider:{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:theme.colors.border},arrow:{width:44,minHeight:44,alignItems:'center',justifyContent:'center'},toggle:{transform:[{scale:0.8}],marginHorizontal:-4},overlay:{flex:1,backgroundColor:'#0B205644',justifyContent:'center',padding:24},dialog:{backgroundColor:theme.soft.neutral,borderRadius:20,padding:16,width:'100%',maxWidth:500,maxHeight:'80%',alignSelf:'center'},dialogHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
+  fill:{flex:1},content:{width:'100%',maxWidth:640,alignSelf:'center',gap:9,paddingTop:4,paddingBottom:18},group:{backgroundColor:'#FFFFFFB8',borderRadius:16,padding:10,gap:6},heading:{fontSize:17,fontWeight:'700',color:theme.colors.text},outline:{borderWidth:1,borderColor:theme.colors.border,borderRadius:14,paddingHorizontal:10},row:{minHeight:48,flexDirection:'row',alignItems:'center',gap:8},rowCopy:{flex:1,minWidth:0,paddingVertical:8},label:{fontSize:14,lineHeight:19,color:theme.colors.text,fontWeight:'500'},description:{fontSize:12,lineHeight:17,color:theme.colors.muted,marginTop:2},divider:{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:theme.colors.border},arrow:{width:44,minHeight:44,alignItems:'center',justifyContent:'center'},toggle:{transform:[{scale:0.8}],marginHorizontal:-4},panel:{backgroundColor:'#FFFFFF'},
 });
